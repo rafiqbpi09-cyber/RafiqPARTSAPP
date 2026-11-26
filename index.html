@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-11-26-parts-mobile-plus.162';
+window.APP_VERSION = '2026-11-26-ledger-dr-total.163';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -12237,8 +12237,15 @@ function aggregate(vs){
 function buildStatement(vs, dealerId, from, to, type, q){
   const all=(vs||[]).filter(v=>!dealerId || String(v.dealerId)===String(dealerId)).slice().sort(cmpVouchers);
   let bf=0;
-  if(from) all.forEach(v=>{ if(v.date<from) bf+=v.effectPaisa; });
-  let rows=all.filter(v=>(!from||v.date>=from)&&(!to||v.date<=to));
+  // from তারিখের আগের সব লেনদেনের জের (Brought Forward)
+  if(from) all.forEach(v=>{ if(String(v.date||'') < String(from)) bf+=Number(v.effectPaisa||0); });
+  // নির্বাচিত তারিখ রেঞ্জের লেনদেন
+  let rows=all.filter(v=>{
+    const d=String(v.date||'');
+    if(from && d < String(from)) return false;
+    if(to && d > String(to)) return false;
+    return true;
+  });
   if(type) rows=rows.filter(v=>v.type===type);
   const needle=String(q||'').trim().toLowerCase();
   if(needle){
@@ -12247,11 +12254,21 @@ function buildStatement(vs, dealerId, from, to, type, q){
   }
   let run=bf, dr=0, cr=0;
   const out=rows.map(v=>{
-    const e=v.effectPaisa; if(e>0) dr+=e; else cr+=-e;
-    run+=e; return {v, dr:e>0?e:0, cr:e<0?-e:0, run};
+    const e=Number(v.effectPaisa||0);
+    if(e>0) dr+=e; else if(e<0) cr+=-e;
+    run+=e;
+    return {v, dr:e>0?e:0, cr:e<0?-e:0, run};
   });
+  // নিরাপত্তা: সারির dr/cr থেকে আবার যোগ (UI মোট = দেখানো সারি)
+  let dr2=0, cr2=0;
+  out.forEach(r=>{ dr2+=Number(r.dr||0); cr2+=Number(r.cr||0); });
   const filteredByType = !!(type||needle);
-  return {rows:out, bf, dr, cr, closing: filteredByType ? null : bf+dr-cr, fullBalance: all.reduce((s,v)=>s+v.effectPaisa,0)};
+  return {
+    rows:out, bf,
+    dr:dr2, cr:cr2,
+    closing: filteredByType ? null : (bf + dr2 - cr2),
+    fullBalance: all.reduce((s,v)=>s+Number(v.effectPaisa||0),0)
+  };
 }
 
 /* ------------------------------ identity & permissions ------------------------------ */
@@ -12899,7 +12916,13 @@ function renderLedgerResults(){
             <td style="white-space:nowrap">${(canMessage() && isMessageableType(v.type) && !wasRev)?`<button class="btn btn-ghost btn-sm" title="Confirmation Message" onclick="DLG.openMessage('${esc(v.voucherNo)}')">✉️</button> `:''}${(admin && !isRev && !wasRev)?`<button class="btn btn-danger btn-sm" onclick="DLG.openReverse('${esc(v.voucherNo)}')">↩️ Reverse</button>`:''}</td>
           </tr>`;}).join('') : `<tr><td colspan="${cols}" class="dlg-empty">এই ফিল্টারে কোনো লেনদেন নেই</td></tr>`}
       </tbody>
-      <tfoot><tr><td colspan="${single?6:6}"><b>মোট (${st.rows.length}টি লেনদেন)</b></td><td class="n"><b>${num(st.dr)}</b></td><td class="n"><b>${num(st.cr)}</b></td>${single?`<td class="n"><b>${st.closing==null?'—':balHTML(st.closing)}</b></td>`:''}<td colspan="3"></td></tr></tfoot>
+      <tfoot><tr>
+          <td colspan="${single?6:7}"><b>মোট (${st.rows.length}টি লেনদেন · নির্বাচিত সময়কাল)</b></td>
+          <td class="n"><b>${num(st.dr)}</b></td>
+          <td class="n"><b>${num(st.cr)}</b></td>
+          ${single?`<td class="n"><b>${st.closing==null?'—':balHTML(st.closing)}</b></td>`:''}
+          <td colspan="${single?3:3}"></td>
+        </tr></tfoot>
     </table></div>
     ${single && st.closing==null?'<p class="hint">ℹ️ ধরন/সার্চ ফিল্টার চালু থাকায় চলতি ব্যালেন্স আংশিক — সম্পূর্ণ Closing Balance দেখতে ফিল্টার মুছুন।</p>':''}`;
 }
@@ -13257,7 +13280,7 @@ function printStatement(){
         ${rows}
       </tbody>
       <tfoot><tr>
-        <td colspan="${single?8:9}"><b>মোট</b></td>
+        <td colspan="${single?7:8}"><b>মোট (নির্বাচিত সময়কাল)</b></td>
         <td class="n-left"><b>${num(st.dr)}</b></td>
         <td class="n"><b>${num(st.cr)}</b></td>
         ${single?`<td class="n"><b>${st.closing==null?'':esc(num(st.closing))}</b></td>`:''}
