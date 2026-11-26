@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-11-14-wa-status-icon.160';
+window.APP_VERSION = '2026-11-26-parts-mobile-plus.161';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -2759,6 +2759,29 @@ window.APP_VERSION = '2026-11-14-wa-status-icon.160';
   }
   .xd-wa-st-btn{appearance:none;border:0;background:transparent;padding:0;cursor:pointer;border-radius:8px}
   .xd-wa-st-btn:hover .xd-wa-st-ic{filter:brightness(1.05)}
+
+  /* Admin Parts — মোবাইলে অপশন + এ হাইড; কাউন্ট নোট লুকানো */
+  .parts-actions-mobile{display:none;position:relative}
+  .parts-actions-panel{
+    display:flex;flex-direction:column;gap:8px;
+    position:absolute;right:0;top:calc(100% + 6px);z-index:30;
+    background:var(--card,#fff);border:1px solid rgba(15,23,42,.1);
+    border-radius:12px;padding:10px;min-width:220px;
+    box-shadow:0 10px 28px rgba(15,23,42,.15);
+  }
+  .parts-actions-panel[hidden]{display:none !important}
+  .parts-plus-btn{font-weight:900;min-width:36px}
+  @media (max-width:768px){
+    .parts-actions-desktop{display:none !important}
+    .parts-actions-mobile{display:block}
+    .parts-count-note{display:none !important}
+    .card-head{align-items:center}
+  }
+  @media (min-width:769px){
+    .parts-actions-mobile{display:none !important}
+    .parts-actions-desktop{display:flex !important}
+  }
+
 
   .xd-wa-btn{
     background:#25D366 !important; color:#fff !important; border:none !important;
@@ -9602,6 +9625,21 @@ function wirePartsTab(){
   document.getElementById('priceUpdateFile').addEventListener('change',handlePriceUpdateUpload);
   document.getElementById('exportParts').onclick=exportPartsExcel;
   document.getElementById('syncAllDealerPrices').onclick=adminSyncAllDealerPricesPreview;
+  // মোবাইল + প্যানেল
+  const tog=document.getElementById('partsActionsToggle');
+  const panel=document.getElementById('partsActionsPanel');
+  if(tog && panel){
+    tog.onclick=()=>{
+      const open=panel.hasAttribute('hidden');
+      if(open){ panel.removeAttribute('hidden'); tog.textContent='−'; tog.setAttribute('aria-expanded','true'); }
+      else { panel.setAttribute('hidden',''); tog.textContent='＋'; tog.setAttribute('aria-expanded','false'); }
+    };
+  }
+  const addM=document.getElementById('addPartM'); if(addM) addM.onclick=()=>openPartModal();
+  const exM=document.getElementById('excelFileM'); if(exM) exM.addEventListener('change',handleExcelUpload);
+  const prM=document.getElementById('priceUpdateFileM'); if(prM) prM.addEventListener('change',handlePriceUpdateUpload);
+  const expM=document.getElementById('exportPartsM'); if(expM) expM.onclick=exportPartsExcel;
+  const syncM=document.getElementById('syncAllDealerPricesM'); if(syncM) syncM.onclick=adminSyncAllDealerPricesPreview;
 }
 /* Admin: one-click Selling Price sync for EVERY dealer's shop parts (not just
    the ones touched by a specific price-change event). Same exact-then-core
