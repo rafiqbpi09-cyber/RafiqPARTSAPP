@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-11-26-parts-mobile-plus.161';
+window.APP_VERSION = '2026-11-26-parts-mobile-plus.162';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -2764,22 +2764,22 @@ window.APP_VERSION = '2026-11-26-parts-mobile-plus.161';
   .parts-actions-mobile{display:none;position:relative}
   .parts-actions-panel{
     display:flex;flex-direction:column;gap:8px;
-    position:absolute;right:0;top:calc(100% + 6px);z-index:30;
-    background:var(--card,#fff);border:1px solid rgba(15,23,42,.1);
-    border-radius:12px;padding:10px;min-width:220px;
-    box-shadow:0 10px 28px rgba(15,23,42,.15);
+    position:absolute;right:0;top:calc(100% + 6px);z-index:40;
+    background:#fff;border:1px solid rgba(15,23,42,.12);
+    border-radius:12px;padding:10px;min-width:230px;
+    box-shadow:0 10px 28px rgba(15,23,42,.16);
   }
+  .parts-actions-panel .btn, .parts-actions-panel .file-btn{width:100%;justify-content:flex-start}
   .parts-actions-panel[hidden]{display:none !important}
-  .parts-plus-btn{font-weight:900;min-width:36px}
-  @media (max-width:768px){
-    .parts-actions-desktop{display:none !important}
-    .parts-actions-mobile{display:block}
+  .parts-plus-btn{font-weight:900;min-width:40px;font-size:18px}
+  @media (max-width:900px){
+    .parts-admin-card .parts-actions-desktop{display:none !important}
+    .parts-admin-card .parts-actions-mobile{display:block !important}
     .parts-count-note{display:none !important}
-    .card-head{align-items:center}
   }
-  @media (min-width:769px){
-    .parts-actions-mobile{display:none !important}
-    .parts-actions-desktop{display:flex !important}
+  @media (min-width:901px){
+    .parts-admin-card .parts-actions-mobile{display:none !important}
+    .parts-admin-card .parts-actions-desktop{display:flex !important}
   }
 
 
@@ -9540,15 +9540,25 @@ function loginSummaryCardsHTML(){
 /* ---- Parts tab ---- */
 function partsTabHTML(){
   return `
-    <div class="card">
-      <div class="card-head">
+    <div class="card parts-admin-card">
+      <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <h3 style="margin:0">পার্টস তালিকা</h3>
-        <div style="display:flex;gap:8px;">
+        <div class="parts-actions-desktop" style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-ghost btn-sm" id="exportParts">📄 এক্সেল এক্সপোর্ট</button>
           <label class="btn btn-ghost btn-sm file-btn">📥 নতুন পার্টস আপলোড<input type="file" id="excelFile" accept=".xlsx,.xls,.csv"></label>
           <label class="btn btn-navy btn-sm file-btn">🔄 প্রাইস আপডেট<input type="file" id="priceUpdateFile" accept=".xlsx,.xls,.csv"></label>
           <button class="btn btn-ghost btn-sm" id="syncAllDealerPrices">🔄 সব ডিলার Sync</button>
           <button class="btn btn-primary btn-sm" id="addPart">➕ নতুন পার্টস</button>
+        </div>
+        <div class="parts-actions-mobile">
+          <button type="button" class="btn btn-ghost btn-sm parts-plus-btn" id="partsActionsToggle" aria-expanded="false" title="অপশন">＋</button>
+          <div class="parts-actions-panel" id="partsActionsPanel" hidden>
+            <button class="btn btn-ghost btn-sm" id="exportPartsM">📄 এক্সেল এক্সপোর্ট</button>
+            <label class="btn btn-ghost btn-sm file-btn">📥 নতুন পার্টস আপলোড<input type="file" id="excelFileM" accept=".xlsx,.xls,.csv"></label>
+            <label class="btn btn-navy btn-sm file-btn">🔄 প্রাইস আপডেট<input type="file" id="priceUpdateFileM" accept=".xlsx,.xls,.csv"></label>
+            <button class="btn btn-ghost btn-sm" id="syncAllDealerPricesM">🔄 সব ডিলার Sync</button>
+            <button class="btn btn-primary btn-sm" id="addPartM">➕ নতুন পার্টস</button>
+          </div>
         </div>
       </div>
       <div class="toolbar">
@@ -9562,7 +9572,7 @@ function partsTabHTML(){
 function partsTable(list, totalCount, searchQuery=''){
   if(list.length===0) return `<div class="empty">কোনো পার্টস পাওয়া যায়নি</div>`;
   const note = totalCount > list.length
-    ? `<div class="hint" style="margin-bottom:12px;font-size:14px;color:#666;">মোট ${totalCount}টি মিলেছে — প্রথম ${list.length}টি দেখানো হচ্ছে</div>`
+    ? `<div class="hint parts-count-note" style="margin-bottom:12px;font-size:14px;color:#666;">মোট ${totalCount}টি মিলেছে — প্রথম ${list.length}টি দেখানো হচ্ছে</div>`
     : '';
   
   const isSearching = searchQuery && searchQuery.trim().length > 0;
