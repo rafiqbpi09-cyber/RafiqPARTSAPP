@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-02-memo-sum-bold.174';
+window.APP_VERSION = '2026-12-02-due-font-memo-sum.176';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -2596,7 +2596,6 @@ window.APP_VERSION = '2026-12-02-memo-sum-bold.174';
     background:#16a34a !important;color:#ffffff !important;font-weight:700 !important;
     text-align:center !important;border-bottom:2px solid #15803d !important;white-space:nowrap !important;
   }
-  /* Sum / যোগফল row — larger bold font + stronger highlight */
   #dlgFPartsMemoTable tfoot td{
     text-align:center !important;
     font-weight:900 !important;
@@ -2625,11 +2624,6 @@ window.APP_VERSION = '2026-12-02-memo-sum-bold.174';
     .dlg-modal{max-width:100% !important;padding:14px 12px !important;}
     #dlgFPartsMemoTable th,#dlgFPartsMemoTable td{padding:3px 2px !important;font-size:10px !important;}
     #dlgFPartsMemoTable input{font-size:11px !important;padding:4px 2px !important;}
-    #dlgFPartsMemoTable tfoot td{font-size:12px !important;padding:7px 2px !important;}
-    #dlgFPartsMemoTable tfoot td b,
-    #dlgFPartsMemoTable tfoot #dlgFPartsSumTotal,
-    #dlgFPartsMemoTable tfoot #dlgFPartsSumComm,
-    #dlgFPartsMemoTable tfoot #dlgFPartsSumPay{font-size:12px !important;}
   }
 
   .dlg-table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px;color:var(--text);}
@@ -2915,29 +2909,29 @@ window.APP_VERSION = '2026-12-02-memo-sum-bold.174';
 
   /* ===== দেনা-পাওনা: সব ডিভাইসে (মোবাইল/ট্যাবলেট/ডেস্কটপ) সব লেখা আপনার দেওয়া মাপ অনুযায়ী ===== */
   @media all{
-    .dlg-wrap .dlg-table,.dlg-modal .dlg-table{font-size:16px;}
-    .dlg-wrap .dlg-table th,.dlg-modal .dlg-table th{font-size:13px;padding:8px 7px;}
-    .dlg-wrap .dlg-table td,.dlg-modal .dlg-table td{font-size:16px;padding:8px 7px;}
-    .dlg-wrap .hint,.dlg-modal .hint{font-size:14.5px;}
-    .dlg-wrap .dlg-sub,.dlg-modal .dlg-sub{font-size:14.5px;}
-    .dlg-wrap .dlg-badge,.dlg-modal .dlg-badge{font-size:14.5px;}
-    .dlg-wrap .dlg-kpi,.dlg-modal .dlg-kpi{font-size:14.5px;}
-    .dlg-wrap .dlg-kpi b,.dlg-modal .dlg-kpi b{font-size:18px;}
-    .dlg-wrap .dlg-filters input[type=text],.dlg-wrap .dlg-filters input[type=date],.dlg-wrap .dlg-filters select{font-size:16.5px;}
-    .dlg-wrap .dlg-filters label,.dlg-wrap .dlg-chk{font-size:16.5px;}
-    .dlg-wrap .dlg-alert,.dlg-modal .dlg-alert{font-size:14.5px;}
-    .dlg-wrap .dlg-dealerbox,.dlg-modal .dlg-dealerbox{font-size:16px;}
-    .dlg-wrap .dlg-preview,.dlg-modal .dlg-preview,.dlg-wrap .dlg-msgprev,.dlg-modal .dlg-msgprev{font-size:16px;}
-    .dlg-wrap .btn,.dlg-modal .btn{font-size:15px;}
-    .dlg-wrap .btn-sm,.dlg-modal .btn-sm{font-size:15px;}
-    .dlg-wrap .tab{font-size:14.5px;}
-    .dlg-wrap .card h3,.dlg-modal h3{font-size:19.5px;}
-    .dlg-wrap .field label,.dlg-modal .field label{font-size:14.5px;}
-    .dlg-wrap .field input,.dlg-wrap .field select,.dlg-modal .field input,.dlg-modal .field select,.dlg-modal textarea,.dlg-wrap textarea{font-size:16.5px;}
-    .dlg-wrap [style*="font-size:11px"],.dlg-modal [style*="font-size:11px"]{font-size:14.5px !important;}
-    .dlg-wrap [style*="font-size:12.5px"],.dlg-modal [style*="font-size:12.5px"]{font-size:14.5px !important;}
-    .dlg-wrap [style*="font-size:16px"],.dlg-modal [style*="font-size:16px"]{font-size:16px !important;}
-    .dlg-wrap [style*="font-size:18px"],.dlg-modal [style*="font-size:18px"]{font-size:18px !important;}
+    .dlg-wrap .dlg-table,.dlg-modal .dlg-table{font-size:17.5px;}
+    .dlg-wrap .dlg-table th,.dlg-modal .dlg-table th{font-size:14.5px;padding:9px 8px;}
+    .dlg-wrap .dlg-table td,.dlg-modal .dlg-table td{font-size:17.5px;padding:9px 8px;}
+    .dlg-wrap .hint,.dlg-modal .hint{font-size:16px;}
+    .dlg-wrap .dlg-sub,.dlg-modal .dlg-sub{font-size:16px;}
+    .dlg-wrap .dlg-badge,.dlg-modal .dlg-badge{font-size:16px;}
+    .dlg-wrap .dlg-kpi,.dlg-modal .dlg-kpi{font-size:16px;}
+    .dlg-wrap .dlg-kpi b,.dlg-modal .dlg-kpi b{font-size:19.5px;}
+    .dlg-wrap .dlg-filters input[type=text],.dlg-wrap .dlg-filters input[type=date],.dlg-wrap .dlg-filters select{font-size:18px;}
+    .dlg-wrap .dlg-filters label,.dlg-wrap .dlg-chk{font-size:18px;}
+    .dlg-wrap .dlg-alert,.dlg-modal .dlg-alert{font-size:16px;}
+    .dlg-wrap .dlg-dealerbox,.dlg-modal .dlg-dealerbox{font-size:17.5px;}
+    .dlg-wrap .dlg-preview,.dlg-modal .dlg-preview,.dlg-wrap .dlg-msgprev,.dlg-modal .dlg-msgprev{font-size:17.5px;}
+    .dlg-wrap .btn,.dlg-modal .btn{font-size:16.5px;}
+    .dlg-wrap .btn-sm,.dlg-modal .btn-sm{font-size:16.5px;}
+    .dlg-wrap .tab{font-size:16px;}
+    .dlg-wrap .card h3,.dlg-modal h3{font-size:21px;}
+    .dlg-wrap .field label,.dlg-modal .field label{font-size:16px;}
+    .dlg-wrap .field input,.dlg-wrap .field select,.dlg-modal .field input,.dlg-modal .field select,.dlg-modal textarea,.dlg-wrap textarea{font-size:18px;}
+    .dlg-wrap [style*="font-size:11px"],.dlg-modal [style*="font-size:11px"]{font-size:16px !important;}
+    .dlg-wrap [style*="font-size:12.5px"],.dlg-modal [style*="font-size:12.5px"]{font-size:16px !important;}
+    .dlg-wrap [style*="font-size:16px"],.dlg-modal [style*="font-size:16px"]{font-size:17.5px !important;}
+    .dlg-wrap [style*="font-size:18px"],.dlg-modal [style*="font-size:18px"]{font-size:19.5px !important;}
   }
   /* ===== (১) পার্টস ম্যানেজমেন্ট (অ্যাডমিন): আইটেমে টাচ করলে বক্স রঙ ধরে (লেখা কালো, স্পষ্ট); ছাড়লে আগের অবস্থা ===== */
   .admin-outer .part-card.part-card.touch-glow{
@@ -2982,7 +2976,7 @@ window.APP_VERSION = '2026-12-02-memo-sum-bold.174';
   .dlg-table tbody tr.row-touch > td *{color:#111 !important;}
   /* Due List: নীল হেডার; মোবাইলে আড়াআড়ি স্ক্রল */
   .dlg-table.dlg-due-table{
-    min-width:640px;
+    min-width:560px;
     width:100%;
     table-layout:auto;
   }
@@ -2990,12 +2984,18 @@ window.APP_VERSION = '2026-12-02-memo-sum-bold.174';
     background:#0369a1 !important;
     color:#fff !important;
     font-weight:800 !important;
-    font-size:13px !important;
+    font-size:14.5px !important;
     text-align:center !important;
     vertical-align:middle !important;
     border-bottom:2px solid #0c4a6e !important;
     padding:12px 12px !important;
     white-space:nowrap !important;
+  }
+  .dlg-table.dlg-due-table tbody td{
+    font-size:17.5px !important;
+  }
+  .dlg-table.dlg-due-table tbody td b{
+    font-size:17.5px !important;
   }
   .dlg-table.dlg-due-table th.dlg-th-num,
   .dlg-table.dlg-due-table td.dlg-td-num{width:64px;text-align:center !important;white-space:nowrap;}
@@ -16501,7 +16501,11 @@ function adminTopSearchFilter(q){
     var cw = box.clientWidth; if(!cw) return;
     var nw = t.scrollWidth;
     if(nw <= cw + 1) return;
-    var min = window.innerWidth <= 900 ? 0.65 : 0.75;
+    // Due List: কম zoom — ফন্ট ছোট হয়ে যাওয়া রোধ
+    var isDue = t.classList && t.classList.contains('dlg-due-table');
+    var min = isDue
+      ? (window.innerWidth <= 900 ? 0.82 : 0.88)
+      : (window.innerWidth <= 900 ? 0.65 : 0.75);
     t.style.zoom = Math.max(min, cw / nw).toFixed(3);
   }
   function fitAll(){
