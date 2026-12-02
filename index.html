@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-01-memo-green-center.173';
+window.APP_VERSION = '2026-12-02-memo-sum-bold.174';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -2596,7 +2596,24 @@ window.APP_VERSION = '2026-12-01-memo-green-center.173';
     background:#16a34a !important;color:#ffffff !important;font-weight:700 !important;
     text-align:center !important;border-bottom:2px solid #15803d !important;white-space:nowrap !important;
   }
-  #dlgFPartsMemoTable tfoot td{text-align:center !important;font-weight:700;}
+  /* Sum / যোগফল row — larger bold font + stronger highlight */
+  #dlgFPartsMemoTable tfoot td{
+    text-align:center !important;
+    font-weight:900 !important;
+    font-size:13px !important;
+    background:linear-gradient(180deg,#dbeafe,#93c5fd) !important;
+    border-top:2.5px solid #2563eb !important;
+    color:#1e3a8a !important;
+    padding:9px 3px !important;
+  }
+  #dlgFPartsMemoTable tfoot td b,
+  #dlgFPartsMemoTable tfoot #dlgFPartsSumTotal,
+  #dlgFPartsMemoTable tfoot #dlgFPartsSumComm,
+  #dlgFPartsMemoTable tfoot #dlgFPartsSumPay{
+    font-weight:900 !important;
+    font-size:13px !important;
+    color:#1e3a8a !important;
+  }
   #dlgFPartsMemoTable input{
     min-width:0 !important;width:100% !important;max-width:100% !important;
     font-size:12px !important;padding:5px 3px !important;text-align:center !important;box-sizing:border-box !important;
@@ -2608,6 +2625,11 @@ window.APP_VERSION = '2026-12-01-memo-green-center.173';
     .dlg-modal{max-width:100% !important;padding:14px 12px !important;}
     #dlgFPartsMemoTable th,#dlgFPartsMemoTable td{padding:3px 2px !important;font-size:10px !important;}
     #dlgFPartsMemoTable input{font-size:11px !important;padding:4px 2px !important;}
+    #dlgFPartsMemoTable tfoot td{font-size:12px !important;padding:7px 2px !important;}
+    #dlgFPartsMemoTable tfoot td b,
+    #dlgFPartsMemoTable tfoot #dlgFPartsSumTotal,
+    #dlgFPartsMemoTable tfoot #dlgFPartsSumComm,
+    #dlgFPartsMemoTable tfoot #dlgFPartsSumPay{font-size:12px !important;}
   }
 
   .dlg-table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px;color:var(--text);}
@@ -13071,10 +13093,10 @@ function openEntry(dealerId, prefill){
           </tr></thead>
           <tbody id="dlgFPartsMemoBody"></tbody>
           <tfoot><tr>
-            <td colspan="4" style="text-align:right"><b>যোগফল</b></td>
-            <td class="n"><b id="dlgFPartsSumTotal">0.00</b></td>
-            <td class="n"><b id="dlgFPartsSumComm">0.00</b></td>
-            <td class="n"><b id="dlgFPartsSumPay">0.00</b></td>
+            <td colspan="4" style="text-align:right;font-weight:900;font-size:13px"><b>যোগফল</b></td>
+            <td class="n" style="font-weight:900;font-size:13px"><b id="dlgFPartsSumTotal">0.00</b></td>
+            <td class="n" style="font-weight:900;font-size:13px"><b id="dlgFPartsSumComm">0.00</b></td>
+            <td class="n" style="font-weight:900;font-size:13px"><b id="dlgFPartsSumPay">0.00</b></td>
             <td></td>
           </tr></tfoot>
         </table>
