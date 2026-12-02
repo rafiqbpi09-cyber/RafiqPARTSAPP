@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-01-memo-green-center.173';
+window.APP_VERSION = '2026-12-02-due-list-mobile-larger.174';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -2960,7 +2960,7 @@ window.APP_VERSION = '2026-12-01-memo-green-center.173';
   .dlg-table tbody tr.row-touch > td *{color:#111 !important;}
   /* Due List: নীল হেডার; মোবাইলে আড়াআড়ি স্ক্রল */
   .dlg-table.dlg-due-table{
-    min-width:640px;
+    min-width:560px;
     width:100%;
     table-layout:auto;
   }
@@ -2968,24 +2968,38 @@ window.APP_VERSION = '2026-12-01-memo-green-center.173';
     background:#0369a1 !important;
     color:#fff !important;
     font-weight:800 !important;
-    font-size:13px !important;
+    font-size:15px !important;
     text-align:center !important;
     vertical-align:middle !important;
     border-bottom:2px solid #0c4a6e !important;
-    padding:12px 12px !important;
+    padding:14px 12px !important;
     white-space:nowrap !important;
   }
   .dlg-table.dlg-due-table th.dlg-th-num,
-  .dlg-table.dlg-due-table td.dlg-td-num{width:64px;text-align:center !important;white-space:nowrap;}
-  .dlg-table.dlg-due-table th.dlg-th-name{text-align:center !important;min-width:180px;}
-  .dlg-table.dlg-due-table td.dlg-party-cell{text-align:left !important;padding-left:14px !important;padding-right:10px !important;vertical-align:middle;white-space:nowrap;}
+  .dlg-table.dlg-due-table td.dlg-td-num{width:56px;text-align:center !important;white-space:nowrap;font-size:17px !important;}
+  .dlg-table.dlg-due-table th.dlg-th-name{text-align:center !important;min-width:150px;}
+  .dlg-table.dlg-due-table td.dlg-party-cell{text-align:left !important;padding-left:12px !important;padding-right:8px !important;vertical-align:middle;white-space:nowrap;font-size:17px !important;}
   .dlg-table.dlg-due-table th.dlg-th-bal,
-  .dlg-table.dlg-due-table td.dlg-td-bal{text-align:center !important;vertical-align:middle;white-space:nowrap;min-width:140px;}
+  .dlg-table.dlg-due-table td.dlg-td-bal{text-align:center !important;vertical-align:middle;white-space:nowrap;min-width:120px;font-size:17px !important;}
   .dlg-table.dlg-due-table th.dlg-th-act,
-  .dlg-table.dlg-due-table td.dlg-td-act{text-align:center !important;vertical-align:middle;white-space:nowrap;min-width:130px;}
-  .dlg-table.dlg-due-table td.dlg-td-act .btn{display:inline-block;margin:2px 3px;vertical-align:middle;}
+  .dlg-table.dlg-due-table td.dlg-td-act{text-align:center !important;vertical-align:middle;white-space:nowrap;min-width:120px;}
+  .dlg-table.dlg-due-table td.dlg-td-act .btn{display:inline-block;margin:2px 3px;vertical-align:middle;font-size:16px !important;padding:12px 16px !important;min-height:44px;}
   .dlg-table.dlg-due-table thead th:last-child{background:#0369a1 !important;color:#fff !important;}
   .dlg-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  /* মোবাইলে দেনা-পাওনা তালিকা বড় ও পঠনযোগ্য */
+  @media(max-width:640px){
+    .dlg-table.dlg-due-table{min-width:0 !important;width:100% !important;zoom:1 !important;}
+    .dlg-table.dlg-due-table thead th{font-size:14px !important;padding:13px 8px !important;}
+    .dlg-table.dlg-due-table th.dlg-th-num,
+    .dlg-table.dlg-due-table td.dlg-td-num{width:44px;font-size:16px !important;padding:13px 4px !important;}
+    .dlg-table.dlg-due-table th.dlg-th-name{min-width:0;}
+    .dlg-table.dlg-due-table td.dlg-party-cell{font-size:16px !important;padding:13px 8px !important;white-space:normal;word-break:break-word;}
+    .dlg-table.dlg-due-table th.dlg-th-bal,
+    .dlg-table.dlg-due-table td.dlg-td-bal{min-width:100px;font-size:16px !important;padding:13px 6px !important;}
+    .dlg-table.dlg-due-table th.dlg-th-act,
+    .dlg-table.dlg-due-table td.dlg-td-act{min-width:110px;padding:10px 6px !important;}
+    .dlg-table.dlg-due-table td.dlg-td-act .btn{font-size:15px !important;padding:12px 14px !important;min-height:44px;border-radius:10px;}
+  }
 
   /* হাইলাইট সারিতে লেখা সবসময় গাঢ় — ডার্ক থিমেও পঠনযোগ্য */
   [data-theme="dark"] .dlg-table tbody tr:is(:hover,:active,.row-touch) > td,
@@ -16473,6 +16487,12 @@ function adminTopSearchFilter(q){
       t.style.zoom = '';
       t.style.minWidth = '0';
       t.style.width = '100%';
+      return;
+    }
+    /* দেনা-পাওনা তালিকা মোবাইলে ছোট না করে পূর্ণ সাইজে রাখা */
+    if(t.classList && t.classList.contains('dlg-due-table')){
+      t.style.zoom = '1';
+      t.style.removeProperty('zoom');
       return;
     }
     t.style.zoom = '';
