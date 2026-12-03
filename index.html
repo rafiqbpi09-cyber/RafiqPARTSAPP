@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-02-due-font-memo-sum.176';
+window.APP_VERSION = '2026-12-03-memo-sum-col-align.183';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -1919,6 +1919,39 @@ window.APP_VERSION = '2026-12-02-due-font-memo-sum.176';
     #memoPrintArea{position:static !important;width:100% !important;}
     .memo-print-sheet{border:none;max-width:none;padding:0;}
   }
+
+  /* ================= Memo Invoice (Excel-style) — modal preview ================= */
+  .mi-sheet{background:#fff;color:#111;padding:4px 2px 8px}
+  .mi-header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #12233d}
+  .mi-logo{max-height:48px;margin-bottom:4px}
+  .mi-company{font-weight:800;font-size:18px;color:#12233d}
+  .mi-title{font-size:16px;font-weight:800;margin-top:2px;color:#12233d}
+  .mi-sub{font-size:12px;color:var(--muted);margin-top:1px}
+  .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:13px;flex-wrap:wrap}
+  .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:3px}
+  .mi-meta-right{text-align:right}
+  .mi-table{width:100%;border-collapse:collapse;margin-bottom:0;font-size:12.5px;min-width:560px}
+  .mi-table th,.mi-table td{border:1px solid #333;padding:6px 7px;vertical-align:middle}
+  .mi-table th{background:#f3f4f6;font-weight:700;text-align:center;font-size:11.5px;color:#111}
+  .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap}.mi-l{text-align:left}
+  .mi-empty{text-align:center;color:#666;padding:12px}
+  .mi-summary{width:100%;border-collapse:collapse;margin-top:0;margin-bottom:10px;font-size:12.5px;table-layout:fixed}
+  .mi-summary td{border:1px solid #333;padding:3px 6px;vertical-align:middle;white-space:nowrap}
+  .mi-sum-label{font-weight:600;text-align:center}
+  .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center;font-weight:700}
+  .mi-net-row td{background:#f1f5f9;font-size:13px;font-weight:700}
+  .mi-words{margin:12px 0 16px;font-size:13.5px;padding:8px 0;border-top:1px dashed #999;border-bottom:1px dashed #999}
+  .mi-signrow{display:flex;justify-content:space-between;gap:24px;margin-top:28px;margin-bottom:14px;flex-wrap:wrap}
+  .mi-sign{text-align:center;flex:1 1 140px;font-size:12.5px;color:#333}
+  .mi-sign-line{border-bottom:1.4px solid #333;height:34px;margin-bottom:6px}
+  .mi-printfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid #bbb;font-size:11px;color:#555;flex-wrap:wrap}
+  [data-theme="dark"] .mi-sheet{background:var(--card);color:var(--text)}
+  [data-theme="dark"] .mi-header{border-bottom-color:var(--line)}
+  [data-theme="dark"] .mi-company,[data-theme="dark"] .mi-title{color:var(--text)}
+  [data-theme="dark"] .mi-table th{background:var(--paper);color:var(--text)}
+  [data-theme="dark"] .mi-table th,[data-theme="dark"] .mi-table td,
+  [data-theme="dark"] .mi-summary td{border-color:var(--line)}
+  [data-theme="dark"] .mi-net-row td{background:var(--paper)}
 
   /* ---- Bottom Navigation Bar (Dealer/PE/Admin — app-style quick nav) ---- */
   .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid #e7e1cf;display:flex;justify-content:space-around;align-items:stretch;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 16px rgba(0,0,0,0.10);}
@@ -14398,57 +14431,93 @@ function openMemoInvoice(voucherNo){
       sumT+=Number(L.total||0); sumC+=Number(L.commission||0); sumP+=Number(L.payable||0);
       const pct = (L.commissionPct!=null && L.commissionPct!=='') ? Number(L.commissionPct) : (Number(L.total)? (Number(L.commission||0)/Number(L.total)*100) : 0);
       return `<tr>
-        <td style="text-align:center">${i+1}</td>
-        <td style="text-align:center">${esc(L.partNo||'')}</td>
-        <td style="text-align:center">${esc(L.name||'')}</td>
-        <td style="text-align:center">${esc(String(L.qty??''))}</td>
-        <td style="text-align:center">${Number(L.price||0).toFixed(2)}</td>
-        <td style="text-align:center">${Number(L.total||0).toFixed(2)}</td>
-        <td style="text-align:center">${Number(pct||0).toFixed(2)}%</td>
-        <td style="text-align:center"><b>${Number(L.payable||0).toFixed(2)}</b></td>
+        <td class="mi-c">${i+1}</td>
+        <td class="mi-c mono">${esc(L.partNo||'')}</td>
+        <td class="mi-l">${esc(L.name||'')}</td>
+        <td class="mi-c">${esc(String(L.qty??''))}</td>
+        <td class="mi-r">${Number(L.price||0).toFixed(2)}</td>
+        <td class="mi-r">${Number(L.total||0).toFixed(2)}</td>
+        <td class="mi-c">${Number(pct||0).toFixed(2)}%</td>
+        <td class="mi-r"><b>${Number(L.payable||0).toFixed(2)}</b></td>
       </tr>`;
-    }).join(''):`<tr><td colspan="8" class="dlg-empty">লাইন আইটেম নেই — ${esc(v.description||'—')}</td></tr>`;
-    if(!lines.length) sumP=(Number(v.amountPaisa||0)/100);
+    }).join(''):`<tr><td colspan="8" class="mi-empty">লাইন আইটেম নেই — ${esc(v.description||'—')}</td></tr>`;
+    if(!lines.length){ sumP=(Number(v.amountPaisa||0)/100); sumT=sumP; }
+    const netAmt = sumP;
+    const commSigned = -Math.abs(sumC); // Commission Add/Less shown as deduction (negative)
+    const words = (typeof numberToWordsEN==='function') ? numberToWordsEN(Math.round(netAmt)) : String(Math.round(netAmt));
+    const printedAt = (typeof formatAppDateTime==='function') ? formatAppDateTime(new Date()) : new Date().toLocaleString();
+    const printedBy = (DB.session&&DB.session.user&&(DB.session.user.name||DB.session.user.username)) || 'Admin';
     const html=`
-      <div class="xd-memo-inv" id="xdMemoInvPrint">
-        <div style="text-align:center;margin-bottom:12px">
-          ${logo?`<img src="${logo}" alt="" style="max-height:48px;margin-bottom:6px">`:''}
-          <div style="font-weight:900;font-size:18px;text-align:center">${esc(company)}</div>
-          <div style="font-size:16px;font-weight:800;margin-top:4px;text-align:center">MEMO</div>
-          <div class="dlg-sub" style="text-align:center">Invoice / Sales Memo</div>
+      <div class="xd-memo-inv mi-sheet" id="xdMemoInvPrint">
+        <div class="mi-header">
+          ${logo?`<img src="${logo}" alt="" class="mi-logo">`:''}
+          <div class="mi-company">${esc(company)}</div>
+          <div class="mi-title">MEMO</div>
+          <div class="mi-sub">Invoice / Sales Memo</div>
         </div>
-        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:10px">
-          <div>
+        <div class="mi-meta">
+          <div class="mi-meta-left">
             <div><b>Customer:</b> ${esc(info.name||v.dealerName||'')}</div>
             <div><b>Phone:</b> ${esc(info.phone||'—')}</div>
             <div><b>ID:</b> ${esc(v.dealerId||'')}</div>
           </div>
-          <div style="text-align:right">
+          <div class="mi-meta-right">
             <div><b>Voucher:</b> ${esc(v.voucherNo)}</div>
             <div><b>Date:</b> ${esc(v.date||'')}</div>
             <div><b>Bill:</b> ${esc(v.billNo||v.voucherNo||'')}</div>
           </div>
         </div>
-        <div class="dlg-scroll"><table class="dlg-table" style="min-width:640px;font-size:12px">
-          <thead><tr>
-            <th style="text-align:center">#</th>
-            <th style="text-align:center">পার্ট নম্বর</th>
-            <th style="text-align:center">আইটেম নাম</th>
-            <th style="text-align:center">পরিমাণ</th>
-            <th style="text-align:center">টাকা</th>
-            <th style="text-align:center">মোট</th>
-            <th style="text-align:center">কমিশন %</th>
-            <th style="text-align:center">পেয়াবল</th>
-          </tr></thead>
+        <table class="mi-table">
+          <thead>
+            <tr>
+              <th style="width:5%">#</th>
+              <th style="width:18%">Part number</th>
+              <th style="width:28%">Item name</th>
+              <th style="width:8%">Qty</th>
+              <th style="width:11%">Rate</th>
+              <th style="width:12%">Total</th>
+              <th style="width:9%">Comm %</th>
+              <th style="width:9%">Payable</th>
+            </tr>
+          </thead>
           <tbody>${rowHtml}</tbody>
-          <tfoot><tr>
-            <td colspan="5" style="text-align:right"><b>যোগফল</b></td>
-            <td class="n"><b>${sumT.toFixed(2)}</b></td>
-            <td class="n"><b>${sumC.toFixed(2)}</b></td>
-            <td class="n"><b>${sumP.toFixed(2)}</b></td>
-          </tr></tfoot>
-        </table></div>
-        <p style="margin-top:12px;font-size:14px"><b>Total Payable: ৳${sumP.toFixed(2)}</b></p>
+        </table>
+        <table class="mi-summary">
+          <colgroup>
+            <col style="width:5%"><col style="width:18%"><col style="width:28%"><col style="width:8%">
+            <col style="width:11%"><col style="width:12%"><col style="width:9%"><col style="width:9%">
+          </colgroup>
+          <tr>
+            <td colspan="7" class="mi-sum-label"><b>Total</b></td>
+            <td class="mi-sum-val"><b>${sumT.toFixed(2)}</b></td>
+          </tr>
+          <tr>
+            <td colspan="7" class="mi-sum-label">Commission Add/Less</td>
+            <td class="mi-sum-val">${commSigned.toFixed(2)}</td>
+          </tr>
+          <tr class="mi-net-row">
+            <td colspan="7" class="mi-sum-label"><b>Net Receivable Amount</b></td>
+            <td class="mi-sum-val"><b>${netAmt.toFixed(2)}</b></td>
+          </tr>
+        </table>
+        <div class="mi-words">
+          <b>Amount in words</b> &nbsp; ${esc(words)}
+        </div>
+        <div class="mi-signrow">
+          <div class="mi-sign">
+            <div class="mi-sign-line"></div>
+            <div>Customer Signature</div>
+          </div>
+          <div class="mi-sign">
+            <div class="mi-sign-line"></div>
+            <div>Authorized Signature</div>
+          </div>
+        </div>
+        <div class="mi-printfoot">
+          <span>Printed By: ${esc(printedBy)}</span>
+          <span>Page 1 of 1</span>
+          <span>Printed on: ${esc(printedAt)}</span>
+        </div>
       </div>
       <div class="modal-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn btn-primary" style="flex:1" onclick="DLG.printMemoInvoice()">🖨️ Print Memo</button>
@@ -14460,14 +14529,62 @@ function openMemoInvoice(voucherNo){
     toast('Memo খোলা যায়নি', true);
   }
 }
+function numberToWordsEN(n){
+  n = Math.floor(Math.abs(Number(n)||0));
+  if(n===0) return 'Zero';
+  const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function chunk(x){
+    if(x<20) return ones[x];
+    if(x<100) return tens[Math.floor(x/10)]+(x%10?' '+ones[x%10]:'');
+    return ones[Math.floor(x/100)]+' Hundred'+(x%100?' '+chunk(x%100):'');
+  }
+  if(n<1000) return chunk(n);
+  if(n<1000000){
+    const th=Math.floor(n/1000), rem=n%1000;
+    return chunk(th)+' Thousand'+(rem?' '+chunk(rem):'');
+  }
+  const m=Math.floor(n/1000000), rem=n%1000000;
+  return chunk(m)+' Million'+(rem?' '+numberToWordsEN(rem):'');
+}
 function printMemoInvoice(){
   const el=document.getElementById('xdMemoInvPrint');
   if(!el){ toast('প্রিন্ট এরিয়া নেই', true); return; }
   const w=window.open('', '_blank');
   if(!w){ toast('পপআপ ব্লক হয়েছে', true); return; }
-  w.document.write('<html><head><title>Memo Invoice</title><style>body{font-family:system-ui,sans-serif;padding:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:6px 8px;text-align:center}thead{background:#f1f5f9}th{font-weight:800}@media print{button{display:none}}</style></head><body>'+el.innerHTML+'</body></html>');
+  const css = `
+    *{box-sizing:border-box}
+    body{margin:0;padding:12mm;font-family:Arial,"Noto Sans Bengali","Hind Siliguri",sans-serif;color:#111;background:#fff;font-size:12px}
+    .mi-sheet{max-width:210mm;margin:0 auto}
+    .mi-header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #111}
+    .mi-logo{max-height:48px;margin-bottom:4px}
+    .mi-company{font-weight:800;font-size:18px;letter-spacing:.3px}
+    .mi-title{font-size:16px;font-weight:800;margin-top:2px}
+    .mi-sub{font-size:12px;color:#333;margin-top:1px}
+    .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:12.5px}
+    .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:2px}
+    .mi-meta-right{text-align:right}
+    .mi-table{width:100%;border-collapse:collapse;margin-bottom:0;table-layout:fixed}
+    .mi-table th,.mi-table td{border:1px solid #333;padding:5px 6px;vertical-align:middle}
+    .mi-table th{background:#f3f4f6;font-weight:700;text-align:center;font-size:11.5px}
+    .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap}.mi-l{text-align:left}
+    .mi-empty{text-align:center;color:#666;padding:12px}
+    .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px}
+    .mi-summary{width:100%;border-collapse:collapse;margin-top:0;margin-bottom:10px;table-layout:fixed;font-size:12.5px}
+    .mi-summary td{border:1px solid #333;padding:3px 6px;vertical-align:middle;white-space:nowrap;font-size:12.5px}
+    .mi-sum-label{font-weight:600;text-align:center}
+    .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center;font-weight:700}
+    .mi-net-row td{background:#f8fafc;font-size:13px;font-weight:700}
+    .mi-words{margin:12px 0 18px;font-size:13px;padding:6px 0;border-top:1px dashed #999;border-bottom:1px dashed #999}
+    .mi-signrow{display:flex;justify-content:space-between;gap:40px;margin-top:36px;margin-bottom:20px}
+    .mi-sign{text-align:center;width:42%;font-size:12px;color:#333}
+    .mi-sign-line{border-bottom:1.4px solid #333;height:36px;margin-bottom:6px}
+    .mi-printfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:8px;border-top:1px solid #bbb;font-size:10.5px;color:#444;flex-wrap:wrap}
+    @media print{body{padding:8mm}@page{margin:10mm}}
+  `;
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Memo Invoice</title><style>'+css+'</style></head><body>'+el.innerHTML+'</body></html>');
   w.document.close();
-  try{ w.focus(); w.print(); }catch(e){}
+  try{ w.focus(); setTimeout(function(){ try{ w.print(); }catch(e){} }, 280); }catch(e){}
 }
 
 async function openMessage(voucherNo, lang){
