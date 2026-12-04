@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-03-memo-sum-col-align.183';
+window.APP_VERSION = '2026-12-04-memo-total-center.199';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -1930,16 +1930,21 @@ window.APP_VERSION = '2026-12-03-memo-sum-col-align.183';
   .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:13px;flex-wrap:wrap}
   .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:3px}
   .mi-meta-right{text-align:right}
-  .mi-table{width:100%;border-collapse:collapse;margin-bottom:0;font-size:12.5px;min-width:560px}
-  .mi-table th,.mi-table td{border:1px solid #333;padding:6px 7px;vertical-align:middle}
-  .mi-table th{background:#f3f4f6;font-weight:700;text-align:center;font-size:11.5px;color:#111}
-  .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap}.mi-l{text-align:left}
+  /* Memo table — Excel-style grid (screenshot design) */
+  .mi-table{width:100%;border-collapse:collapse;border-spacing:0;margin-bottom:10px;font-size:12.5px;min-width:560px;table-layout:fixed}
+  .mi-table col.mi-c1{width:6%}.mi-table col.mi-c2{width:18%}.mi-table col.mi-c3{width:32%}
+  .mi-table col.mi-c4{width:10%}.mi-table col.mi-c5{width:16%}.mi-table col.mi-c6{width:18%}
+  .mi-table th,.mi-table td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;line-height:1.25;font-size:12.5px}
+  .mi-table th{background:#fff;font-weight:700;text-align:center;font-size:12px;color:#111;line-height:1.25}
+  .mi-table tfoot td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;background:#fff;font-size:12.5px;line-height:1.25}
+  .mi-table tfoot tr.mi-total-row td{border-bottom:2.5px solid #1f8a4c;font-weight:700}
+  .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px;line-height:1.25}.mi-l{text-align:left;overflow-wrap:anywhere;word-break:break-word}
   .mi-empty{text-align:center;color:#666;padding:12px}
-  .mi-summary{width:100%;border-collapse:collapse;margin-top:0;margin-bottom:10px;font-size:12.5px;table-layout:fixed}
-  .mi-summary td{border:1px solid #333;padding:3px 6px;vertical-align:middle;white-space:nowrap}
-  .mi-sum-label{font-weight:600;text-align:center}
-  .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center;font-weight:700}
-  .mi-net-row td{background:#f1f5f9;font-size:13px;font-weight:700}
+  .mi-sum-label{font-weight:700;text-align:center !important;vertical-align:middle !important;font-size:12.5px;line-height:1.25}
+  .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center !important;font-weight:700;white-space:nowrap;vertical-align:middle !important;font-size:12.5px !important;line-height:1.25}
+  .mi-table tfoot td{text-align:center;vertical-align:middle}
+  .mi-table td:last-child,.mi-table th:last-child{text-align:center !important}
+  .mi-net-row td{background:#fff;font-size:12.5px;font-weight:700;line-height:1.25}
   .mi-words{margin:12px 0 16px;font-size:13.5px;padding:8px 0;border-top:1px dashed #999;border-bottom:1px dashed #999}
   .mi-signrow{display:flex;justify-content:space-between;gap:24px;margin-top:28px;margin-bottom:14px;flex-wrap:wrap}
   .mi-sign{text-align:center;flex:1 1 140px;font-size:12.5px;color:#333}
@@ -1949,8 +1954,7 @@ window.APP_VERSION = '2026-12-03-memo-sum-col-align.183';
   [data-theme="dark"] .mi-header{border-bottom-color:var(--line)}
   [data-theme="dark"] .mi-company,[data-theme="dark"] .mi-title{color:var(--text)}
   [data-theme="dark"] .mi-table th{background:var(--paper);color:var(--text)}
-  [data-theme="dark"] .mi-table th,[data-theme="dark"] .mi-table td,
-  [data-theme="dark"] .mi-summary td{border-color:var(--line)}
+  [data-theme="dark"] .mi-table th,[data-theme="dark"] .mi-table td{border-color:var(--line)}
   [data-theme="dark"] .mi-net-row td{background:var(--paper)}
 
   /* ---- Bottom Navigation Bar (Dealer/PE/Admin — app-style quick nav) ---- */
@@ -13258,20 +13262,181 @@ function entryPreview(){
 
 /* ---------- SALE: Parts Sales Memo (লাইন আইটেম) ---------- */
 function lookupPartByNo(partNo){
-  const q=String(partNo||'').trim();
-  if(!q || typeof DB==='undefined' || !Array.isArray(DB.parts)) return null;
-  const ql=q.toLowerCase();
-  const qd=String(q).replace(/\D/g,'');
-  let hit=DB.parts.find(p=>String(p.partNo||'').toLowerCase()===ql);
-  if(hit) return hit;
-  if(qd){
-    hit=DB.parts.find(p=>String(p.core||'').replace(/\D/g,'')===qd);
-    if(hit) return hit;
-    hit=DB.parts.find(p=>String(p.partNo||'').replace(/\D/g,'').endsWith(qd) || String(p.core||'').includes(qd));
-  }
-  if(!hit) hit=DB.parts.find(p=>String(p.partNo||'').toLowerCase().includes(ql));
-  return hit||null;
+  const list=findPartsByQuery(partNo);
+  return list.length?list[0]:null;
 }
+function findPartsByQuery(partNo){
+  const q=String(partNo||'').trim();
+  if(!q || typeof DB==='undefined' || !Array.isArray(DB.parts) || !DB.parts.length) return [];
+  const ql=q.toLowerCase();
+  const qd=(typeof digitsOnly==='function'?digitsOnly(q):String(q).replace(/\D/g,''));
+  const exact=[], near=[];
+  const seen=new Set();
+  function keyOf(p){ return String(p.id||'')+'|'+String(p.partNo||''); }
+  function push(arr, p){
+    if(!p) return;
+    const k=keyOf(p);
+    if(seen.has(k)) return;
+    seen.add(k);
+    arr.push(p);
+  }
+  for(let i=0;i<DB.parts.length;i++){
+    const p=DB.parts[i];
+    if(!p) continue;
+    const pn=String(p.partNo||'').toLowerCase();
+    const name=String(p.name||p.partName||p.partsName||'').toLowerCase();
+    const core=String(p.core||(typeof coreOf==='function'?coreOf(String(p.partNo||'')):'')||'');
+    const coreDigits=core.replace(/\D/g,'');
+    const pnDigits=String(p.partNo||'').replace(/\D/g,'');
+    // exact partNo or exact core digits
+    if(pn===ql || (qd && (coreDigits===qd || pnDigits===qd))){
+      push(exact, p);
+      continue;
+    }
+    // partial: last/any digits (3+), or text includes
+    let hit=false;
+    if(qd && qd.length>=3){
+      if(coreDigits.endsWith(qd) || pnDigits.endsWith(qd) ||
+         coreDigits.includes(qd) || pnDigits.includes(qd) ||
+         core.includes(qd) || pn.includes(ql)) hit=true;
+    }
+    if(!hit && ql.length>=3){
+      if(pn.includes(ql) || name.includes(ql)) hit=true;
+    }
+    if(hit) push(near, p);
+  }
+  // exact first, then near (cap near to keep UI usable)
+  const out=exact.concat(near.slice(0,80));
+  return out;
+}
+function closePartsMemoPick(){
+  const ov=document.getElementById('pmPartPickOverlay');
+  if(ov) ov.remove();
+  window._pmPickCtx=null;
+}
+function applyPartsMemoPick(idx){
+  const ctx=window._pmPickCtx;
+  if(!ctx || !ctx.el){ closePartsMemoPick(); return; }
+  const list=ctx.list||[];
+  const part=list[Number(idx)];
+  const el=ctx.el;
+  const tr=el.closest && el.closest('tr');
+  closePartsMemoPick();
+  if(!part || !tr) return;
+  const fullNo=String(part.partNo||'').trim();
+  if(fullNo) el.value=fullNo;
+  const name=tr.querySelector('.pm-name');
+  const price=tr.querySelector('.pm-price');
+  const nm=part.name||part.partName||part.partsName||'';
+  if(name && nm) name.value=nm;
+  if(price){
+    const p=extractPartUnitPrice(part);
+    if(p!=null) price.value=String(p);
+  }
+  try{ recalcPartsMemo(); }catch(e){}
+  try{ el.focus(); }catch(e){}
+}
+function openPartsMemoPick(el, list, query){
+  closePartsMemoPick();
+  list=list||[];
+  window._pmPickCtx={el:el, list:list};
+  const q=String(query||'').trim();
+  function safe(s){
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  const rows=list.map((p,i)=>{
+    const pn=safe(p.partNo||'');
+    const nm=safe(p.name||p.partName||p.partsName||'');
+    let pr=extractPartUnitPrice(p);
+    pr = pr!=null ? Number(pr).toFixed(2) : '—';
+    return '<button type="button" data-pm-idx="'+i+'" class="pm-pick-row" style="display:grid;grid-template-columns:1.1fr 1.6fr 0.7fr;gap:8px;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid #e5e7eb;background:#fff;color:#111;font:inherit;cursor:pointer">'+
+      '<span style="font-weight:800;font-family:JetBrains Mono,monospace;font-size:13px;word-break:break-all">'+pn+'</span>'+
+      '<span style="font-size:13px">'+ (nm||'—') +'</span>'+
+      '<span style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums">'+pr+'</span>'+
+    '</button>';
+  }).join('');
+  const ov=document.createElement('div');
+  ov.id='pmPartPickOverlay';
+  // MUST be above .dlg-modal-bg (z-index:100000)
+  ov.style.cssText='position:fixed;inset:0;z-index:100100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box';
+  ov.innerHTML=
+    '<div style="width:min(560px,100%);max-height:78vh;background:#fff;color:#111;border-radius:16px 16px 12px 12px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #e5e7eb;background:linear-gradient(180deg,#16a34a,#15803d);color:#fff">'+
+        '<div><div style="font-weight:800;font-size:15px">পার্ট সিলেক্ট করুন</div>'+
+        '<div style="font-size:12px;opacity:.92">সার্চ: <b>'+safe(q)+'</b> · '+list.length+' টি মিল</div></div>'+
+        '<button type="button" id="pmPickCloseBtn" style="border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;font:inherit">✕ বন্ধ</button>'+
+      '</div>'+
+      '<div style="display:grid;grid-template-columns:1.1fr 1.6fr 0.7fr;gap:8px;padding:8px 14px;font-size:11.5px;font-weight:700;color:#64748b;border-bottom:1px solid #e5e7eb">'+
+        '<span>Part No</span><span>Item name</span><span style="text-align:right">Rate</span>'+
+      '</div>'+
+      '<div id="pmPickList" style="overflow:auto;-webkit-overflow-scrolling:touch;flex:1">'+(rows||'<div style="padding:24px;text-align:center;color:#64748b">কোনো মিল নেই</div>')+'</div>'+
+    '</div>';
+  ov.addEventListener('click', function(ev){
+    if(ev.target===ov) closePartsMemoPick();
+  });
+  document.body.appendChild(ov);
+  const closeBtn=document.getElementById('pmPickCloseBtn');
+  if(closeBtn) closeBtn.onclick=function(e){ e.preventDefault(); closePartsMemoPick(); };
+  const listBox=document.getElementById('pmPickList');
+  if(listBox){
+    listBox.addEventListener('click', function(ev){
+      const btn=ev.target && ev.target.closest && ev.target.closest('[data-pm-idx]');
+      if(!btn) return;
+      const idx=btn.getAttribute('data-pm-idx');
+      applyPartsMemoPick(idx);
+    });
+  }
+}
+function onPartsMemoPartNo(el){
+  const tr=el && el.closest('tr'); if(!tr) return;
+  const raw=String(el.value||'').trim();
+  const qd=(typeof digitsOnly==='function'?digitsOnly(raw):raw.replace(/\D/g,''));
+  if(!raw){ recalcPartsMemo(); return; }
+  // need at least 3 digits or 3 chars
+  if((qd && qd.length<3) && raw.length<3){ recalcPartsMemo(); return; }
+
+  clearTimeout(window._pmPartT);
+  window._pmPartT=setTimeout(function(){
+    try{
+      if(!el || !el.isConnected) return;
+      const cur=String(el.value||'').trim();
+      if(cur!==raw) return;
+      const list=findPartsByQuery(cur);
+      if(!list.length){
+        // soft feedback once
+        if(cur.length>=3){
+          try{ if(typeof toast==='function') toast('কোনো পার্ট মিলেনি: '+cur, true); }catch(e){}
+        }
+        recalcPartsMemo();
+        return;
+      }
+      // only auto-apply when the typed value is an exact full partNo AND unique
+      const exactFull=list.filter(p=>String(p.partNo||'').toLowerCase()===cur.toLowerCase());
+      if(exactFull.length===1 && list.length===1){
+        const part=exactFull[0];
+        const fullNo=String(part.partNo||'').trim();
+        if(fullNo) el.value=fullNo;
+        const name=tr.querySelector('.pm-name');
+        const price=tr.querySelector('.pm-price');
+        const nm=part.name||part.partName||part.partsName||'';
+        if(name && nm) name.value=nm;
+        if(price){
+          const p=extractPartUnitPrice(part);
+          if(p!=null) price.value=String(p);
+        }
+        recalcPartsMemo();
+        return;
+      }
+      // partial / multiple → selection overlay (above entry modal)
+      openPartsMemoPick(el, list, cur);
+    }catch(err){
+      console.error('onPartsMemoPartNo', err);
+      try{ alert('পার্ট সার্চ সমস্যা: '+(err && err.message?err.message:err)); }catch(e){}
+    }
+  }, 320);
+  recalcPartsMemo();
+}
+
 function togglePartsMemo(){
   const box=$('dlgFPartsMemoBox'); const btn=$('dlgFPartsMemoBtn');
   if(!box) return;
@@ -13312,21 +13477,6 @@ function extractPartUnitPrice(part){
     if(Number.isFinite(n) && n>=0) return n;
   }
   return null;
-}
-function onPartsMemoPartNo(el){
-  const tr=el && el.closest('tr'); if(!tr) return;
-  const part=lookupPartByNo(el.value);
-  if(part){
-    const name=tr.querySelector('.pm-name');
-    const price=tr.querySelector('.pm-price');
-    const nm=part.name||part.partName||part.partsName||'';
-    if(name && nm) name.value=nm;
-    if(price){
-      const p=extractPartUnitPrice(part);
-      if(p!=null) price.value=String(p);
-    }
-  }
-  recalcPartsMemo();
 }
 function parseMoneyLoose(s){
   const n=parseFloat(String(s||'').replace(/,/g,'').trim());
@@ -14426,19 +14576,28 @@ function openMemoInvoice(voucherNo){
     const info=dealerInfo(v.dealerId)||{name:v.dealerName||'', phone:''};
     const company=(typeof companyName==='function'?companyName():'')||((DB.settings&&DB.settings.companyName)||'SaBiHa Soft');
     const logo=(DB.settings&&DB.settings.logo)||'';
-    let sumT=0,sumC=0,sumP=0;
+    let sumT=0,sumC=0,sumP=0,sumQ=0;
     const rowHtml=lines.length?lines.map((L,i)=>{
-      sumT+=Number(L.total||0); sumC+=Number(L.commission||0); sumP+=Number(L.payable||0);
+      sumT+=Number(L.total||0); sumC+=Number(L.commission||0); sumP+=Number(L.payable||0); sumQ+=Number(L.qty||0);
       const pct = (L.commissionPct!=null && L.commissionPct!=='') ? Number(L.commissionPct) : (Number(L.total)? (Number(L.commission||0)/Number(L.total)*100) : 0);
+      const rawPn = String(L.partNo||'');
+      // ক্যাটাগরি প্রিফিক্স (SPAR.ENGN.IMPT. / LUBE.ENGN.IMPT. ইত্যাদি) সরিয়ে শুধু আসল পার্ট কোড দেখানো
+      const dispPn = (function(pn){
+        if(!pn) return '';
+        const parts = pn.split('.');
+        if(parts.length >= 2){
+          // শেষ সেগমেন্টই আসল কোড (যেমন 97200720(5 L) বা 1868533M02)
+          return parts[parts.length-1];
+        }
+        return pn;
+      })(rawPn);
       return `<tr>
         <td class="mi-c">${i+1}</td>
-        <td class="mi-c mono">${esc(L.partNo||'')}</td>
+        <td class="mi-c mono">${esc(dispPn)}</td>
         <td class="mi-l">${esc(L.name||'')}</td>
         <td class="mi-c">${esc(String(L.qty??''))}</td>
         <td class="mi-r">${Number(L.price||0).toFixed(2)}</td>
-        <td class="mi-r">${Number(L.total||0).toFixed(2)}</td>
-        <td class="mi-c">${Number(pct||0).toFixed(2)}%</td>
-        <td class="mi-r"><b>${Number(L.payable||0).toFixed(2)}</b></td>
+        <td class="mi-c"><b>${Number(L.total||0).toFixed(2)}</b></td>
       </tr>`;
     }).join(''):`<tr><td colspan="8" class="mi-empty">লাইন আইটেম নেই — ${esc(v.description||'—')}</td></tr>`;
     if(!lines.length){ sumP=(Number(v.amountPaisa||0)/100); sumT=sumP; }
@@ -14468,37 +14627,35 @@ function openMemoInvoice(voucherNo){
           </div>
         </div>
         <table class="mi-table">
+          <colgroup>
+            <col class="mi-c1"><col class="mi-c2"><col class="mi-c3"><col class="mi-c4">
+            <col class="mi-c5"><col class="mi-c6">
+          </colgroup>
           <thead>
             <tr>
-              <th style="width:5%">#</th>
-              <th style="width:18%">Part number</th>
-              <th style="width:28%">Item name</th>
-              <th style="width:8%">Qty</th>
-              <th style="width:11%">Rate</th>
-              <th style="width:12%">Total</th>
-              <th style="width:9%">Comm %</th>
-              <th style="width:9%">Payable</th>
+              <th>#</th>
+              <th>Part number</th>
+              <th>Item name</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Total</th>
             </tr>
           </thead>
           <tbody>${rowHtml}</tbody>
-        </table>
-        <table class="mi-summary">
-          <colgroup>
-            <col style="width:5%"><col style="width:18%"><col style="width:28%"><col style="width:8%">
-            <col style="width:11%"><col style="width:12%"><col style="width:9%"><col style="width:9%">
-          </colgroup>
-          <tr>
-            <td colspan="7" class="mi-sum-label"><b>Total</b></td>
-            <td class="mi-sum-val"><b>${sumT.toFixed(2)}</b></td>
-          </tr>
-          <tr>
-            <td colspan="7" class="mi-sum-label">Commission Add/Less</td>
-            <td class="mi-sum-val">${commSigned.toFixed(2)}</td>
-          </tr>
-          <tr class="mi-net-row">
-            <td colspan="7" class="mi-sum-label"><b>Net Receivable Amount</b></td>
-            <td class="mi-sum-val"><b>${netAmt.toFixed(2)}</b></td>
-          </tr>
+          <tfoot>
+            <tr class="mi-total-row">
+              <td colspan="5" class="mi-sum-label"><b>Total</b></td>
+              <td class="mi-sum-val"><b>${sumT.toFixed(2)}</b></td>
+            </tr>
+            <tr>
+              <td colspan="5" class="mi-sum-label">Commission Add/Less</td>
+              <td class="mi-sum-val">${commSigned.toFixed(2)}</td>
+            </tr>
+            <tr class="mi-net-row">
+              <td colspan="5" class="mi-sum-label"><b>Net Receivable Amount</b></td>
+              <td class="mi-sum-val"><b>${netAmt.toFixed(2)}</b></td>
+            </tr>
+          </tfoot>
         </table>
         <div class="mi-words">
           <b>Amount in words</b> &nbsp; ${esc(words)}
@@ -14564,17 +14721,21 @@ function printMemoInvoice(){
     .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:12.5px}
     .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:2px}
     .mi-meta-right{text-align:right}
-    .mi-table{width:100%;border-collapse:collapse;margin-bottom:0;table-layout:fixed}
-    .mi-table th,.mi-table td{border:1px solid #333;padding:5px 6px;vertical-align:middle}
-    .mi-table th{background:#f3f4f6;font-weight:700;text-align:center;font-size:11.5px}
-    .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap}.mi-l{text-align:left}
+    .mi-table{width:100%;border-collapse:collapse;border-spacing:0;margin-bottom:10px;table-layout:fixed;font-size:12.5px}
+    .mi-table col.mi-c1{width:6%}.mi-table col.mi-c2{width:18%}.mi-table col.mi-c3{width:32%}
+    .mi-table col.mi-c4{width:10%}.mi-table col.mi-c5{width:16%}.mi-table col.mi-c6{width:18%}
+    .mi-table th,.mi-table td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;line-height:1.25;font-size:12.5px}
+    .mi-table th{background:#fff;font-weight:700;text-align:center;font-size:12px;line-height:1.25}
+    .mi-table tfoot td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;background:#fff;font-size:12.5px;line-height:1.25}
+    .mi-table tfoot tr.mi-total-row td{border-bottom:2.5px solid #1f8a4c;font-weight:700}
+    .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px;line-height:1.25}.mi-l{text-align:left;overflow-wrap:anywhere;word-break:break-word}
     .mi-empty{text-align:center;color:#666;padding:12px}
     .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px}
-    .mi-summary{width:100%;border-collapse:collapse;margin-top:0;margin-bottom:10px;table-layout:fixed;font-size:12.5px}
-    .mi-summary td{border:1px solid #333;padding:3px 6px;vertical-align:middle;white-space:nowrap;font-size:12.5px}
-    .mi-sum-label{font-weight:600;text-align:center}
-    .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center;font-weight:700}
-    .mi-net-row td{background:#f8fafc;font-size:13px;font-weight:700}
+    .mi-sum-label{font-weight:700;text-align:center !important;vertical-align:middle !important;font-size:12.5px;line-height:1.25}
+    .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center !important;font-weight:700;white-space:nowrap;vertical-align:middle !important;font-size:12.5px !important;line-height:1.25}
+    .mi-table tfoot td{text-align:center;vertical-align:middle}
+    .mi-table td:last-child,.mi-table th:last-child{text-align:center !important}
+    .mi-net-row td{background:#fff;font-size:12.5px;font-weight:700;line-height:1.25}
     .mi-words{margin:12px 0 18px;font-size:13px;padding:6px 0;border-top:1px dashed #999;border-bottom:1px dashed #999}
     .mi-signrow{display:flex;justify-content:space-between;gap:40px;margin-top:36px;margin-bottom:20px}
     .mi-sign{text-align:center;width:42%;font-size:12px;color:#333}
@@ -16557,9 +16718,11 @@ window.xdSetLine=xdSetLine;
 window.xdPaint=xdPaint;
 
 
+
+window.findPartsByQuery=findPartsByQuery;window.openPartsMemoPick=openPartsMemoPick;window.applyPartsMemoPick=applyPartsMemoPick;window.closePartsMemoPick=closePartsMemoPick;
 window.DLG={
   tabHTML, wire, reload, setView, setDueQ, setDueOnly, setF, setQ, setAuditQ, clearFilters, openLedger, openDueDetail,
-  openEntry, entryTypeChanged, entryMethodChanged, syncEntryDateView, entryPreview, submitEntry, togglePartsMemo, addPartsMemoRow, onPartsMemoPartNo, recalcPartsMemo, openReverse, submitReverse, closeModal,
+  openEntry, entryTypeChanged, entryMethodChanged, syncEntryDateView, entryPreview, submitEntry, togglePartsMemo, addPartsMemoRow, onPartsMemoPartNo, recalcPartsMemo, openPartsMemoPick, applyPartsMemoPick, closePartsMemoPick, findPartsByQuery, openReverse, submitReverse, closeModal,
   printStatement, printDue, exportLedger, exportDue, pdfDue, openAging, exportAging, pdfAging, recalcAll, changePerm, peHook,
   openParty, submitParty, myReload, myFilter, openMessage, msgSetLang, msgSend, msgResolve, forceMsgSent, openMemoInvoice, printMemoInvoice, toggleSmsPanel, downloadReceiptImage, entryMsgPreview, setMsgF, setMsgQ, openAdvanceDetails,
   selfHook,
