@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-04-memo-total-center.199';
+window.APP_VERSION = '2026-12-04-memo-date-bill.200';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -14622,8 +14622,8 @@ function openMemoInvoice(voucherNo){
           </div>
           <div class="mi-meta-right">
             <div><b>Voucher:</b> ${esc(v.voucherNo)}</div>
-            <div><b>Date:</b> ${esc(v.date||'')}</div>
-            <div><b>Bill:</b> ${esc(v.billNo||v.voucherNo||'')}</div>
+            <div><b>Date:</b> ${esc((function(d){d=String(d||'').trim();var m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'-'+m[2]+'-'+m[1];if(/^\d{2}-\d{2}-\d{4}$/.test(d))return d;try{var dt=new Date(d);if(!isNaN(dt.getTime())){var dd=String(dt.getDate()).padStart(2,'0'),mm=String(dt.getMonth()+1).padStart(2,'0');return dd+'-'+mm+'-'+dt.getFullYear();}}catch(e){}return d;})(v.date))}</div>
+            <div><b>Bill:</b> ${esc((function(v){var b=String(v.billNo||'').trim(),vn=String(v.voucherNo||'');if(b&&b!==vn)return b;var dig=vn.replace(/\D/g,'');return dig?('BL-'+dig.padStart(6,'0')):(b||vn||'—');})(v))}</div>
           </div>
         </div>
         <table class="mi-table">
