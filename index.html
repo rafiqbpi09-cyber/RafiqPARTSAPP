@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-04-memo-rate-center.208';
+window.APP_VERSION = '2026-12-05-memo-img-fix.211';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -14765,6 +14765,385 @@ function printMemoInvoice(){
   try{ w.focus(); setTimeout(function(){ try{ w.print(); }catch(e){} }, 280); }catch(e){}
 }
 
+function buildMemoInvoiceSheetHtml(v){
+  // + বাটনের Memo Invoice-এর সাথে একই HTML শীট (id=xdMemoInvPrint অংশ)
+  const lines=Array.isArray(v.partsLines)?v.partsLines:[];
+  const info=(typeof dealerInfo==='function'?dealerInfo(v.dealerId):null)||{name:v.dealerName||'', phone:''};
+  const company=(typeof companyName==='function'?companyName():'')||((DB.settings&&DB.settings.companyName)||'SaBiHa Soft');
+  const logo=(DB.settings&&DB.settings.logo)||'';
+  let sumT=0,sumC=0,sumP=0,sumQ=0;
+  const rowHtml=lines.length?lines.map((L,i)=>{
+    sumT+=Number(L.total||0); sumC+=Number(L.commission||0); sumP+=Number(L.payable||0); sumQ+=Number(L.qty||0);
+    const rawPn = String(L.partNo||'');
+    const dispPn = (function(pn){
+      if(!pn) return '';
+      const parts = pn.split('.');
+      if(parts.length >= 2) return parts[parts.length-1];
+      return pn;
+    })(rawPn);
+    return `<tr>
+        <td class="mi-c">${i+1}</td>
+        <td class="mi-c mono">${esc(dispPn)}</td>
+        <td class="mi-l">${esc(L.name||'')}</td>
+        <td class="mi-c">${esc(String(L.qty??''))}</td>
+        <td class="mi-c">${Number(L.price||0).toFixed(2)}</td>
+        <td class="mi-c"><b>${Number(L.total||0).toFixed(2)}</b></td>
+      </tr>`;
+  }).join(''):`<tr><td colspan="6" class="mi-empty">লাইন আইটেম নেই — ${esc(v.description||'—')}</td></tr>`;
+  if(!lines.length){ sumP=(Number(v.amountPaisa||0)/100); sumT=sumP; }
+  const netAmt = sumP;
+  const commSigned = -Math.abs(sumC);
+  const words = (typeof numberToWordsEN==='function') ? numberToWordsEN(Math.round(netAmt)) : String(Math.round(netAmt));
+  const printedAt = (typeof formatAppDateTime==='function') ? formatAppDateTime(new Date()) : new Date().toLocaleString();
+  const printedBy = (DB.session&&DB.session.user&&(DB.session.user.name||DB.session.user.username)) || 'Admin';
+  const dateStr = (function(d){d=String(d||'').trim();var m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'-'+m[2]+'-'+m[1];if(/^\d{2}-\d{2}-\d{4}$/.test(d))return d;try{var dt=new Date(d);if(!isNaN(dt.getTime())){var dd=String(dt.getDate()).padStart(2,'0'),mm=String(dt.getMonth()+1).padStart(2,'0');return dd+'-'+mm+'-'+dt.getFullYear();}}catch(e){}return d;})(v.date);
+  const billStr = (function(v){var b=String(v.billNo||'').trim(),vn=String(v.voucherNo||'');if(b&&b!==vn)return b;var dig=vn.replace(/\D/g,'');return dig?('BL-'+dig.padStart(6,'0')):(b||vn||'—');})(v);
+  return `<div class="xd-memo-inv mi-sheet" id="xdMemoInvPrint">
+        <div class="mi-header">
+          ${logo?`<img src="${logo}" alt="" class="mi-logo">`:''}
+          <div class="mi-company">${esc(company)}</div>
+          <div class="mi-title">MEMO</div>
+          <div class="mi-sub">Invoice / Sales Memo</div>
+        </div>
+        <div class="mi-meta">
+          <div class="mi-meta-left">
+            <div><b>Customer:</b> ${esc(info.name||v.dealerName||'')}</div>
+            <div><b>Phone:</b> ${esc(info.phone||'—')}</div>
+            <div><b>ID:</b> ${esc(v.dealerId||'')}</div>
+          </div>
+          <div class="mi-meta-right">
+            <div><b>Voucher:</b> ${esc(v.voucherNo)}</div>
+            <div><b>Date:</b> ${esc(dateStr)}</div>
+            <div><b>Bill:</b> ${esc(billStr)}</div>
+          </div>
+        </div>
+        <table class="mi-table">
+          <colgroup>
+            <col class="mi-c1"><col class="mi-c2"><col class="mi-c3"><col class="mi-c4">
+            <col class="mi-c5"><col class="mi-c6">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Part number</th>
+              <th>Item name</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>${rowHtml}</tbody>
+          <tfoot>
+            <tr class="mi-total-row">
+              <td colspan="5" class="mi-sum-label"><b>Total</b></td>
+              <td class="mi-sum-val"><b>${sumT.toFixed(2)}</b></td>
+            </tr>
+            <tr>
+              <td colspan="5" class="mi-sum-label">Commission Add/Less</td>
+              <td class="mi-sum-val">${commSigned.toFixed(2)}</td>
+            </tr>
+            <tr class="mi-net-row">
+              <td colspan="5" class="mi-sum-label"><b>Net Receivable Amount</b></td>
+              <td class="mi-sum-val"><b>${netAmt.toFixed(2)}</b></td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="mi-words">
+          <b>Amount in words</b> &nbsp; ${esc(words)}
+        </div>
+        <div class="mi-signrow">
+          <div class="mi-sign">
+            <div class="mi-sign-line"></div>
+            <div>Customer Signature</div>
+          </div>
+          <div class="mi-sign">
+            <div class="mi-sign-line"></div>
+            <div>Authorized Signature</div>
+          </div>
+        </div>
+        <div class="mi-printfoot">
+          <span>Printed By: ${esc(printedBy)}</span>
+          <span>Page 1 of 1</span>
+          <span>Printed on: ${esc(printedAt)}</span>
+        </div>
+      </div>`;
+}
+function memoInvoicePrintCss(){
+  // printMemoInvoice()-এর একই CSS — যাতে + ইনভয়েজ ও ইমেজ একই ফরম্যাট হয়
+  return `*{box-sizing:border-box}
+    body,div,table,tr,td,th,span,b,img{font-family:Arial,"Noto Sans Bengali","Hind Siliguri",sans-serif;color:#111}
+    .mi-sheet{background:#fff;color:#111;padding:12px 10px 16px;width:800px;max-width:800px}
+    .mi-header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #111}
+    .mi-logo{max-height:48px;margin-bottom:4px}
+    .mi-company{font-weight:800;font-size:18px;letter-spacing:.3px}
+    .mi-title{font-size:16px;font-weight:800;margin-top:2px}
+    .mi-sub{font-size:12px;color:#333;margin-top:1px}
+    .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:12.5px}
+    .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:2px}
+    .mi-meta-right{text-align:right}
+    .mi-table{width:100%;border-collapse:collapse;border-spacing:0;margin-bottom:10px;table-layout:fixed;font-size:12.5px}
+    .mi-table col.mi-c1{width:6%}.mi-table col.mi-c2{width:18%}.mi-table col.mi-c3{width:32%}
+    .mi-table col.mi-c4{width:10%}.mi-table col.mi-c5{width:16%}.mi-table col.mi-c6{width:18%}
+    .mi-table th,.mi-table td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;line-height:1.25;font-size:12.5px}
+    .mi-table th{background:#fff;font-weight:700;text-align:center;font-size:12px;line-height:1.25}
+    .mi-table tfoot td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;background:#fff;font-size:12.5px;line-height:1.25}
+    .mi-table tfoot tr.mi-total-row td{border-bottom:2.5px solid #1f8a4c;font-weight:700}
+    .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px;line-height:1.25}.mi-l{text-align:left;overflow-wrap:anywhere;word-break:break-word}
+    .mi-empty{text-align:center;color:#666;padding:12px}
+    .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px}
+    .mi-sum-label{font-weight:700;text-align:center !important;vertical-align:middle !important;font-size:12.5px;line-height:1.25}
+    .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center !important;font-weight:700;white-space:nowrap;vertical-align:middle !important;font-size:12.5px !important;line-height:1.25}
+    .mi-table tfoot td{text-align:center;vertical-align:middle}
+    .mi-table td:last-child,.mi-table th:last-child{text-align:center !important}
+    .mi-net-row td{background:#fff;font-size:12.5px;font-weight:700;line-height:1.25}
+    .mi-words{margin:12px 0 18px;font-size:13px;padding:6px 0;border-top:1px dashed #999;border-bottom:1px dashed #999}
+    .mi-signrow{display:flex;justify-content:space-between;gap:40px;margin-top:36px;margin-bottom:20px}
+    .mi-sign{text-align:center;width:42%;font-size:12px;color:#333}
+    .mi-sign-line{border-bottom:1.4px solid #333;height:36px;margin-bottom:6px}
+    .mi-printfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:8px;border-top:1px solid #bbb;font-size:10.5px;color:#444;flex-wrap:wrap}`;
+}
+async function memoInvoiceImageDataUrl(v){
+  // + বাটনের Memo Invoice-এর একই লেআউট — Canvas (সব ডিভাইসে কাজ করে)
+  try{
+    if(!v) return '';
+    var lines=Array.isArray(v.partsLines)?v.partsLines:[];
+    var info=(typeof dealerInfo==='function'?dealerInfo(v.dealerId):null)||{name:v.dealerName||'', phone:''};
+    var company=(typeof companyName==='function'?companyName():'')||((DB.settings&&DB.settings.companyName)||'SaBiHa Soft');
+    var sumT=0,sumC=0,sumP=0;
+    var rowData=[];
+    for(var ri=0;ri<lines.length;ri++){
+      var L=lines[ri];
+      var total=Number(L.total||0), price=Number(L.price||0), qty=Number(L.qty||0);
+      var comm=Number(L.commission||0);
+      var pay=Number(L.payable!=null?L.payable:(total-comm));
+      sumT+=total; sumC+=comm; sumP+=pay;
+      var rawPn=String(L.partNo||'');
+      var pparts=rawPn.split('.');
+      var dispPn=pparts.length>=2?pparts[pparts.length-1]:rawPn;
+      rowData.push({pn:dispPn, name:String(L.name||''), qty:qty, price:price, total:total});
+    }
+    if(!rowData.length){ sumP=(Number(v.amountPaisa||0)/100); sumT=sumP; }
+    var netAmt=sumP;
+    var commSigned=-Math.abs(sumC);
+    var words=(typeof numberToWordsEN==='function')?numberToWordsEN(Math.round(netAmt)):String(Math.round(netAmt));
+    var printedAt=(typeof formatAppDateTime==='function')?formatAppDateTime(new Date()):new Date().toLocaleString();
+    var printedBy=(DB.session&&DB.session.user&&(DB.session.user.name||DB.session.user.username))||'Admin';
+    var dateStr=(function(d){
+      d=String(d||'').trim();
+      var m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if(m) return m[3]+'-'+m[2]+'-'+m[1];
+      if(/^\d{2}-\d{2}-\d{4}$/.test(d)) return d;
+      try{
+        var dt=new Date(d);
+        if(!isNaN(dt.getTime())){
+          var dd=String(dt.getDate()).padStart(2,'0'), mm=String(dt.getMonth()+1).padStart(2,'0');
+          return dd+'-'+mm+'-'+dt.getFullYear();
+        }
+      }catch(e){}
+      return d;
+    })(v.date);
+    var billStr=(function(vv){
+      var b=String(vv.billNo||'').trim(), vn=String(vv.voucherNo||'');
+      if(b&&b!==vn) return b;
+      var dig=vn.replace(/\D/g,'');
+      return dig?('BL-'+dig.padStart(6,'0')):(b||vn||'—');
+    })(v);
+
+    var W=900;
+    var pad=28;
+    var rowH=28;
+    var nRows=Math.max(rowData.length,1);
+    var H=Math.min(2200, 110+70+30+nRows*rowH+90+55+100+50);
+    var c=document.createElement('canvas');
+    c.width=W; c.height=H;
+    var ctx=c.getContext('2d');
+    if(!ctx) return '';
+
+    ctx.fillStyle='#ffffff';
+    ctx.fillRect(0,0,W,H);
+
+    function drawText(str, x, y, opt){
+      opt=opt||{};
+      ctx.fillStyle=opt.color||'#111';
+      ctx.font=(opt.bold?'bold ':'')+(opt.size||13)+'px Arial,sans-serif';
+      ctx.textAlign=opt.align||'left';
+      ctx.textBaseline='alphabetic';
+      ctx.fillText(String(str==null?'':str), x, y);
+    }
+    function drawLine(x1,y1,x2,y2,w,col){
+      ctx.strokeStyle=col||'#111';
+      ctx.lineWidth=w||1;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+
+    // Header
+    var y=36;
+    drawText(String(company).slice(0,48), W/2, y, {bold:true, size:20, align:'center', color:'#12233d'});
+    y+=26;
+    drawText('MEMO', W/2, y, {bold:true, size:17, align:'center', color:'#12233d'});
+    y+=20;
+    drawText('Invoice / Sales Memo', W/2, y, {size:12, align:'center', color:'#333'});
+    y+=14;
+    drawLine(pad, y, W-pad, y, 2, '#111');
+    y+=18;
+
+    // Meta
+    var leftX=pad, rightX=W-pad;
+    var metaLeft=[
+      'Customer: '+(info.name||v.dealerName||''),
+      'Phone: '+(info.phone||'—'),
+      'ID: '+(v.dealerId||'')
+    ];
+    var metaRight=[
+      'Voucher: '+(v.voucherNo||''),
+      'Date: '+dateStr,
+      'Bill: '+billStr
+    ];
+    for(var mi=0;mi<metaLeft.length;mi++){
+      drawText(metaLeft[mi], leftX, y+mi*18, {size:13});
+      drawText(metaRight[mi], rightX, y+mi*18, {size:13, align:'right'});
+    }
+    y+=18*3+14;
+
+    // Table columns: 6% 18% 32% 10% 16% 18%
+    var tableW=W-pad*2;
+    var colW=[
+      Math.floor(tableW*0.06),
+      Math.floor(tableW*0.18),
+      Math.floor(tableW*0.32),
+      Math.floor(tableW*0.10),
+      Math.floor(tableW*0.16),
+      0
+    ];
+    colW[5]=tableW-colW[0]-colW[1]-colW[2]-colW[3]-colW[4];
+    var colX=[pad];
+    for(var ci=0;ci<colW.length;ci++) colX.push(colX[ci]+colW[ci]);
+
+    function drawCell(ci, top, h, label, opt){
+      opt=opt||{};
+      ctx.strokeStyle='#000';
+      ctx.lineWidth=1;
+      ctx.strokeRect(colX[ci]+0.5, top+0.5, colW[ci]-1, h-1);
+      var tx = (opt.align==='left') ? (colX[ci]+6) : (colX[ci]+colW[ci]/2);
+      drawText(label, tx, top+h/2+4, {size:opt.size||12, bold:!!opt.bold, align:opt.align||'center', color:opt.color||'#111'});
+    }
+
+    var headers=['#','Part number','Item name','Qty','Rate','Total'];
+    var th=30;
+    for(var hi=0;hi<headers.length;hi++){
+      ctx.fillStyle='#fff';
+      ctx.fillRect(colX[hi], y, colW[hi], th);
+      drawCell(hi, y, th, headers[hi], {bold:true, size:12});
+    }
+    y+=th;
+
+    if(!rowData.length){
+      ctx.strokeStyle='#000';
+      ctx.strokeRect(pad+0.5, y+0.5, tableW-1, rowH-1);
+      drawText('Line items none — '+(v.description||'—'), W/2, y+rowH/2+4, {size:12, align:'center', color:'#666'});
+      y+=rowH;
+    } else {
+      for(var r=0;r<rowData.length;r++){
+        var R=rowData[r];
+        drawCell(0, y, rowH, String(r+1), {size:12});
+        drawCell(1, y, rowH, String(R.pn).slice(0,18), {size:11});
+        ctx.strokeStyle='#000'; ctx.lineWidth=1;
+        ctx.strokeRect(colX[2]+0.5, y+0.5, colW[2]-1, rowH-1);
+        drawText(String(R.name).slice(0,36), colX[2]+6, y+rowH/2+4, {size:12, align:'left'});
+        drawCell(3, y, rowH, String(R.qty), {size:12});
+        drawCell(4, y, rowH, Number(R.price).toFixed(2), {size:12});
+        drawCell(5, y, rowH, Number(R.total).toFixed(2), {size:12, bold:true});
+        y+=rowH;
+      }
+    }
+
+    var footRows=[
+      {label:'Total', val:sumT.toFixed(2), bold:true, greenBottom:true},
+      {label:'Commission Add/Less', val:commSigned.toFixed(2), bold:false, greenBottom:false},
+      {label:'Net Receivable Amount', val:netAmt.toFixed(2), bold:true, greenBottom:false}
+    ];
+    for(var fi=0;fi<footRows.length;fi++){
+      var fr=footRows[fi];
+      ctx.strokeStyle='#000'; ctx.lineWidth=1;
+      ctx.strokeRect(pad+0.5, y+0.5, (colX[5]-pad)-1, rowH-1);
+      drawText(fr.label, pad+(colX[5]-pad)/2, y+rowH/2+4, {size:12, bold:fr.bold, align:'center'});
+      drawCell(5, y, rowH, fr.val, {size:12, bold:true});
+      if(fr.greenBottom){
+        ctx.strokeStyle='#1f8a4c';
+        ctx.lineWidth=2.5;
+        ctx.beginPath();
+        ctx.moveTo(pad, y+rowH);
+        ctx.lineTo(W-pad, y+rowH);
+        ctx.stroke();
+      }
+      y+=rowH;
+    }
+
+    y+=16;
+    drawLine(pad, y, W-pad, y, 1, '#999');
+    y+=18;
+    drawText('Amount in words   '+words, pad, y, {size:13});
+    y+=12;
+    drawLine(pad, y, W-pad, y, 1, '#999');
+    y+=40;
+
+    var sigW=Math.floor((W-pad*2-40)/2);
+    drawLine(pad+20, y+36, pad+20+sigW-40, y+36, 1.4, '#333');
+    drawText('Customer Signature', pad+20+(sigW-40)/2, y+54, {size:12, align:'center', color:'#333'});
+    var rx=W-pad-sigW;
+    drawLine(rx+20, y+36, rx+sigW-20, y+36, 1.4, '#333');
+    drawText('Authorized Signature', rx+sigW/2, y+54, {size:12, align:'center', color:'#333'});
+    y+=80;
+
+    drawLine(pad, y, W-pad, y, 1, '#bbb');
+    y+=18;
+    drawText('Printed By: '+printedBy, pad, y, {size:11, color:'#444'});
+    drawText('Page 1 of 1', W/2, y, {size:11, align:'center', color:'#444'});
+    drawText('Printed on: '+printedAt, W-pad, y, {size:11, align:'right', color:'#444'});
+
+    return c.toDataURL('image/png');
+  }catch(e){
+    try{ console.error('memoInvoiceImageDataUrl', e); }catch(_){}
+    return '';
+  }
+}
+
+async function shareMemoInvoiceImage(voucherNo){
+  try{
+    const ctx=LG.msgCtx||{};
+    const vn=voucherNo||ctx.voucherNo;
+    if(!vn){ toast('Voucher পাওয়া যায়নি', true); return; }
+    let v=(LG.vouchers||[]).find(x=>x.voucherNo===vn);
+    if(!v){ toast('লেনদেন লোড হয়নি — Refresh করে আবার খুলুন', true); return; }
+    toast('⏳ Memo Invoice ইমেজ তৈরি হচ্ছে...');
+    const src=await memoInvoiceImageDataUrl(v);
+    if(!src){ toast('Memo ইমেজ তৈরি করা যায়নি', true); return; }
+    const fname='sales_memo_'+String(vn).replace(/[^\w\-]+/g,'_')+'.png';
+    let shared=false;
+    try{
+      if(navigator.share){
+        const blob=await (await fetch(src)).blob();
+        const file=new File([blob], fname, {type:'image/png'});
+        const payload={ files:[file], title:'Sales Memo', text:'Sales Memo · '+String(vn) };
+        if(!navigator.canShare || navigator.canShare({files:[file]})){
+          await navigator.share(payload);
+          shared=true;
+        }
+      }
+    }catch(e){ shared=false; }
+    if(shared){
+      toast('✅ Memo Invoice Image WhatsApp/Share এ পাঠানো হয়েছে');
+    } else {
+      const ok=await downloadDataUrl(src, fname);
+      if(ok) toast('⬇️ Memo Invoice Image সেভ হয়েছে — WhatsApp এ অ্যাটাচ করে পাঠান');
+      else toast('⬇️ Memo Invoice Image ডাউনলোড/শেয়ার প্রস্তুত');
+    }
+  }catch(e){
+    toast('Memo Image শেয়ার ব্যর্থ', true);
+    try{ console.error(e); }catch(_){}
+  }
+}
+
 async function openMessage(voucherNo, lang){
   modal(`<h3 style="margin:0 0 10px">✉️ Confirmation Message</h3><p class="hint">⏳ Database থেকে লেনদেনের তথ্য যাচাই হচ্ছে...</p>`);
   LG.msgCtx={voucherNo:voucherNo, lang:(lang&&MSG_LANGS[lang])?lang:(LG.ui.msgLang||'bn')};
@@ -14799,7 +15178,11 @@ function chanBlock(ch, v, phone, msg){
         ${isAdmin()?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
           <button type="button" class="xd-wa-icon-btn" title="আবার Image" onclick="DLG.msgSend('wa',true,'image')"><svg class="xd-wa-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span class="xd-wa-lbl">Image</span></button>
           <button type="button" class="xd-wa-icon-btn xd-wa-icon-btn-alt" title="আবার Text" onclick="DLG.msgSend('wa',true,'text')"><svg class="xd-wa-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span class="xd-wa-lbl">Text</span></button>
-        </div>`:''}`;
+        </div>`:''}
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center">
+          <button type="button" class="xd-memo-plus-btn" title="Memo Invoice" onclick="DLG.openMemoInvoice()">＋</button>
+      <button type="button" class="xd-wa-icon-btn" title="WhatsApp Memo Image Share" onclick="DLG.shareMemoInvoiceImage()" style="width:40px;height:40px;margin-left:4px"><svg class="xd-wa-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></button>
+        </div>`;
     } else {
       inner=`<button class="btn btn-ghost btn-sm" disabled>✅ ইতিমধ্যে পাঠানো হয়েছে</button>
         ${isAdmin()?`<button class="btn btn-ghost btn-sm" onclick="DLG.msgSend('${ch}',true)">↻ আবার পাঠান (Resend)</button>`:''}`;
@@ -14812,10 +15195,11 @@ function chanBlock(ch, v, phone, msg){
       <button type="button" class="xd-wa-icon-btn" title="WhatsApp Image Share${retry}" onclick="DLG.msgSend('wa',false,'image')"><svg class="xd-wa-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span class="xd-wa-lbl">Image</span></button>
       <button type="button" class="xd-wa-icon-btn xd-wa-icon-btn-alt" title="WhatsApp Text${retry}" onclick="DLG.msgSend('wa',false,'text')"><svg class="xd-wa-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span class="xd-wa-lbl">Text</span></button>
       <button type="button" class="xd-memo-plus-btn" title="Memo Invoice" onclick="DLG.openMemoInvoice()">＋</button>
+      <button type="button" class="xd-wa-icon-btn" title="WhatsApp Memo Image Share" onclick="DLG.shareMemoInvoiceImage()" style="width:40px;height:40px;margin-left:4px"><svg class="xd-wa-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></button>
     </div>
     <div class="xd-wa-tip-wrap">
       <button type="button" class="btn btn-ghost btn-sm xd-wa-tip-plus" onclick="this.parentElement.classList.toggle('open');this.textContent=this.parentElement.classList.contains('open')?'−':'＋'">＋</button>
-      <div class="xd-wa-tip-body dlg-sub">যেটা দরকার শুধু সেটাই পাঠান — ইমেজ ও টেক্সট একসাথে যাবে না।</div>
+      <div class="xd-wa-tip-body dlg-sub">যেটা দরকার শুধু সেটাই পাঠান — ইমেজ ও টেক্সট একসাথে যাবে না। Memo Image শেয়ার আলাদা বাটনে।</div>
     </div>`;
   }
   else inner=`<button class="btn btn-primary btn-sm" style="width:auto" onclick="DLG.msgSend('${ch}',false)">${icon} Send ${label}${st==='Failed'?' (আবার চেষ্টা)':''}</button>`;
@@ -16741,7 +17125,7 @@ window.DLG={
   tabHTML, wire, reload, setView, setDueQ, setDueOnly, setF, setQ, setAuditQ, clearFilters, openLedger, openDueDetail,
   openEntry, entryTypeChanged, entryMethodChanged, syncEntryDateView, entryPreview, submitEntry, togglePartsMemo, addPartsMemoRow, onPartsMemoPartNo, recalcPartsMemo, openPartsMemoPick, applyPartsMemoPick, closePartsMemoPick, findPartsByQuery, openReverse, submitReverse, closeModal,
   printStatement, printDue, exportLedger, exportDue, pdfDue, openAging, exportAging, pdfAging, recalcAll, changePerm, peHook,
-  openParty, submitParty, myReload, myFilter, openMessage, msgSetLang, msgSend, msgResolve, forceMsgSent, openMemoInvoice, printMemoInvoice, toggleSmsPanel, downloadReceiptImage, entryMsgPreview, setMsgF, setMsgQ, openAdvanceDetails,
+  openParty, submitParty, myReload, myFilter, openMessage, msgSetLang, msgSend, msgResolve, forceMsgSent, openMemoInvoice, printMemoInvoice, shareMemoInvoiceImage, toggleSmsPanel, downloadReceiptImage, entryMsgPreview, setMsgF, setMsgQ, openAdvanceDetails,
   selfHook,
   _t:{agingCompute,sendMessage,resolveMessage,preparePayment,buildMessageData,renderMessage,smsInfo,normalizePhone,createParty,loadMyLedger,TEMPLATES,toPaisa,fmt,num,effectOf,aggregate,buildStatement,saveVoucher,applySummary,blankSummary,mismatches,recalcDealer,loadAll,LG,TYPES,catDelta,setPermission,level}
 };
