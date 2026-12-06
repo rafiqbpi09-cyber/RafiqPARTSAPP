@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-06-tourbill-recycle.215';
+window.APP_VERSION = '2026-12-06-due-contact.216';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -381,6 +381,29 @@ window.APP_VERSION = '2026-12-06-tourbill-recycle.215';
   .btn-whatsapp svg{width:19px;height:19px;fill:#fff;flex-shrink:0;}
   .btn-whatsapp:hover{background:#20bd5a;transform:translateY(-1px);box-shadow:0 5px 14px -2px rgba(37,211,102,.6);}
   .btn-whatsapp:active{transform:translateY(0);box-shadow:0 2px 6px -1px rgba(37,211,102,.4);}
+
+  /* ---------- Due Contact / Reminder actions ---------- */
+  .dlg-contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+  .dlg-contact-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;color:#fff;min-height:42px;flex:1 1 120px;transition:.15s}
+  .dlg-contact-btn svg{width:18px;height:18px;flex-shrink:0}
+  .dlg-contact-wa{background:#25D366;box-shadow:0 3px 10px -2px rgba(37,211,102,.45)}
+  .dlg-contact-wa:hover{background:#20bd5a}
+  .dlg-contact-sms{background:#2563eb;box-shadow:0 3px 10px -2px rgba(37,99,235,.4)}
+  .dlg-contact-sms:hover{background:#1d4ed8}
+  .dlg-contact-call{background:#16a34a;box-shadow:0 3px 10px -2px rgba(22,163,74,.4)}
+  .dlg-contact-call:hover{background:#15803d}
+  .dlg-contact-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .dlg-contact-hist{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+  .dlg-contact-hist h4{margin:0 0 8px;font-size:13.5px}
+  .dlg-contact-hist-item{font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+  .dlg-contact-hist-item:last-child{border-bottom:0}
+  .dlg-contact-ch{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;color:#fff}
+  .dlg-contact-ch.wa{background:#25D366}
+  .dlg-contact-ch.sms{background:#2563eb}
+  .dlg-contact-ch.call{background:#16a34a}
+  .dlg-contact-compose textarea{width:100%;min-height:140px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;resize:vertical;box-sizing:border-box;background:var(--card);color:var(--text)}
+  .dlg-contact-meta{font-size:13px;line-height:1.55;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(37,99,235,.06);border:1px solid var(--line)}
+  .dlg-contact-meta b{font-weight:800}
 
   /* ---------- Requisition row: soft highlight when a row is fully filled ---------- */
   #reqBody tr.row-filled{background:#e8f8ee;}
@@ -13569,6 +13592,184 @@ function partyBillList(dealerId){
     .slice()
     .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
 }
+/* ------------------------------ Due Contact / Reminder (WA / SMS / Call) ------------------------------ */
+function dueContactKindLabel(kind){
+  if(typeof KIND_LABELS!=='undefined' && KIND_LABELS[kind]) return KIND_LABELS[kind];
+  return ({dealer:'ডিলার',mechanic:'মেকানিক',customer:'কাস্টমার',other:'অন্যান্য'}[kind]||'পার্টি');
+}
+function dueContactPhoneDigits(phone){
+  return String(phone||'').replace(/\D/g,'');
+}
+function dueContactWaPhone(phone){
+  let d=dueContactPhoneDigits(phone);
+  if(!d) return '';
+  if(d.length===11 && d.startsWith('01')) d='88'+d;
+  else if(d.length===10) d='880'+d;
+  return d;
+}
+function dueContactDefaultMsg(name, dueText){
+  return 'আসসালামু আলাইকুম।\n\nসম্মানিত '+(name||'গ্রাহক')+', আপনার কাছে আমাদের '+(dueText||'০')+' টাকা বকেয়া রয়েছে। অনুগ্রহ করে সুবিধাজনক সময়ে বকেয়া টাকাটি পরিশোধ করার জন্য বিনীত অনুরোধ করছি।\n\nআপনার সহযোগিতার জন্য আন্তরিক ধন্যবাদ।\n\nSaBiHa SoFt-01712863183';
+}
+function dueContactLocalKey(partyId){ return 'dlgDueRemindHist_v1_'+String(partyId||''); }
+function dueContactLoadLocal(partyId){
+  try{
+    const raw=localStorage.getItem(dueContactLocalKey(partyId));
+    if(!raw) return [];
+    const arr=JSON.parse(raw);
+    return Array.isArray(arr)?arr:[];
+  }catch(e){ return []; }
+}
+function dueContactSaveLocal(partyId, list){
+  try{ localStorage.setItem(dueContactLocalKey(partyId), JSON.stringify((list||[]).slice(0,80))); }catch(e){}
+}
+async function dueContactLoadHistory(partyId){
+  const local=dueContactLoadLocal(partyId);
+  try{
+    if(typeof R==='function' && fbAuth && fbAuth.currentUser){
+      const snap=await withTimeout(R('reminderHistory/'+String(partyId)).limitToLast(40).once('value'),8000);
+      const val=snap && snap.val ? snap.val() : null;
+      if(val){
+        const remote=Object.keys(val).map(k=>({id:k, ...(val[k]||{})}))
+          .sort((a,b)=>String(b.atIso||'').localeCompare(String(a.atIso||'')));
+        // merge by id
+        const map={};
+        local.forEach(x=>{ if(x && x.id) map[x.id]=x; });
+        remote.forEach(x=>{ if(x && x.id) map[x.id]=x; });
+        return Object.values(map).sort((a,b)=>String(b.atIso||'').localeCompare(String(a.atIso||''))).slice(0,50);
+      }
+    }
+  }catch(e){ /* offline / rules — local fallback */ }
+  return local.sort((a,b)=>String(b.atIso||'').localeCompare(String(a.atIso||''))).slice(0,50);
+}
+async function dueContactLog(partyId, rec){
+  const id = rec.id || ('rh_'+Date.now()+'_'+Math.random().toString(36).slice(2,7));
+  const row = Object.assign({id}, rec);
+  const list = dueContactLoadLocal(partyId);
+  list.unshift(row);
+  dueContactSaveLocal(partyId, list);
+  try{
+    if(typeof R==='function' && fbAuth && fbAuth.currentUser){
+      await withTimeout(R('reminderHistory/'+String(partyId)+'/'+id).set(row),8000);
+    }
+  }catch(e){ /* local already saved */ }
+  return row;
+}
+function dueContactHistHTML(list){
+  if(!list || !list.length) return '<div class="hint" style="margin:0">এখনো কোনো রিমাইন্ডার রেকর্ড নেই।</div>';
+  return list.slice(0,12).map(h=>{
+    const ch=String(h.channel||'');
+    const chCls=ch==='whatsapp'?'wa':(ch==='sms'?'sms':'call');
+    const chLbl=ch==='whatsapp'?'WhatsApp':(ch==='sms'?'SMS':(ch==='call'?'Call':'—'));
+    const when=String(h.atIso||'').replace('T',' ').slice(0,19) || '—';
+    const st=h.status||'app_opened';
+    return `<div class="dlg-contact-hist-item">
+      <span class="dlg-contact-ch ${chCls}">${chLbl}</span>
+      <span>${esc(when)}</span>
+      <span>বকেয়া: <b>${esc(h.dueText||'—')}</b></span>
+      <span class="hint">${esc(st==='app_opened'?'অ্যাপ খোলা হয়েছে (পাঠানো নিশ্চিত নয়)':st)}</span>
+      <span class="hint">${esc(h.byName||'')}</span>
+    </div>`;
+  }).join('');
+}
+function dueContactActionsHTML(partyId){
+  const waSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
+  const smsSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/></svg>';
+  const callSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79a15.15 15.15 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.4 21 3 13.6 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.02l-2.2 2.19z"/></svg>';
+  return `<div class="dlg-contact-actions">
+    <button type="button" class="dlg-contact-btn dlg-contact-wa" onclick="DLG.openDueContact('${esc(partyId)}','whatsapp')">${waSvg} WhatsApp</button>
+    <button type="button" class="dlg-contact-btn dlg-contact-sms" onclick="DLG.openDueContact('${esc(partyId)}','sms')">${smsSvg} SMS</button>
+    <button type="button" class="dlg-contact-btn dlg-contact-call" onclick="DLG.openDueContact('${esc(partyId)}','call')">${callSvg} Call Now</button>
+  </div>
+  <div class="dlg-contact-hist">
+    <h4>📜 Reminder History</h4>
+    <div id="dlgContactHistBody"><div class="hint" style="margin:0">লোড হচ্ছে...</div></div>
+  </div>`;
+}
+async function dueContactRefreshHist(partyId){
+  const box=document.getElementById('dlgContactHistBody');
+  if(!box) return;
+  try{
+    const list=await dueContactLoadHistory(partyId);
+    box.innerHTML=dueContactHistHTML(list);
+  }catch(e){
+    box.innerHTML='<div class="hint">হিস্ট্রি লোড হয়নি</div>';
+  }
+}
+function openDueContact(partyId, channel){
+  try{
+    const id=String(partyId||'');
+    const info=dealerInfo(id);
+    const g=aggregate(visibleVouchers())[id]||{balance:0,lastDeposit:''};
+    const phone=String(info.phone||'').trim();
+    const kindLbl=dueContactKindLabel(info.kind||'other');
+    const duePaisa=Number(g.balance)||0;
+    const dueText=num(Math.abs(duePaisa));
+    const lastTx = g.lastDeposit ? String(g.lastDeposit) : '—';
+    const name=info.name||'গ্রাহক';
+    const a=actor();
+    if(channel==='call'){
+      if(!phone){ alert('এই পার্টির মোবাইল নম্বর নেই।'); return; }
+      const digits=dueContactPhoneDigits(phone);
+      if(!confirm('কল করবেন?\n\n'+name+' ('+kindLbl+')\n📞 '+phone+'\nবকেয়া: ৳ '+dueText)) return;
+      window.location.href='tel:'+digits;
+      dueContactLog(id,{
+        channel:'call', partyId:id, partyName:name, partyKind:info.kind||'other', phone,
+        duePaisa, dueText:'৳ '+dueText, status:'app_opened',
+        atIso:new Date().toISOString(), byName:(a&&a.name)||'', byId:(a&&a.id)||''
+      }).then(()=>dueContactRefreshHist(id));
+      return;
+    }
+    if(!phone){ alert('এই পার্টির মোবাইল নম্বর নেই — WhatsApp/SMS পাঠানো যাবে না।'); return; }
+    const defaultBody=dueContactDefaultMsg(name, dueText);
+    const chLbl=channel==='whatsapp'?'WhatsApp':'SMS';
+    modal(`
+      <h3 style="margin:0 0 10px">${channel==='whatsapp'?'💬':'📱'} ${chLbl} Reminder</h3>
+      <div class="dlg-contact-meta">
+        <div><b>নাম:</b> ${esc(name)}</div>
+        <div><b>ধরন:</b> ${esc(kindLbl)}</div>
+        <div><b>মোবাইল:</b> ${esc(phone)}</div>
+        <div><b>মোট বকেয়া:</b> <span class="dlg-due"><b>৳ ${esc(dueText)}</b></span></div>
+        <div><b>সর্বশেষ জমা:</b> ${esc(lastTx)}</div>
+      </div>
+      <label class="hint" style="display:block;margin-bottom:6px;font-weight:700">মেসেজ (এডিট করতে পারবেন)</label>
+      <div class="dlg-contact-compose"><textarea id="dlgContactMsgBody">${esc(defaultBody)}</textarea></div>
+      <p class="hint" style="margin:8px 0 0">Send চাপলে ${chLbl} অ্যাপ খুলবে — মেসেজ আগে থেকে ভরা থাকবে। অ্যাপ খোলা মানেই পাঠানো নিশ্চিত নয়।</p>
+      <div class="modal-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn btn-ghost" style="flex:1" onclick="DLG.closeModal();DLG.openDueDetail('${esc(id)}')">← ফিরে যান</button>
+        <button type="button" class="btn ${channel==='whatsapp'?'btn-primary':'btn-navy'}" style="flex:1" id="dlgContactSendBtn">${channel==='whatsapp'?'WhatsApp খুলুন':'SMS খুলুন'}</button>
+      </div>`);
+    const btn=document.getElementById('dlgContactSendBtn');
+    if(btn) btn.onclick=async ()=>{
+      const body=String((document.getElementById('dlgContactMsgBody')||{}).value||'').trim();
+      if(!body){ alert('মেসেজ খালি রাখা যাবে না।'); return; }
+      const wa=dueContactWaPhone(phone);
+      const digits=dueContactPhoneDigits(phone);
+      try{
+        if(channel==='whatsapp'){
+          if(!wa){ alert('সঠিক মোবাইল নম্বর নেই।'); return; }
+          window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(body), '_blank');
+        } else {
+          // sms: URI — body support varies by OS
+          const smsUrl='sms:'+digits+'?body='+encodeURIComponent(body);
+          window.location.href=smsUrl;
+        }
+      }catch(e){ alert('অ্যাপ খোলা যায়নি।'); return; }
+      await dueContactLog(id,{
+        channel: channel==='whatsapp'?'whatsapp':'sms',
+        partyId:id, partyName:name, partyKind:info.kind||'other', phone,
+        duePaisa, dueText:'৳ '+dueText, body: body.slice(0,500),
+        status:'app_opened',
+        atIso:new Date().toISOString(), byName:(a&&a.name)||'', byId:(a&&a.id)||''
+      });
+      closeModal();
+      openDueDetail(id);
+    };
+  }catch(err){
+    console.error('openDueContact', err);
+    alert('Contact খোলা যায়নি: '+(err&&err.message?err.message:err));
+  }
+}
+
 function openDueDetail(id){
   const info=dealerInfo(id);
   const g=aggregate(visibleVouchers())[id]||{balance:0,opening:0,receivable:0,payable:0,deposit:0,payment:0,return:0,adjustment:0,count:0,lastDeposit:''};
@@ -13606,6 +13807,8 @@ function openDueDetail(id){
       <div class="dlg-kpi"><div>মোট জমা</div><b>${fmt(g.deposit)}</b></div>
       <div class="dlg-kpi"><div>পেমেন্ট সংখ্যা</div><b>${pays.length}টি</b></div>
     </div>
+    <h4 style="margin:4px 0 0;font-size:14px;font-weight:700">📞 Contact & Due Reminder</h4>
+    ${dueContactActionsHTML(id)}
     <div style="margin:8px 0 6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
       <h4 style="margin:0;font-size:14.5px;font-weight:700">📝 কোম্পানি মেমোবিহীন মেমো</h4>
       <button type="button" class="btn btn-ghost btn-sm" title="কোম্পানি মেমোবিহীন মেমো খুলুন"
@@ -13636,6 +13839,7 @@ function openDueDetail(id){
       ${allowedTypes().length?`<button class="btn btn-primary" style="flex:1" onclick="DLG.closeModal();DLG.openEntry('${esc(id)}')">➕ নতুন এন্ট্রি</button>`:''}
       <button class="btn btn-ghost" style="flex:1" onclick="DLG.closeModal()">বন্ধ</button>
     </div>`);
+  try{ dueContactRefreshHist(id); }catch(e){}
 }
 function renderDueResults(){
   const box=$('dlgDueResults'); if(!box) return;
@@ -17794,6 +17998,7 @@ window.DLG={
   openEntry, entryTypeChanged, entryMethodChanged, syncEntryDateView, entryPreview, submitEntry, togglePartsMemo, addPartsMemoRow, onPartsMemoPartNo, recalcPartsMemo, openPartsMemoPick, applyPartsMemoPick, closePartsMemoPick, findPartsByQuery, openReverse, submitReverse, closeModal,
   printStatement, printDue, exportLedger, exportDue, pdfDue, openAging, exportAging, pdfAging, recalcAll, changePerm, peHook,
   openParty, submitParty, myReload, myFilter, openMessage, msgSetLang, msgSend, msgResolve, forceMsgSent, openMemoInvoice, printMemoInvoice, shareMemoInvoiceImage, toggleSmsPanel, downloadReceiptImage, entryMsgPreview, setMsgF, setMsgQ, openAdvanceDetails,
+  openDueContact, dueContactRefreshHist,
   selfHook,
   _t:{agingCompute,sendMessage,resolveMessage,preparePayment,buildMessageData,renderMessage,smsInfo,normalizePhone,createParty,loadMyLedger,TEMPLATES,toPaisa,fmt,num,effectOf,aggregate,buildStatement,saveVoucher,applySummary,blankSummary,mismatches,recalcDealer,loadAll,LG,TYPES,catDelta,setPermission,level}
 };
