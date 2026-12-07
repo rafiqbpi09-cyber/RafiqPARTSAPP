@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-06-due-contact.216';
+window.APP_VERSION = '2026-12-07-entry-draft.217';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -13961,6 +13961,165 @@ function modal(html){
 }
 function closeModal(){ const bg=$('dlgModalBg'); if(bg){ bg.classList.remove('show'); const b=$('dlgModalBody'); if(b) b.innerHTML=''; } LG.saving=false; }
 
+/* ---------- Entry Draft (Sales Memo / নতুন লেনদেন) — localStorage ---------- */
+function entryDraftStorageKey(){
+  try{
+    const a=actor();
+    const uid=a ? String(a.id||a.role||'user') : 'guest';
+    return 'dlgEntryDraft_v1_'+uid;
+  }catch(e){ return 'dlgEntryDraft_v1_guest'; }
+}
+function entryDraftPeek(){
+  try{
+    const raw=localStorage.getItem(entryDraftStorageKey());
+    if(!raw) return null;
+    const d=JSON.parse(raw);
+    if(!d || typeof d!=='object') return null;
+    return d;
+  }catch(e){ return null; }
+}
+function entryDraftClear(){
+  try{ localStorage.removeItem(entryDraftStorageKey()); }catch(e){}
+}
+function entryDraftCollect(){
+  const body=$('dlgFPartsMemoBody');
+  const lines=[];
+  if(body){
+    body.querySelectorAll('tr').forEach(tr=>{
+      const part=String((tr.querySelector('.pm-part')||{}).value||'').trim();
+      const name=String((tr.querySelector('.pm-name')||{}).value||'').trim();
+      const qty=String((tr.querySelector('.pm-qty')||{}).value||'').trim();
+      const price=String((tr.querySelector('.pm-price')||{}).value||'').trim();
+      const comm=String((tr.querySelector('.pm-comm')||{}).value||'').trim();
+      if(part||name||qty||price||comm) lines.push({part,name,qty,price,comm});
+    });
+  }
+  const pBox=$('dlgFPartsMemoBox');
+  return {
+    savedAt: new Date().toISOString(),
+    dealerId: $('dlgFDealer') ? $('dlgFDealer').value : '',
+    type: $('dlgFType') ? $('dlgFType').value : '',
+    side: $('dlgFSide') ? $('dlgFSide').value : '',
+    date: $('dlgFDate') ? $('dlgFDate').value : '',
+    amount: $('dlgFAmount') ? $('dlgFAmount').value : '',
+    method: $('dlgFMethod') ? $('dlgFMethod').value : '',
+    description: $('dlgFDesc') ? $('dlgFDesc').value : '',
+    billNo: $('dlgFBill') ? $('dlgFBill').value : '',
+    memoNo: $('dlgFMemo') ? $('dlgFMemo').value : '',
+    bankBranch: $('dlgFBankBranch') ? $('dlgFBankBranch').value : '',
+    trxId: $('dlgFTrxId') ? $('dlgFTrxId').value : '',
+    fundPartyKind: $('dlgFFundKind') ? $('dlgFFundKind').value : '',
+    lang: $('dlgFLang') ? $('dlgFLang').value : 'bn',
+    partsMemoOpen: !!(pBox && pBox.style.display!=='none'),
+    partsLines: lines
+  };
+}
+function entryDraftSave(){
+  try{
+    if(!$('dlgFDealer') && !$('dlgFType')){
+      alert('এন্ট্রি ফর্ম খোলা নেই — আগে নতুন লেনদেন খুলুন।');
+      return;
+    }
+    const payload=entryDraftCollect();
+    const hasSomething =
+      (payload.dealerId) ||
+      (payload.amount && String(payload.amount).trim()) ||
+      (payload.description && String(payload.description).trim()) ||
+      (payload.billNo && String(payload.billNo).trim()) ||
+      (payload.memoNo && String(payload.memoNo).trim()) ||
+      (payload.partsLines && payload.partsLines.length);
+    if(!hasSomething){
+      alert('ড্রাফট সেভ করার মতো কোনো তথ্য নেই। অন্তত পার্টি, পরিমাণ বা মেমো লাইন লিখুন।');
+      return;
+    }
+    localStorage.setItem(entryDraftStorageKey(), JSON.stringify(payload));
+    try{ toast('💾 ড্রাফট সেভ হয়েছে — পরে আবার খুলে চালিয়ে যেতে পারবেন'); }catch(e){ alert('ড্রাফট সেভ হয়েছে'); }
+    const hint=$('dlgEntryDraftHint');
+    if(hint){
+      const when=payload.savedAt ? new Date(payload.savedAt).toLocaleString('bn-BD') : '';
+      hint.style.display='block';
+      hint.textContent='ড্রাফট সেভ আছে'+(when?(' · '+when):'')+' — চাইলে আবার সেভ করতে পারেন';
+    }
+  }catch(e){
+    console.error('entryDraftSave', e);
+    alert('ড্রাফট সেভ হয়নি: '+(e&&e.message?e.message:e));
+  }
+}
+function entryDraftApply(draft){
+  if(!draft) return false;
+  try{
+    const setVal=(id,v)=>{ const el=$(id); if(el && v!=null && v!=='') el.value=String(v); };
+    setVal('dlgFDealer', draft.dealerId);
+    setVal('dlgFType', draft.type);
+    try{ entryTypeChanged(); }catch(e){}
+    setVal('dlgFSide', draft.side);
+    setVal('dlgFDate', draft.date);
+    try{ syncEntryDateView(); }catch(e){}
+    setVal('dlgFAmount', draft.amount);
+    setVal('dlgFMethod', draft.method);
+    try{ entryMethodChanged(); }catch(e){}
+    setVal('dlgFDesc', draft.description);
+    setVal('dlgFBill', draft.billNo);
+    setVal('dlgFMemo', draft.memoNo);
+    setVal('dlgFBankBranch', draft.bankBranch);
+    setVal('dlgFTrxId', draft.trxId);
+    setVal('dlgFFundKind', draft.fundPartyKind);
+    setVal('dlgFLang', draft.lang);
+    // Parts memo lines
+    const lines=Array.isArray(draft.partsLines)?draft.partsLines:[];
+    if(lines.length || draft.partsMemoOpen){
+      const box=$('dlgFPartsMemoBox'); const btn=$('dlgFPartsMemoBtn');
+      if(box){
+        box.style.display='';
+        if(btn) btn.textContent='−';
+        const body=$('dlgFPartsMemoBody');
+        if(body){
+          body.innerHTML='';
+          if(lines.length){
+            lines.forEach(ln=>{
+              addPartsMemoRow();
+              const tr=body.lastElementChild;
+              if(!tr) return;
+              const p=tr.querySelector('.pm-part'); if(p) p.value=String(ln.part||'');
+              const n=tr.querySelector('.pm-name'); if(n) n.value=String(ln.name||'');
+              const q=tr.querySelector('.pm-qty'); if(q) q.value=String(ln.qty!=null&&ln.qty!==''?ln.qty:'1');
+              const pr=tr.querySelector('.pm-price'); if(pr) pr.value=String(ln.price||'');
+              const c=tr.querySelector('.pm-comm'); if(c) c.value=String(ln.comm!=null&&ln.comm!==''?ln.comm:'0');
+            });
+          } else {
+            addPartsMemoRow();
+          }
+          try{ recalcPartsMemo(); }catch(e){}
+        }
+      }
+    }
+    try{ entryPreview(); }catch(e){}
+    return true;
+  }catch(e){
+    console.error('entryDraftApply', e);
+    return false;
+  }
+}
+function entryDraftLoadIntoForm(){
+  const draft=entryDraftPeek();
+  if(!draft){ alert('কোনো সেভ করা ড্রাফট নেই।'); return; }
+  if(!confirm('সেভ করা ড্রাফট লোড করবেন? ফর্মে এখন যা আছে তা বদলে যাবে।')) return;
+  if(entryDraftApply(draft)){
+    try{ toast('📥 ড্রাফট লোড হয়েছে'); }catch(e){}
+  } else {
+    alert('ড্রাফট লোড করা যায়নি।');
+  }
+}
+function entryDraftDiscard(){
+  const draft=entryDraftPeek();
+  if(!draft){ alert('মুছে ফেলার মতো ড্রাফট নেই।'); return; }
+  if(!confirm('সেভ করা ড্রাফট মুছে ফেলবেন?')) return;
+  entryDraftClear();
+  const hint=$('dlgEntryDraftHint');
+  if(hint){ hint.style.display='none'; hint.textContent=''; }
+  try{ toast('🗑️ ড্রাফট মুছে দেওয়া হয়েছে'); }catch(e){}
+}
+
 function openEntry(dealerId, prefill){
   if(!allowedTypes().length){ alert('এন্ট্রি করার অনুমতি আপনার নেই'); return; }
   prefill=prefill||{};
@@ -13969,8 +14128,11 @@ function openEntry(dealerId, prefill){
   if(!dealers.length){ alert('কোনো ডিলার পাওয়া যায়নি'); return; }
   const sel=String(dealerId||prefill.dealerId||LG.ui.dealerId||'');
   const types=allowedTypes();
+  const existingDraft=entryDraftPeek();
+  const draftWhen=existingDraft && existingDraft.savedAt ? new Date(existingDraft.savedAt).toLocaleString('bn-BD') : '';
   modal(`
     <h3 style="margin:0 0 12px">➕ নতুন লেনদেন</h3>
+    <div id="dlgEntryDraftHint" class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px dashed var(--line);${existingDraft?'':'display:none'}">${existingDraft?('💾 সেভ করা ড্রাফট আছে'+(draftWhen?(' · '+draftWhen):'')+' — নিচের «ড্রাফট লোড» চাপুন'):''}</div>
     <div class="field"><label>পার্টি (ডিলার / মেকানিক / কাস্টমার / অন্যান্য)</label><select id="dlgFDealer" onchange="DLG.entryPreview()">
       <option value="">— নির্বাচন করুন —</option>${partyOptions(dealers,sel)}</select>${canCreateParty()?'<button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="DLG.openParty(\'entry\')">➕ নতুন পার্টি (কাস্টমার/অন্যান্য) যোগ করুন</button>':''}</div>
     <div class="field">
@@ -14046,10 +14208,14 @@ function openEntry(dealerId, prefill){
     </div>
     <div id="dlgFPreview" class="dlg-preview"></div>
     <div id="dlgFErr" class="dlg-alert" style="display:none"></div>
-    <div class="modal-actions" style="display:flex;gap:8px;margin-top:14px">
-      <button class="btn btn-ghost" style="flex:1" onclick="DLG.closeModal()">বাতিল</button>
-      <button class="btn btn-primary" style="flex:1" id="dlgFSave" onclick="DLG.submitEntry()">💾 সেভ করুন</button>
-    </div>`);
+    <div class="modal-actions" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-ghost" style="flex:1 1 100px" onclick="DLG.closeModal()">বাতিল</button>
+      <button type="button" class="btn btn-ghost" style="flex:1 1 120px;border-color:#1e4fb8;color:#1e4fb8" onclick="DLG.entryDraftSave()" title="অসম্পূর্ণ মেমো/ফর্ম সেভ — পরে আবার খুলবেন">💾 ড্রাফট সেভ</button>
+      <button type="button" class="btn btn-ghost" style="flex:1 1 110px;${!existingDraft?'display:none;':''}" id="dlgEntryDraftLoadBtn" onclick="DLG.entryDraftLoadIntoForm()">📥 ড্রাফট লোড</button>
+      <button type="button" class="btn btn-ghost" style="flex:1 1 90px;${!existingDraft?'display:none;':''}color:#c23b3b" id="dlgEntryDraftDelBtn" onclick="DLG.entryDraftDiscard()">🗑️ ড্রাফট</button>
+      <button class="btn btn-primary" style="flex:1 1 120px" id="dlgFSave" onclick="DLG.submitEntry()">💾 সেভ করুন</button>
+    </div>
+    <p class="hint" style="margin:8px 0 0">অসম্পূর্ণ সেলস মেমো থাকলে <b>ড্রাফট সেভ</b> চাপুন — পরে নতুন লেনদেন খুলে <b>ড্রাফট লোড</b> দিয়ে চালিয়ে যেতে পারবেন।</p>`);
   entryTypeChanged();
   if(prefill && prefill.openPartsMemo){
     try{
@@ -14453,6 +14619,7 @@ async function submitEntry(){
   try{
     const res=await saveVoucher(inp);
     LG.saving=false; LG.opId=null;
+    try{ entryDraftClear(); }catch(e){}
     closeModal();
     toast(res.duplicate ? `ℹ️ এই লেনদেন আগেই সেভ হয়েছে (${res.voucherNo}) — ডুপ্লিকেট তৈরি হয়নি` : `✅ সেভ হয়েছে — Voucher ${res.voucherNo}`);
     // মেসেজ আগে খুলুন (এক voucher fetch) — পুরো loadAll-এর জন্য অপেক্ষা নয়
@@ -17999,6 +18166,7 @@ window.DLG={
   printStatement, printDue, exportLedger, exportDue, pdfDue, openAging, exportAging, pdfAging, recalcAll, changePerm, peHook,
   openParty, submitParty, myReload, myFilter, openMessage, msgSetLang, msgSend, msgResolve, forceMsgSent, openMemoInvoice, printMemoInvoice, shareMemoInvoiceImage, toggleSmsPanel, downloadReceiptImage, entryMsgPreview, setMsgF, setMsgQ, openAdvanceDetails,
   openDueContact, dueContactRefreshHist,
+  entryDraftSave, entryDraftLoadIntoForm, entryDraftDiscard,
   selfHook,
   _t:{agingCompute,sendMessage,resolveMessage,preparePayment,buildMessageData,renderMessage,smsInfo,normalizePhone,createParty,loadMyLedger,TEMPLATES,toPaisa,fmt,num,effectOf,aggregate,buildStatement,saveVoucher,applySummary,blankSummary,mismatches,recalcDealer,loadAll,LG,TYPES,catDelta,setPermission,level}
 };
