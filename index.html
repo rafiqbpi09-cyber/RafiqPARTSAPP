@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-08-top-kothay-bn-words.230';
+window.APP_VERSION = '2026-12-08-top-total-bold.234';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -7872,7 +7872,7 @@ async function viewTourBillTop(id){
     sumFood+=tbParseAmt(food); sumStay+=tbParseAmt(stay); sumOther+=tbParseAmt(other); sumTotal+=tbParseAmt(total);
     return `<tr>
       <td class="tts-day-td tts-day-num">${bnDay(day)}</td>
-      ${dCell(desc)}${dCell(ticket)}${dCell(travel)}${dCell(bike)}${dCell(food)}${dCell(stay)}${dCell(other)}${dCell(total)}
+      ${dCell(desc)}${dCell(ticket)}${dCell(travel)}${dCell(bike)}${dCell(food)}${dCell(stay)}${dCell(other)}<td class="tts-day-td tts-day-total-col">${escHtml(total==null||total===''?'':String(total))}</td>
     </tr>`;
   }).join('');
   const fmtSum=(n)=>n?(Math.round(n*100)/100).toLocaleString('en-US'):'';
@@ -7950,15 +7950,15 @@ async function viewTourBillTop(id){
           </thead>
           <tbody>${dayRows}</tbody>
           <tfoot>
-            <tr>
+            <tr class="tts-day-sum-row">
               <td colspan="2" class="tts-day-td tts-day-total-lbl">সর্বমোট টাকা:</td>
-              <td class="tts-day-td">${fmtSum(sumTicket)}</td>
-              <td class="tts-day-td">${fmtSum(sumTravel)}</td>
-              <td class="tts-day-td">${fmtSum(sumBike)}</td>
-              <td class="tts-day-td">${fmtSum(sumFood)}</td>
-              <td class="tts-day-td">${fmtSum(sumStay)}</td>
-              <td class="tts-day-td">${fmtSum(sumOther)}</td>
-              <td class="tts-day-td">${fmtSum(sumTotal)}</td>
+              <td class="tts-day-td tts-day-sum">${fmtSum(sumTicket)}</td>
+              <td class="tts-day-td tts-day-sum">${fmtSum(sumTravel)}</td>
+              <td class="tts-day-td tts-day-sum">${fmtSum(sumBike)}</td>
+              <td class="tts-day-td tts-day-sum">${fmtSum(sumFood)}</td>
+              <td class="tts-day-td tts-day-sum">${fmtSum(sumStay)}</td>
+              <td class="tts-day-td tts-day-sum">${fmtSum(sumOther)}</td>
+              <td class="tts-day-td tts-day-sum tts-day-total-col">${fmtSum(sumTotal)}</td>
             </tr>
           </tfoot>
         </table>
@@ -7979,19 +7979,23 @@ async function viewTourBillTop(id){
     .tts-pdf-company{font-size:20px;font-weight:800;color:#173d7a;line-height:1.3}
     .tts-pdf-title{font-size:15px;font-weight:700;margin-top:2px}
     .tts-pdf-code{position:absolute;right:4px;top:0;border:2px solid #111;border-radius:50%;width:78px;height:38px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#6d329a;background:#fff}
-    .tts-pdf-3col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;min-width:0;width:100%;align-items:stretch}
+    .tts-pdf-3col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;min-width:0;width:100%;align-items:stretch;margin-bottom:4px}
     .tts-pdf-box{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px;background:#fff}
     .tts-pdf-box th{border:1px solid #111;padding:7px 6px;text-align:center;font-weight:800;background:#fff;color:#111}
     .tts-pdf-box td{border:1px solid #111;padding:7px 8px;vertical-align:middle;color:#111;background:#fff}
     .tts-pdf-lbl{width:58%;font-weight:600;white-space:normal;line-height:1.25;text-align:left;vertical-align:middle;word-break:break-word}
     .tts-pdf-val{width:42%;word-break:break-word;min-height:22px;text-align:left}
-    .tts-day-wrap{margin-top:14px;width:100%;max-width:100%;overflow-x:auto}
-    .tts-day-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;background:#fff}
-    .tts-day-table th{border:1px solid #111;padding:4px 2px;text-align:center;font-weight:800;background:#fff;color:#111;line-height:1.2;vertical-align:middle}
-    .tts-day-td{border:1px solid #111;padding:3px 2px;text-align:center;vertical-align:middle;color:#111;background:#fff;min-height:16px;font-size:11px}
+    .tts-day-wrap{margin-top:36px;width:100%;max-width:100%;overflow-x:auto}
+    .tts-day-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;background:#fff}
+    .tts-day-table th{border:1px solid #111;padding:7px 3px;text-align:center;font-weight:800;background:#fff;color:#111;line-height:1.25;vertical-align:middle;height:34px}
+    .tts-day-table tbody tr{height:30px}
+    .tts-day-td{border:1px solid #111;padding:7px 3px;text-align:center;vertical-align:middle;color:#111;background:#fff;min-height:30px;height:30px;font-size:12px}
     .tts-day-num{font-weight:700;text-align:center !important}
-    .tts-day-total-lbl{text-align:right !important;font-weight:800;padding-right:6px !important}
-    .tts-pdf-foot{margin-top:18px;width:100%}
+    .tts-day-total-col{font-weight:800 !important;font-size:13.5px !important}
+    .tts-day-sum-row .tts-day-td,.tts-day-sum{font-weight:800 !important;font-size:13.5px !important}
+    .tts-day-sum-row .tts-day-total-col{font-size:14.5px !important;font-weight:900 !important}
+    .tts-day-total-lbl{text-align:right !important;font-weight:800;padding-right:6px !important;font-size:13px !important}
+    .tts-pdf-foot{margin-top:22px;width:100%}
     .tts-pdf-remarks{font-size:13px;margin-bottom:28px}
     .tts-pdf-signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;text-align:center;font-size:12px}
     .tts-pdf-sign-line{min-height:28px;border-bottom:1px solid #111;margin:0 12px 6px;font-weight:700}
@@ -8032,19 +8036,25 @@ async function viewTourBillTop(id){
   .tts-pdf-box td{border:1px solid #111;padding:${compact?'3px 4px':'5px 6px'};vertical-align:middle;background:#fff;color:#111}
   .tts-pdf-lbl{width:58%;font-weight:600;white-space:normal;line-height:1.2;text-align:left;word-break:break-word}
   .tts-pdf-val{width:42%;word-break:break-word;text-align:left}
-  .tts-day-wrap{margin-top:${compact?'6px':'10px'};width:100%}
-  .tts-day-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${compact?'7.5px':'9.5px'};background:#fff}
-  .tts-day-table th{border:1px solid #111;padding:${compact?'2px 1px':'3px 1px'};text-align:center;font-weight:800;line-height:1.1;vertical-align:middle;background:#fff;color:#111}
-  .tts-day-td{border:1px solid #111;padding:${compact?'1px':'2px 1px'};text-align:center;vertical-align:middle;min-height:${compact?'11px':'14px'};background:#fff;color:#111;line-height:1.15}
+  .tts-day-wrap{margin-top:${compact?'20px':'26px'};width:100%}
+  .tts-day-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${compact?'9px':'10.5px'};background:#fff}
+  .tts-day-table th{border:1px solid #111;padding:${compact?'5px 2px':'6px 2px'};text-align:center;font-weight:800;line-height:1.25;vertical-align:middle;background:#fff;color:#111;height:${compact?'22px':'26px'}}
+  .tts-day-table tbody tr{height:${compact?'23px':'24px'}}
+  .tts-day-td{border:1px solid #111;padding:${compact?'5px 2px':'5px 2px'};text-align:center;vertical-align:middle;min-height:${compact?'23px':'24px'};height:${compact?'23px':'24px'};background:#fff;color:#111;line-height:1.25}
   .tts-day-num{font-weight:700;text-align:center !important}
-  .tts-day-total-lbl{text-align:right !important;font-weight:800;padding-right:3px !important}
-  .tts-pdf-foot{margin-top:${compact?'8px':'14px'};width:100%;color:#111}
-  .tts-pdf-remarks{font-size:${compact?'10px':'12px'};margin-bottom:${compact?'10px':'20px'};color:#111}
-  .tts-pdf-signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:${compact?'8px':'12px'};text-align:center;font-size:${compact?'9px':'11px'};color:#111}
-  .tts-pdf-sign-line{min-height:${compact?'16px':'22px'};border-bottom:1px solid #111;margin:0 6px 3px;font-weight:700}
+  .tts-day-total-col{font-weight:800 !important;font-size:${compact?'10.5px':'12px'} !important}
+  .tts-day-sum-row .tts-day-td,.tts-day-sum{font-weight:800 !important;font-size:${compact?'10.5px':'12px'} !important}
+  .tts-day-sum-row .tts-day-total-col{font-size:${compact?'11.5px':'13px'} !important;font-weight:900 !important}
+  .tts-day-total-lbl{text-align:right !important;font-weight:800;padding-right:3px !important;font-size:${compact?'10px':'11px'} !important}
+  .tts-pdf-foot{margin-top:${compact?'14px':'18px'};width:100%;color:#111}
+  .tts-pdf-remarks{font-size:${compact?'11px':'12px'};margin-bottom:${compact?'14px':'18px'};color:#111}
+  .tts-pdf-signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:${compact?'12px':'16px'};text-align:center;font-size:${compact?'10px':'11px'};color:#111}
+  .tts-pdf-sign-line{min-height:${compact?'20px':'26px'};border-bottom:1px solid #111;margin:0 6px 4px;font-weight:700}
   @media print{
     body{padding:0 !important;background:#fff !important}
-    .tts-day-table{font-size:${compact?'7.2px':'9px'}}
+    .tts-day-table{font-size:${compact?'9px':'10px'}}
+    .tts-day-table tbody tr{height:${compact?'23px':'24px'}}
+    .tts-day-td{height:${compact?'23px':'24px'};min-height:${compact?'23px':'24px'};padding:${compact?'5px 2px':'5px 2px'}}
     .tb-actions{display:none !important}
     .tts-pdf-sheet{page-break-inside:avoid}
   }`;
