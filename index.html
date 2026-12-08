@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-08-mtr-perm-guide.237';
+window.APP_VERSION = '2026-12-08-mtr-shake-nag.239';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -6482,71 +6482,168 @@ const MTR = (function(){
       b.style.display = 'flex';
     }catch(e){}
   }
+  const LS_PERM_DISMISS = 'sabi_mtr_perm_dismiss_until';
+  let permNagTimer = null;
+  let shakeTimer = null;
+  function isPermGuideDismissed(){
+    try{
+      const until = parseInt(localStorage.getItem(LS_PERM_DISMISS)||'0', 10) || 0;
+      return Date.now() < until;
+    }catch(e){ return false; }
+  }
+  function dismissPermGuide(days){
+    try{
+      const d = Math.max(1, Number(days)||7);
+      localStorage.setItem(LS_PERM_DISMISS, String(Date.now() + d*24*60*60*1000));
+    }catch(e){}
+    stopPermNag();
+    hidePermissionGuide();
+  }
   function hidePermissionGuide(){
     try{
       const g = document.getElementById('mtrPermGuide');
-      if(g) g.style.display = 'none';
+      if(g){
+        g.style.display = 'none';
+        g.style.animation = '';
+        g.style.transform = '';
+      }
+    }catch(e){}
+  }
+  function needsNotificationAllow(){
+    try{
+      if(!isMechanicSession()) return false;
+      if(!('Notification' in window)) return true;
+      return Notification.permission !== 'granted';
+    }catch(e){ return false; }
+  }
+  function shakePermissionGuide(){
+    try{
+      const g = document.getElementById('mtrPermGuide');
+      if(!g || g.style.display === 'none') return;
+      // ভূমিকম্পের মতো ঝাঁকুনি — ৩ সেকেন্ড
+      g.style.animation = 'none';
+      // force reflow
+      void g.offsetWidth;
+      if(!document.getElementById('mtrShakeStyle')){
+        const st = document.createElement('style');
+        st.id = 'mtrShakeStyle';
+        st.textContent = '@keyframes mtrEarthquake{0%,100%{transform:translate(0,0) rotate(0deg)}10%{transform:translate(-6px,3px) rotate(-1.5deg)}20%{transform:translate(7px,-4px) rotate(1.5deg)}30%{transform:translate(-8px,2px) rotate(-2deg)}40%{transform:translate(6px,4px) rotate(1deg)}50%{transform:translate(-5px,-3px) rotate(-1deg)}60%{transform:translate(8px,2px) rotate(2deg)}70%{transform:translate(-7px,-2px) rotate(-1.5deg)}80%{transform:translate(5px,3px) rotate(1deg)}90%{transform:translate(-4px,-2px) rotate(-1deg)}}';
+        document.head.appendChild(st);
+      }
+      g.style.animation = 'mtrEarthquake 0.18s linear infinite';
+      if(shakeTimer) clearTimeout(shakeTimer);
+      shakeTimer = setTimeout(function(){
+        try{
+          g.style.animation = '';
+          g.style.transform = '';
+        }catch(e){}
+      }, 3000);
     }catch(e){}
   }
   function showPermissionGuide(state){
     try{
       if(!isMechanicSession()) return;
+      try{
+        if(('Notification' in window) && Notification.permission === 'granted'){
+          stopPermNag();
+          hidePermissionGuide();
+          return;
+        }
+      }catch(e){}
+      // "আর দেখাবেন না" শুধু ম্যানুয়াল dismiss — ন্যাগ বন্ধ
+      if(isPermGuideDismissed() && state !== 'force' && state !== 'nag') return;
       let g = document.getElementById('mtrPermGuide');
       if(!g){
         g = document.createElement('div');
         g.id = 'mtrPermGuide';
-        g.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147482600;background:#7c2d12;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:flex-start;font-family:inherit';
-        g.innerHTML = '<div style="flex:1"><div style="font-weight:800;margin-bottom:4px">🔔 টুর বিল রিমাইন্ডার চালু করুন</div><div id="mtrPermGuideText" style="font-size:13.5px;line-height:1.45;opacity:.95"></div></div><div style="display:flex;flex-direction:column;gap:6px"><button type="button" id="mtrPermAllow" style="background:#e2861f;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer;white-space:nowrap">Allow দিন</button><button type="button" id="mtrPermHide" style="background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">পরে</button></div>';
+        g.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147482600;background:#7c2d12;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:flex-start;font-family:inherit;will-change:transform';
+        g.innerHTML = '<div style="flex:1"><div style="font-weight:800;margin-bottom:4px">🔔 টুর বিল রিমাইন্ডার চালু করুন</div><div id="mtrPermGuideText" style="font-size:13.5px;line-height:1.45;opacity:.95"></div></div><div style="display:flex;flex-direction:column;gap:6px"><button type="button" id="mtrPermAllow" style="background:#e2861f;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer;white-space:nowrap">Allow দিন</button><button type="button" id="mtrPermHide" style="background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">আর দেখাবেন না</button></div>';
         document.body.appendChild(g);
         document.getElementById('mtrPermAllow').onclick = function(){
           ensurePermission(true).then(function(ok){
-            if(ok){ hidePermissionGuide(); try{ alert('✅ নোটিফিকেশন চালু হয়েছে। সন্ধ্যায় টুর বিল রিমাইন্ডার আসবে।'); }catch(e){} }
-            else { showPermissionGuide('denied'); }
+            if(ok){
+              try{ localStorage.removeItem(LS_PERM_DISMISS); }catch(e){}
+              stopPermNag();
+              hidePermissionGuide();
+              try{ alert('✅ নোটিফিকেশন চালু হয়েছে। সন্ধ্যায় টুর বিল রিমাইন্ডার আসবে।'); }catch(e){}
+            } else {
+              // Allow হয়নি — ন্যাগ চালিয়ে যাবে
+              showPermissionGuide('denied');
+              shakePermissionGuide();
+              startPermNag();
+            }
           });
         };
-        document.getElementById('mtrPermHide').onclick = function(){ hidePermissionGuide(); };
+        document.getElementById('mtrPermHide').onclick = function(){ dismissPermGuide(7); };
       }
       const txt = document.getElementById('mtrPermGuideText');
       const btn = document.getElementById('mtrPermAllow');
       if(state === 'denied'){
-        if(txt) txt.innerHTML = 'নোটিফিকেশন ব্লক করা আছে। ফোনের <b>Settings → Apps → SaBiHa Soft → Notifications</b> গিয়ে Allow করুন। অথবা অ্যাপ আনইনস্টল করে আবার ইনস্টল করুন।';
-        if(btn) btn.style.display = 'none';
+        if(txt) txt.innerHTML = 'নোটিফিকেশন এখনো চালু হয়নি। <b>Allow দিন</b> — না দিলে প্রতি ৫ মিনিট পর পর মনে করিয়ে দেওয়া হবে।';
+        if(btn) btn.style.display = '';
       } else {
-        if(txt) txt.innerHTML = 'প্রতিদিন নির্ধারিত সময়ে টুর বিল রিমাইন্ডার পেতে নোটিফিকেশন <b>Allow</b> দিন। প্রতিটি মোবাইলে একবার দিলেই হবে।';
+        if(txt) txt.innerHTML = 'প্রতিদিন টুর বিল রিমাইন্ডার পেতে নোটিফিকেশন <b>Allow</b> দিন। Allow না দিলে প্রতি ৫ মিনিট পর পর এই ব্যানার আসবে।';
         if(btn) btn.style.display = '';
       }
       g.style.display = 'flex';
+      shakePermissionGuide();
     }catch(e){}
+  }
+  function stopPermNag(){
+    if(permNagTimer){ clearInterval(permNagTimer); permNagTimer = null; }
+    if(shakeTimer){ clearTimeout(shakeTimer); shakeTimer = null; }
+  }
+  function startPermNag(){
+    stopPermNag();
+    if(!needsNotificationAllow()) return;
+    if(isPermGuideDismissed()) return;
+    // সাথে সাথে একবার
+    showPermissionGuide('nag');
+    // Allow না দেওয়া পর্যন্ত প্রতি ৫ মিনিট
+    permNagTimer = setInterval(function(){
+      if(!needsNotificationAllow()){ stopPermNag(); hidePermissionGuide(); return; }
+      if(isPermGuideDismissed()){ stopPermNag(); hidePermissionGuide(); return; }
+      if(!isMechanicSession()) return;
+      showPermissionGuide('nag');
+    }, 5*60*1000);
   }
   async function ensurePermission(forcePrompt){
     try{
       if(!('Notification' in window)){
-        try{ showPermissionGuide('denied'); }catch(e){}
+        try{ pushDeviceStatus({ notifPermission: 'unsupported', reminderEnabledOnDevice: false }); }catch(e){}
+        if(forcePrompt && !isPermGuideDismissed()) startPermNag();
         return false;
       }
       if(Notification.permission === 'granted'){
+        try{ localStorage.removeItem(LS_PERM_DISMISS); }catch(e){}
+        stopPermNag();
         hidePermissionGuide();
         try{ pushDeviceStatus({ notifPermission: 'granted', reminderEnabledOnDevice: true }); }catch(e){}
         return true;
       }
       if(Notification.permission === 'denied'){
-        showPermissionGuide('denied');
         try{ pushDeviceStatus({ notifPermission: 'denied', reminderEnabledOnDevice: false }); }catch(e){}
+        if(forcePrompt && !isPermGuideDismissed()) startPermNag();
         return false;
       }
-      // default / prompt
-      if(forcePrompt){
-        showPermissionGuide('ask');
+      // default
+      if(forcePrompt && !isPermGuideDismissed()){
+        startPermNag();
+        const r = await Notification.requestPermission();
+        if(r === 'granted'){
+          try{ localStorage.removeItem(LS_PERM_DISMISS); }catch(e){}
+          stopPermNag();
+          hidePermissionGuide();
+          try{ pushDeviceStatus({ notifPermission: 'granted', reminderEnabledOnDevice: true }); }catch(e){}
+          return true;
+        }
+        // Allow হয়নি — ৫ মিনিট পর পর ন্যাগ চালু থাকবে
+        try{ pushDeviceStatus({ notifPermission: r||'default', reminderEnabledOnDevice: false }); }catch(e){}
+        startPermNag();
+        return false;
       }
-      const r = await Notification.requestPermission();
-      if(r === 'granted'){
-        hidePermissionGuide();
-        try{ pushDeviceStatus({ notifPermission: 'granted', reminderEnabledOnDevice: true }); }catch(e){}
-        return true;
-      }
-      showPermissionGuide(r === 'denied' ? 'denied' : 'ask');
-      try{ pushDeviceStatus({ notifPermission: r||'default', reminderEnabledOnDevice: false }); }catch(e){}
-      return false;
+      try{ pushDeviceStatus({ notifPermission: Notification.permission||'default', reminderEnabledOnDevice: false }); }catch(e){}
+      return Notification.permission === 'granted';
     }catch(e){ return false; }
   }
   async function fireNotification(cfg){
@@ -6652,6 +6749,7 @@ const MTR = (function(){
   function stop(){
     if(timer){ clearInterval(timer); timer=null; }
     started = false;
+    try{ stopPermNag(); hidePermissionGuide(); }catch(e){}
   }
   async function adminTodayReport(){
     const ymd = todayYmd();
@@ -6689,7 +6787,7 @@ const MTR = (function(){
   return {
     defaults, normalize, getSettings, cacheSettings, start, stop, tick,
     markSubmittedToday, isSubmittedToday, refreshSubmittedFromCloud,
-    ensurePermission, showPermissionGuide, hidePermissionGuide, adminTodayReport, todayYmd, TITLE, MSG
+    ensurePermission, showPermissionGuide, hidePermissionGuide, startPermNag, stopPermNag, adminTodayReport, todayYmd, TITLE, MSG
   };
 })();
 window.MTR = MTR;
@@ -8767,7 +8865,7 @@ ROUTES.mechanicDashboard = function(){
     wireSelfUserProfile('mechanicDashboard');
   }
   try{ DLG.selfHook(); }catch(e){}
-  try{ if(window.MTR){ MTR.cacheSettings(MTR.getSettings()); MTR.start(); MTR.ensurePermission(true); } }catch(e){}
+  try{ if(window.MTR){ MTR.cacheSettings(MTR.getSettings()); MTR.start(); } }catch(e){}
 };
 
 /* ---- Parts Engineer Login ---- */
