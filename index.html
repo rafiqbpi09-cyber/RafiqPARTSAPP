@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-08-top-total-bold.234';
+window.APP_VERSION = '2026-12-08-svc-auto-sum.235';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -6976,6 +6976,19 @@ function ttsUpdateFooterSums(){
     }
   }
 }
+function ttsRecalcTotalService(){
+  const ids=['ttsFS','ttsPS','ttsUW','ttsOW'];
+  let sum=0;
+  ids.forEach(id=>{
+    const el=document.getElementById(id);
+    sum += (typeof tbParseAmt==='function' ? tbParseAmt(el?el.value:0) : (Number(String(el&&el.value||'').replace(/[^0-9.\-]/g,''))||0));
+  });
+  const tot=document.getElementById('ttsTotalSvc');
+  if(!tot) return;
+  // ইউজার ম্যানুয়ালি সর্বমোট এডিট করলে আর অটো নয়
+  if(tot.dataset.manual==='1') return;
+  tot.value = sum ? String(Math.round(sum*100)/100) : '';
+}
 function ttsCollectForm(){
   const g=id=>(document.getElementById(id)?String(document.getElementById(id).value||'').trim():'');
   return {
@@ -7001,6 +7014,32 @@ function ttsBindEvents(){
   if(draftBtn) draftBtn.onclick=()=>ttsSaveDraft();
   const sendBtn=document.getElementById('ttsSendBtn');
   if(sendBtn) sendBtn.onclick=()=>ttsSendAdmin();
+  // সার্ভিসের তথ্য: FS+PS+UW+OW → সর্বমোট সার্ভিস অটো
+  ['ttsFS','ttsPS','ttsUW','ttsOW'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el || el._ttsSvcBound) return;
+    el._ttsSvcBound=true;
+    el.addEventListener('input', function(){
+      const tot=document.getElementById('ttsTotalSvc');
+      if(tot) tot.dataset.manual='0';
+      ttsRecalcTotalService();
+    });
+    el.addEventListener('change', function(){
+      const tot=document.getElementById('ttsTotalSvc');
+      if(tot) tot.dataset.manual='0';
+      ttsRecalcTotalService();
+    });
+  });
+  const totSvc=document.getElementById('ttsTotalSvc');
+  if(totSvc && !totSvc._ttsSvcBound){
+    totSvc._ttsSvcBound=true;
+    totSvc.addEventListener('input', function(){
+      // ইউজার নিজে সর্বমোট এডিট করলে অটো বন্ধ
+      this.dataset.manual='1';
+    });
+  }
+  // লোডের সময় একবার অটো-যোগ
+  try{ ttsRecalcTotalService(); }catch(e){}
   const remEl=document.getElementById('ttsRemarks');
   if(remEl && !remEl._ttsAutoBound){
     remEl._ttsAutoBound=true;
