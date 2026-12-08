@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-07-entry-draft.217';
+window.APP_VERSION = '2026-12-08-top-kothay-bn-words.230';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -274,6 +274,25 @@ window.APP_VERSION = '2026-12-07-entry-draft.217';
   body.printing-tourbill *{visibility:hidden !important;}
   body.printing-tourbill #tourBillPrintArea,body.printing-tourbill #tourBillPrintArea *{visibility:visible !important;}
   body.printing-tourbill #tourBillPrintArea{position:absolute;left:0;top:0;width:100%;padding:10px;}
+  /* Admin Tour Bill Top Sheet — in-page print fallback (popup blocked) */
+  body.printing-tourbill-top *{visibility:hidden !important;}
+  body.printing-tourbill-top #ttsAdminPrintArea,
+  body.printing-tourbill-top #ttsAdminPrintArea *{visibility:visible !important;}
+  body.printing-tourbill-top #ttsAdminPrintArea{
+    position:absolute;left:0;top:0;width:100%;padding:8px;
+    background:#fff !important;color:#111 !important;z-index:99999;
+  }
+  body.printing-tourbill-top .no-print,
+  body.printing-tourbill-top .card-head{display:none !important;}
+  @media print{
+    body.printing-tourbill-top #ttsAdminPrintArea{
+      position:static;width:100%;padding:0;background:#fff !important;color:#111 !important;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact;
+    }
+    body.printing-tourbill-top .tts-pdf-sheet,
+    body.printing-tourbill-top .tts-pdf-box,
+    body.printing-tourbill-top .tts-day-table{background:#fff !important;color:#111 !important;}
+  }
   @media print{
     body.printing-tourbill .tb-save-area{display:none !important;}
     body.printing-tourbill .tb-table tr.tb-row-filled td{background:#fff !important;box-shadow:none !important;}
@@ -5965,6 +5984,7 @@ function mechanicSearchHTML(){
   return `<div class="dealer-stat-grid" style="margin-bottom:14px">
     <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='search';go('mechanicDashboard')"><div class="ic" style="background:#dbeafe">🔍</div><div class="l">Parts Search</div><div class="n" style="font-size:15px;font-weight:700">Company list</div></div>
     <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='tourbill';go('mechanicDashboard')"><div class="ic" style="background:#dcfce7">🧾</div><div class="l">Tour Bill</div><div class="n" style="font-size:15px;font-weight:700">Submit & track</div></div>
+    <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='tourtop';go('mechanicDashboard')"><div class="ic" style="background:#fef3c7">📋</div><div class="l">Tour Bill Top Page</div><div class="n" style="font-size:15px;font-weight:700">মাসিক টপশীট</div></div>
   </div>
   <div class="dealer-nav-bar" style="margin-bottom:14px"><div class="dealer-nav-folders" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <button type="button" class="dealer-nav-folder ${typeof mechanicTab!=='undefined'&&mechanicTab==='profile'?'active':''}" onclick="mechanicTab='profile';go('mechanicDashboard')"><span class="icon">👤</span><span class="lbl">My Profile</span></button>
@@ -6263,6 +6283,10 @@ function tourBillsRef(id){
 // রিসেট করা Tour Bill আর্কাইভ (`tourBillsRecycle/{id}`)
 function tourBillsRecycleRef(id){
   return id ? fbDb.ref('tourBillsRecycle/'+id) : fbDb.ref('tourBillsRecycle');
+}
+// মাসিক Tour Bill Top Sheet (`tourBillTops/{mechanicId_YYYY-MM}`)
+function tourBillTopsRef(id){
+  return id ? fbDb.ref('tourBillTops/'+id) : fbDb.ref('tourBillTops');
 }
 
 function tbCurrentUser(){
@@ -6625,13 +6649,18 @@ async function saveTourBill(){
       updatedAt: now.toISOString()
     };
     await tourBillsRef(tbDraftId).set(payload);
+    // টপ পেজে তারিখ অনুযায়ী অটো-ফিল (যাতায়াত/খাবার/রাত্রিযাপন/সর্বমোট)
+    try{
+      const ym = billDateYmd && billDateYmd.length>=7 ? billDateYmd.slice(0,7) : '';
+      if(ym) await ttsAutoFillTopFromDaily(u, ym);
+    }catch(e){ console.warn('top auto-fill after daily save', e); }
     // জমা হলে লোকাল ড্রাফট মুছে ফাঁকা ফর্ম
     tbClearLocalDraft(u.id);
     const ok=document.getElementById('tbSaveOk'); if(ok){ok.style.display='inline';setTimeout(()=>ok.style.display='none',3000);}
     tbRows=[tbBlankRow(1)];
     tbDraftId = crypto.randomUUID ? crypto.randomUUID() : ('tb-' + Date.now() + '-' + Math.random().toString(36).slice(2));
     mechanicTab='tourbill'; go('mechanicDashboard');
-    try{ toast('✅ এডমিনে জমা হয়েছে'); }catch(e){}
+    try{ toast('✅ এডমিনে জমা হয়েছে · টপ পেজ অটো আপডেট'); }catch(e){}
   }catch(err){
     const code = (err && (err.code||err.message)) ? String(err.code||err.message) : '';
     if(code==='AUTH_REQUIRED' || /AUTH_REQUIRED/i.test(code)) alert('আপনার লগইন সেশন শেষ হয়েছে। আবার লগইন করুন।');
@@ -6682,6 +6711,494 @@ function bindTourBillEvents(){
   if(printBtn) printBtn.onclick=()=>{const u=tbCurrentUser();tbPrintHtml({mechanicName:u?.name,mechanicPhone:u?.phone,territory:u?.territory,rows:tbCollectRows(),signature:document.getElementById('tbSignature')?.value||''},'Daily Tour Bill');};
 }
 
+/* ================= TOUR BILL TOP SHEET (মাসিক টপ পেজ CS-02) ================= */
+let ttsBusy = false;
+function ttsMonthKey(ym){
+  // ym: YYYY-MM
+  return String(ym||'').trim();
+}
+function ttsDocId(mechanicId, ym){
+  return String(mechanicId)+'_'+ttsMonthKey(ym);
+}
+function ttsDefaultYm(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function ttsBlankDay(day){
+  return {day:day, desc:'', ticket:'', travel:'', bike:'', food:'', stay:'', other:'', total:''};
+}
+function ttsBlankForm(u, ym){
+  const days=[];
+  for(let i=1;i<=31;i++) days.push(ttsBlankDay(i));
+  return {
+    mechanicId: String(u&&u.id||''),
+    mechanicName: String(u&&u.name||''),
+    mechanicPhone: String(u&&u.phone||''),
+    territory: String(u&&u.territory||''),
+    post: String(u&&u.post||u&&u.designation||'মেকানিক'),
+    region: String(u&&u.region||u&&u.territory||''),
+    monthName: '',
+    prevMonthBill: '',
+    fs:'', ps:'', uw:'', ow:'', totalService:'',
+    monthTarget:'', monthEarn:'', ytdTarget:'', ytdEarn:'',
+    days,
+    remarks:'',
+    signature:'',
+    monthKey: ym,
+    status: 'Draft',
+    submittedAtIso: '',
+    updatedAt: ''
+  };
+}
+function ttsDayFromYmd(ymd){
+  if(!ymd || ymd.length<10) return 0;
+  const d=parseInt(ymd.slice(8,10),10);
+  return (d>=1&&d<=31)?d:0;
+}
+/** দৈনিক Tour Bill থেকে মাসের দিন-ভিত্তিক যোগফল (যাতায়াত/খাবার/রাত্রিযাপন/সর্বমোট) */
+async function ttsAggregateFromDailyBills(mechanicId, ym){
+  const map={};
+  for(let i=1;i<=31;i++) map[i]={travel:0, food:0, stay:0, total:0};
+  try{
+    if(!fbAuth.currentUser) return map;
+    const snap=await tourBillsRef().once('value');
+    const val=snap.val()||{};
+    const mid=String(mechanicId);
+    Object.keys(val).forEach(id=>{
+      const b=val[id]||{};
+      if(String(b.mechanicId||'')!==mid) return;
+      const ymd=tbBillDateYmd(b);
+      if(!ymd || ymd.slice(0,7)!==ym) return;
+      const day=ttsDayFromYmd(ymd);
+      if(!day) return;
+      const rows=Array.isArray(b.rows)?b.rows:[];
+      rows.forEach(r=>{
+        // ১) টাকার ঘর → যাতায়াত | ২) সকাল+দুপুর+রাত → খাবার | ৩) রাত্রিযাপন → রাত্রিযাপন | ৪) মোট → সর্বমোট
+        map[day].travel += tbParseAmt(r.taka);
+        map[day].food += tbParseAmt(r.foodMorning)+tbParseAmt(r.foodNoon)+tbParseAmt(r.foodNight);
+        map[day].stay += tbParseAmt(r.stay);
+        const rowTot = String(r.total||'').trim() ? tbParseAmt(r.total) : (tbParseAmt(r.taka)+tbParseAmt(r.foodMorning)+tbParseAmt(r.foodNoon)+tbParseAmt(r.foodNight)+tbParseAmt(r.stay));
+        map[day].total += rowTot;
+      });
+    });
+  }catch(e){ console.warn('ttsAggregateFromDailyBills', e); }
+  return map;
+}
+function ttsMoneyStr(n){
+  if(!n) return '';
+  const x=Math.round(Number(n)*100)/100;
+  return x ? String(x) : '';
+}
+/** dayMap → ১–৩১ days অ্যারে; prevDays থাকলে desc/ticket/bike/other রাখে */
+function ttsDaysFromAggregateMap(dayMap, prevDays){
+  const prev={};
+  (Array.isArray(prevDays)?prevDays:[]).forEach(d=>{
+    const n=Number(d&&d.day);
+    if(n>=1&&n<=31) prev[n]=d;
+  });
+  const days=[];
+  for(let i=1;i<=31;i++){
+    const m=dayMap[i]||{travel:0,food:0,stay:0,total:0};
+    const p=prev[i]||{};
+    days.push({
+      day:i,
+      desc:p.desc||'',
+      ticket:p.ticket||'',
+      travel:ttsMoneyStr(m.travel) || (p.travel||''),
+      bike:p.bike||'',
+      food:ttsMoneyStr(m.food) || (p.food||''),
+      stay:ttsMoneyStr(m.stay) || (p.stay||''),
+      other:p.other||'',
+      total:ttsMoneyStr(m.total) || (p.total||'')
+    });
+  }
+  return days;
+}
+/** দৈনিক Tour Bill থেকে টপশীট days আপডেট (মেকানিক আইডি + মাস) */
+async function ttsAutoFillTopFromDaily(mechanicUser, ym){
+  if(!mechanicUser || !ym) return null;
+  const mid=String(mechanicUser.id||mechanicUser.mechanicId||'');
+  if(!mid) return null;
+  const id=ttsDocId(mid, ym);
+  const map=await ttsAggregateFromDailyBills(mid, ym);
+  let prevDays=[];
+  let existing={};
+  try{
+    const snap=await tourBillTopsRef(id).once('value');
+    existing=snap.val()||{};
+    if(Array.isArray(existing.days)) prevDays=existing.days;
+  }catch(e){}
+  const days=ttsDaysFromAggregateMap(map, prevDays);
+  const patch={
+    id,
+    mechanicId:mid,
+    mechanicName:String(mechanicUser.name||existing.mechanicName||''),
+    mechanicPhone:String(mechanicUser.phone||existing.mechanicPhone||''),
+    territory:String(mechanicUser.territory||existing.territory||''),
+    monthKey:ym,
+    days,
+    updatedAt:new Date().toISOString()
+  };
+  // আগের হেডার ফিল্ড রাখো
+  ['post','region','monthName','prevMonthBill','fs','ps','uw','ow','totalService','monthTarget','monthEarn','ytdTarget','ytdEarn','remarks','signature','status','submittedAtIso'].forEach(k=>{
+    if(existing[k]!=null && existing[k]!=='') patch[k]=existing[k];
+  });
+  if(!patch.status) patch.status='Draft';
+  if(!patch.monthName){
+    try{
+      const [yy,mm]=ym.split('-').map(Number);
+      const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      patch.monthName=(names[(mm||1)-1]||'')+' '+yy;
+    }catch(e){}
+  }
+  await tourBillTopsRef(id).update(patch);
+  // update শুধু partial — নতুন নোড হলে set
+  try{
+    const check=await tourBillTopsRef(id).once('value');
+    if(!check.val() || !check.val().days){
+      await tourBillTopsRef(id).set(Object.assign({}, existing, patch));
+    }
+  }catch(e){
+    await tourBillTopsRef(id).set(Object.assign({}, existing, patch));
+  }
+  return days;
+}
+function ttsMergeDailyIntoForm(form, dayMap){
+  if(!form || !form.days) return form;
+  form.days = form.days.map(d=>{
+    const m=dayMap[d.day]||{travel:0,food:0,stay:0,total:0};
+    const out=Object.assign({}, d);
+    // অটো-ফিল: দৈনিক বিল থেকে — ম্যানুয়াল খালি থাকলে বা আগের অটো মান থাকলে আপডেট
+    if(m.travel) out.travel = String(Math.round(m.travel*100)/100);
+    if(m.food) out.food = String(Math.round(m.food*100)/100);
+    if(m.stay) out.stay = String(Math.round(m.stay*100)/100);
+    if(m.total) out.total = String(Math.round(m.total*100)/100);
+    return out;
+  });
+  return form;
+}
+function ttsRecalcDayRow(tr){
+  if(!tr) return;
+  const keys=['ticket','travel','bike','food','stay','other'];
+  let sum=0;
+  keys.forEach(k=>{
+    const el=tr.querySelector('[data-tts="'+k+'"]');
+    sum += tbParseAmt(el?el.value:0);
+  });
+  const tot=tr.querySelector('[data-tts="total"]');
+  if(tot && tot.dataset.manual!=='1'){
+    tot.value = sum ? String(Math.round(sum*100)/100) : '';
+  }
+  ttsUpdateFooterSums();
+}
+/** বাংলায় টাকার পরিমাণ কথায় (যেমন: চার হাজার আটশত টাকা মাত্র) */
+function numberToWordsBN(num){
+  num = Math.round(Math.abs(Number(num)||0));
+  if(num===0) return 'শূন্য টাকা মাত্র';
+  const ones = ['','এক','দুই','তিন','চার','পাঁচ','ছয়','সাত','আট','নয়'];
+  const teens = ['দশ','এগারো','বারো','তেরো','চৌদ্দ','পনেরো','ষোল','সতেরো','আঠারো','উনিশ'];
+  // ২০–৯৯: বাংলায় বিশেষ রূপ
+  const twos = {
+    20:'বিশ',21:'একুশ',22:'বাইশ',23:'তেইশ',24:'চব্বিশ',25:'পঁচিশ',26:'ছাব্বিশ',27:'সাতাশ',28:'আটাশ',29:'উনত্রিশ',
+    30:'ত্রিশ',31:'একত্রিশ',32:'বত্রিশ',33:'তেত্রিশ',34:'চৌত্রিশ',35:'পঁয়ত্রিশ',36:'ছত্রিশ',37:'সাঁইত্রিশ',38:'আটত্রিশ',39:'উনচল্লিশ',
+    40:'চল্লিশ',41:'একচল্লিশ',42:'বিয়াল্লিশ',43:'তেতাল্লিশ',44:'চুয়াল্লিশ',45:'পঁয়তাল্লিশ',46:'ছেচল্লিশ',47:'সাতচল্লিশ',48:'আটচল্লিশ',49:'উনপঞ্চাশ',
+    50:'পঞ্চাশ',51:'একান্ন',52:'বায়ান্ন',53:'তিপ্পান্ন',54:'চুয়ান্ন',55:'পঞ্চান্ন',56:'ছাপ্পান্ন',57:'সাতান্ন',58:'আটান্ন',59:'উনষাট',
+    60:'ষাট',61:'একষট্টি',62:'বাষট্টি',63:'তেষট্টি',64:'চৌষট্টি',65:'পঁয়ষট্টি',66:'ছেষট্টি',67:'সাতষট্টি',68:'আটষট্টি',69:'উনসত্তর',
+    70:'সত্তর',71:'একাত্তর',72:'বাহাত্তর',73:'তিয়াত্তর',74:'চুয়াত্তর',75:'পঁচাত্তর',76:'ছিয়াত্তর',77:'সাতাত্তর',78:'আটাত্তর',79:'উনআশি',
+    80:'আশি',81:'একাশি',82:'বিরাশি',83:'তিরাশি',84:'চুরাশি',85:'পঁচাশি',86:'ছিয়াশি',87:'সাতাশি',88:'আটাশি',89:'উননব্বই',
+    90:'নব্বই',91:'একানব্বই',92:'বিরানব্বই',93:'তিরানব্বই',94:'চুরানব্বই',95:'পঁচানব্বই',96:'ছিয়ানব্বই',97:'সাতানব্বই',98:'আটানব্বই',99:'নিরানব্বই'
+  };
+  function under100(n){
+    if(n<10) return ones[n];
+    if(n<20) return teens[n-10];
+    if(twos[n]) return twos[n];
+    return String(n);
+  }
+  function under1000(n){
+    if(n<100) return under100(n);
+    const h = Math.floor(n/100);
+    const r = n%100;
+    // শত: একশত / দুইশত / ... (প্রচলিত ফর্ম)
+    const hundreds = ['','একশত','দুইশত','তিনশত','চারশত','পাঁচশত','ছয়শত','সাতশত','আটশত','নয়শত'];
+    return hundreds[h] + (r ? (' ' + under100(r)) : '');
+  }
+  let parts = [];
+  // কোটি (10^7)
+  if(num >= 10000000){
+    const c = Math.floor(num/10000000);
+    parts.push(under1000(c) + ' কোটি');
+    num %= 10000000;
+  }
+  // লক্ষ (10^5)
+  if(num >= 100000){
+    const l = Math.floor(num/100000);
+    parts.push(under1000(l) + ' লক্ষ');
+    num %= 100000;
+  }
+  // হাজার (10^3)
+  if(num >= 1000){
+    const t = Math.floor(num/1000);
+    parts.push(under1000(t) + ' হাজার');
+    num %= 1000;
+  }
+  if(num > 0){
+    parts.push(under1000(num));
+  }
+  const body = parts.join(' ').replace(/\s+/g,' ').trim();
+  return body + ' টাকা মাত্র';
+}
+window.numberToWordsBN = numberToWordsBN;
+
+function ttsUpdateFooterSums(){
+  const keys=['ticket','travel','bike','food','stay','other','total'];
+  const sums={};
+  keys.forEach(k=>sums[k]=0);
+  document.querySelectorAll('#ttsDayBody tr[data-day]').forEach(tr=>{
+    keys.forEach(k=>{
+      const el=tr.querySelector('[data-tts="'+k+'"]');
+      sums[k]+=tbParseAmt(el?el.value:0);
+    });
+  });
+  keys.forEach(k=>{
+    const el=document.getElementById('ttsSum_'+k);
+    if(el) el.textContent = sums[k] ? (Math.round(sums[k]*100)/100).toLocaleString('en-US') : '';
+  });
+  // কথায় (মোট টাকা) — সর্বমোট থেকে অটো ফিল
+  const remEl=document.getElementById('ttsRemarks');
+  const bnFn = (typeof numberToWordsBN==='function') ? numberToWordsBN : (window.numberToWordsBN||null);
+  if(remEl && bnFn){
+    const tot = Math.round((sums.total||0)*100)/100;
+    const cur = String(remEl.value||'').trim();
+    const isAuto = !cur || /টাকা মাত্র\s*$/.test(cur) || remEl.dataset.auto==='1';
+    if(isAuto){
+      remEl.value = tot ? bnFn(tot) : '';
+      remEl.dataset.auto = '1';
+    }
+  }
+}
+function ttsCollectForm(){
+  const g=id=>(document.getElementById(id)?String(document.getElementById(id).value||'').trim():'');
+  return {
+    mechanicName:g('ttsName'),
+    mechanicId:g('ttsId'),
+    post:g('ttsPost'),
+    region:g('ttsRegion'),
+    monthName:g('ttsMonthName'),
+    prevMonthBill:g('ttsPrevBill'),
+    fs:g('ttsFS'), ps:g('ttsPS'), uw:g('ttsUW'), ow:g('ttsOW'), totalService:g('ttsTotalSvc'),
+    monthTarget:g('ttsMonthTarget'), monthEarn:g('ttsMonthEarn'),
+    ytdTarget:g('ttsYtdTarget'), ytdEarn:g('ttsYtdEarn'),
+    remarks:g('ttsRemarks'),
+    signature:g('ttsSignature'),
+    monthKey:g('ttsMonthKey'),
+    days: []
+  };
+}
+function ttsBindEvents(){
+  const ym=document.getElementById('ttsMonthKey');
+  if(ym) ym.onchange=()=>{ window._ttsYm = ym.value || ttsDefaultYm(); mechanicTab='tourtop'; go('mechanicDashboard'); };
+  const draftBtn=document.getElementById('ttsDraftBtn');
+  if(draftBtn) draftBtn.onclick=()=>ttsSaveDraft();
+  const sendBtn=document.getElementById('ttsSendBtn');
+  if(sendBtn) sendBtn.onclick=()=>ttsSendAdmin();
+  const remEl=document.getElementById('ttsRemarks');
+  if(remEl && !remEl._ttsAutoBound){
+    remEl._ttsAutoBound=true;
+    remEl.addEventListener('input', function(){
+      // ইউজার নিজে লিখলে অটো মোড বন্ধ
+      this.dataset.auto = '0';
+    });
+    // প্রাথমিক লোডে যদি খালি বা পুরনো সংখ্যা-মাত্র থাকে, অটো ফিল
+    if(typeof ttsUpdateFooterSums==='function') ttsUpdateFooterSums();
+  }
+}
+async function ttsSyncFromDaily(){
+  const u=tbCurrentUser(); if(!u) return;
+  const ym=(document.getElementById('ttsMonthKey')||{}).value || ttsDefaultYm();
+  try{
+    const map=await ttsAggregateFromDailyBills(u.id, ym);
+    document.querySelectorAll('#ttsDayBody tr[data-day]').forEach(tr=>{
+      const day=Number(tr.getAttribute('data-day'));
+      const m=map[day]||{};
+      const set=(k,v)=>{
+        const el=tr.querySelector('[data-tts="'+k+'"]');
+        if(!el) return;
+        if(v){ el.value=String(Math.round(v*100)/100); if(k==='total') el.dataset.manual='0'; }
+      };
+      set('travel', m.travel);
+      set('food', m.food);
+      set('stay', m.stay);
+      // সর্বমোট = টিকেট+যাতায়াত+বাইক+খাবার+রাত্রি+অন্যান্য (অথবা দৈনিক total)
+      const totEl=tr.querySelector('[data-tts="total"]');
+      if(totEl) totEl.dataset.manual='0';
+      ttsRecalcDayRow(tr);
+      if(m.total && totEl && !tbParseAmt(totEl.value)){
+        totEl.value=String(Math.round(m.total*100)/100);
+      }
+    });
+    ttsUpdateFooterSums();
+    try{ toast('✅ দৈনিক Tour Bill থেকে টপ পেজ আপডেট হয়েছে'); }catch(e){}
+  }catch(e){
+    alert('দৈনিক বিল থেকে সিঙ্ক হয়নি: '+(e&&e.message?e.message:e));
+  }
+}
+async function ttsSaveDraft(){
+  if(ttsBusy) return;
+  const u=tbCurrentUser(); if(!u) return;
+  const data=ttsCollectForm();
+  const ym=data.monthKey||ttsDefaultYm();
+  const id=ttsDocId(u.id, ym);
+  ttsBusy=true;
+  try{
+    if(!fbAuth.currentUser) throw new Error('AUTH_REQUIRED');
+    const payload=Object.assign({}, data, {
+      mechanicId:String(u.id),
+      mechanicPhone:String(u.phone||''),
+      territory:String(u.territory||''),
+      status:'Draft',
+      updatedAt:new Date().toISOString()
+    });
+    await tourBillTopsRef(id).set(Object.assign({}, payload, {id}));
+    try{ toast('💾 টপ পেজ ড্রাফট সেভ হয়েছে'); }catch(e){}
+  }catch(err){
+    const msg=String(err&&(err.message||err.code)||err);
+    if(/permission/i.test(msg)) alert('টপ পেজ সেভ অনুমতি নেই। Firebase Rules-এ tourBillTops path যোগ করুন (auth != null)।');
+    else if(/AUTH/i.test(msg)) alert('লগইন সেশন শেষ — আবার লগইন করুন।');
+    else alert('ড্রাফট সেভ হয়নি: '+msg);
+  }finally{ttsBusy=false;}
+}
+async function ttsSendAdmin(){
+  if(ttsBusy) return;
+  const u=tbCurrentUser(); if(!u) return;
+  if(!confirm('এই মাসের Tour Bill Top Page এডমিনে জমা দেবেন?')) return;
+  const data=ttsCollectForm();
+  const ym=data.monthKey||ttsDefaultYm();
+  const id=ttsDocId(u.id, ym);
+  ttsBusy=true;
+  try{
+    if(!fbAuth.currentUser) throw new Error('AUTH_REQUIRED');
+    const now=new Date().toISOString();
+    const payload=Object.assign({}, data, {
+      id,
+      mechanicId:String(u.id),
+      mechanicName:String(data.mechanicName||u.name||''),
+      mechanicPhone:String(u.phone||''),
+      territory:String(u.territory||''),
+      status:'Submitted',
+      submittedAtIso:now,
+      updatedAt:now
+    });
+    await tourBillTopsRef(id).set(payload);
+    // Send Admin-এর সময়ও দৈনিক বিল থেকে ১–৩১ অটো-ফিল
+    try{ await ttsAutoFillTopFromDaily(u, ym); }catch(e){ console.warn(e); }
+    try{ toast('✅ এডমিনে টপ পেজ জমা হয়েছে'); }catch(e){}
+    alert('সফলভাবে এডমিনে জমা হয়েছে।');
+  }catch(err){
+    const msg=String(err&&(err.message||err.code)||err);
+    if(/permission/i.test(msg)) alert('জমা অনুমতি নেই। Firebase Rules-এ tourBillTops path-এ authenticated read/write দিন।');
+    else if(/AUTH/i.test(msg)) alert('লগইন সেশন শেষ — আবার লগইন করুন।');
+    else alert('এডমিনে জমা যায়নি: '+msg);
+  }finally{ttsBusy=false;}
+}
+async function mechanicTourTopHTML(){
+  const u=tbCurrentUser();
+  if(!u) return '<div class="empty">লগইন প্রয়োজন</div>';
+  const ymSel = (typeof window._ttsYm==='string' && window._ttsYm) ? window._ttsYm : ttsDefaultYm();
+  window._ttsYm = ymSel;
+  let form = ttsBlankForm(u, ymSel);
+  // মাসের নাম বাংলা/ইংরেজি
+  try{
+    const [yy,mm]=ymSel.split('-').map(Number);
+    const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    form.monthName = names[(mm||1)-1]+' '+yy;
+  }catch(e){}
+  // Firebase থেকে লোড
+  try{
+    if(fbAuth.currentUser){
+      const id=ttsDocId(u.id, ymSel);
+      const snap=await tourBillTopsRef(id).once('value');
+      const val=snap.val();
+      if(val && typeof val==='object'){
+        form=Object.assign(form, val);
+        if(!Array.isArray(form.days) || form.days.length<31){
+          const days=[];
+          for(let i=1;i<=31;i++){
+            const found=(val.days||[]).find(d=>Number(d.day)===i);
+            days.push(found?Object.assign(ttsBlankDay(i),found):ttsBlankDay(i));
+          }
+          form.days=days;
+        }
+      }
+    }
+  }catch(e){ console.warn('tour top load', e); }
+
+  const fieldRow = (id, label, val, opts) => {
+    const o = opts || {};
+    return `<div class="tts-field-row" style="display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(100px,1fr);gap:8px;align-items:center;margin:0 0 8px">
+      <label for="${id}" style="font-size:13px;font-weight:600;color:#334155;line-height:1.3">${escHtml(label)}</label>
+      <input type="text" id="${id}" name="${id}" value="${escHtml(val||'')}"
+        ${o.inputmode?`inputmode="${o.inputmode}"`:''}
+        autocomplete="off" enterkeyhint="next"
+        style="width:100%;min-width:0;box-sizing:border-box;border:1.5px solid #94a3b8;border-radius:8px;padding:10px 10px;font:inherit;font-size:14px;background:#fff;color:#0f172a;pointer-events:auto;position:relative;z-index:2;-webkit-user-select:text;user-select:text">
+    </div>`;
+  };
+
+  return `<div class="card" id="ttsPrintArea" style="overflow:visible">
+    <div class="tb-paper" style="padding:10px 8px;overflow:visible">
+      <div style="text-align:center;margin-bottom:12px">
+        <div style="display:inline-flex;align-items:center;justify-content:center;border:2px solid #111;border-radius:50%;width:72px;height:34px;font-weight:800;color:#6d329a;font-size:14px;margin-bottom:6px">CS-02</div>
+        <h3 style="margin:0;color:#173d7a;font-size:20px;font-weight:800">মেটাল ফার্মটেক লিমিটেড</h3>
+        <div style="font-size:15px;font-weight:700;margin-top:2px">মাসিক ট্যুর বিলের টপশীট</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center">
+        <label class="hint" style="display:flex;align-items:center;gap:6px">মাস
+          <input type="month" id="ttsMonthKey" value="${escHtml(ymSel)}" style="padding:8px 10px;border:1.5px solid #94a3b8;border-radius:8px;font:inherit">
+        </label>
+      </div>
+      <input type="hidden" id="ttsId" value="${escHtml(form.mechanicId||u.id)}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px">
+        <div style="border:1px solid #cbd5e1;border-radius:12px;padding:12px;background:#f8fafc">
+          <div style="font-weight:800;text-align:center;margin:0 0 10px;padding:8px;border-radius:8px;background:#e0e7ff">মেকানিকের তথ্য</div>
+          ${fieldRow('ttsName','নাম ও আইডি:', form.mechanicName||'')}
+          ${fieldRow('ttsPost','পদবী:', form.post||'')}
+          ${fieldRow('ttsRegion','রিজিওন:', form.region||'')}
+          ${fieldRow('ttsMonthName','মাসের নাম:', form.monthName||'')}
+          ${fieldRow('ttsPrevBill','গত মাসের বিল:', form.prevMonthBill||'',{inputmode:'decimal'})}
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:12px;padding:12px;background:#f8fafc">
+          <div style="font-weight:800;text-align:center;margin:0 0 10px;padding:8px;border-radius:8px;background:#d1fae5">সার্ভিসের তথ্য</div>
+          ${fieldRow('ttsFS','পিরিয়ডিক্যাল সার্ভিস (FS):', form.fs||'',{inputmode:'decimal'})}
+          ${fieldRow('ttsPS','পিরিয়ডিক্যাল সার্ভিস (PS):', form.ps||'',{inputmode:'decimal'})}
+          ${fieldRow('ttsUW','ওয়ারেন্টি/স্পেশাল (UW):', form.uw||'',{inputmode:'decimal'})}
+          ${fieldRow('ttsOW','পেইড সার্ভিস (OW):', form.ow||'',{inputmode:'decimal'})}
+          ${fieldRow('ttsTotalSvc','সর্বমোট সার্ভিস:', form.totalService||'',{inputmode:'decimal'})}
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:12px;padding:12px;background:#fff7ed;position:relative;z-index:3">
+          <div style="font-weight:800;text-align:center;margin:0 0 10px;padding:8px;border-radius:8px;background:#ffedd5">সার্ভিস আয়ের তথ্য</div>
+          ${fieldRow('ttsMonthTarget','চলতি মাসের টার্গেট:', form.monthTarget||'',{inputmode:'decimal'})}
+          ${fieldRow('ttsMonthEarn','চলতি মাসের অর্জন:', form.monthEarn||'',{inputmode:'decimal'})}
+          ${fieldRow('ttsYtdTarget','শুরু হতে বর্তমান টার্গেট:', form.ytdTarget||'',{inputmode:'decimal'})}
+          ${fieldRow('ttsYtdEarn','শুরু হতে বর্তমান অর্জন:', form.ytdEarn||'',{inputmode:'decimal'})}
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label for="ttsRemarks">কথায় (মোট টাকা):</label>
+        <input type="text" id="ttsRemarks" value="${escHtml(form.remarks||'')}" autocomplete="off" style="width:100%;padding:10px;border:1.5px solid #94a3b8;border-radius:8px;box-sizing:border-box;font:inherit;font-size:14px;background:#fff">
+      </div>
+      <div style="margin-top:14px;font-size:13px">মেকানিকের স্বাক্ষর:
+        <input type="text" id="ttsSignature" value="${escHtml(form.signature||'')}" autocomplete="off" style="border:0;border-bottom:1.5px solid #111;min-width:180px;text-align:center;padding:6px 8px;font:inherit;background:transparent">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">
+        <button type="button" class="btn btn-ghost" id="ttsDraftBtn">💾 ড্রাফট সেভ</button>
+        <button type="button" class="btn btn-primary" id="ttsSendBtn" style="background:#ea580c;border-color:#ea580c">📤 Send Admin</button>
+      </div>
+      <p class="hint" style="margin-top:8px">প্রতি মাসে একবার পূরণ করে <b>Send Admin</b> চাপুন। <b>সার্ভিস আয়ের তথ্য</b> সহ সব ঘর এডিটযোগ্য।</p>
+    </div>
+  </div>`;
+}
+window.ttsSyncFromDaily = ttsSyncFromDaily;
+window.ttsSaveDraft = ttsSaveDraft;
+window.ttsSendAdmin = ttsSendAdmin;
+
 /* ================= ADMIN TOUR BILL RECEIVE REPORT ================= */
 let tbAdminBills = [];
 let tbAdminFilter = 'All';
@@ -6689,12 +7206,14 @@ let tbAdminQuery = '';
 let tbAdminRangeFrom = '';
 let tbAdminRangeTo = '';
 let tbAdminViewMechanicId = '';
+let tbAdminTops = [];
 
 function tbAdminReportHTML(){
   return `<div class="card tb-admin-card">
     <div class="card-head" style="flex-wrap:wrap;gap:8px">
       <div><h3>🧾 TOUR BILL RECEIVE REPORT</h3><div class="hint">মেকানিক আইডি অনুযায়ী দৈনিক জমা · তারিখ রেঞ্জ সিলেক্ট করে এক পেজে প্রিন্ট</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto">
+        <button class="btn btn-ghost btn-sm" id="tbTopsBtn" type="button">📋 Top Sheets</button>
         <button class="btn btn-ghost btn-sm" id="tbRecyclingBtn" type="button">♻️ Recycling Tour Bill</button>
         <button class="btn btn-ghost btn-sm" id="tbAdminRefresh" type="button">🔄 Refresh</button>
       </div>
@@ -7277,6 +7796,304 @@ async function tbRestoreFromRecycle(mechanicId){
 }
 
 function adminTourBillTabHTML(){return tbAdminReportHTML();}
+async function loadTourBillTopsAdmin(){
+  const box=document.getElementById('tbAdminList');
+  if(box) box.innerHTML='<div class="empty">Top Sheet লোড হচ্ছে...</div>';
+  try{
+    if(!fbAuth.currentUser){
+      if(box) box.innerHTML='<div class="empty" style="color:#c23b3b">লগইন সেশন নেই</div>';
+      return;
+    }
+    const snap=await tourBillTopsRef().once('value');
+    const val=snap.val()||{};
+    tbAdminTops=Object.keys(val).map(id=>({id, ...(val[id]||{})}))
+      .filter(t=>String(t.status||'')==='Submitted' || String(t.status||'')==='Approved')
+      .sort((a,b)=>String(b.submittedAtIso||b.updatedAt||'').localeCompare(String(a.submittedAtIso||a.updatedAt||'')));
+    if(!box) return;
+    if(!tbAdminTops.length){
+      box.innerHTML='<div class="empty">কোনো Submitted Top Sheet নেই।</div>';
+      return;
+    }
+    box.innerHTML=`<div class="tb-admin-table-wrap"><table class="tb-admin-table tb-admin-list">
+      <thead><tr><th>মাস</th><th>Mechanic</th><th>Mobile</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${tbAdminTops.map(t=>`<tr>
+        <td>${escHtml(t.monthName||t.monthKey||'-')}</td>
+        <td><b>${escHtml(t.mechanicName||'-')}</b><div class="hint">ID: ${escHtml(t.mechanicId||'')}</div></td>
+        <td>${escHtml(t.mechanicPhone||'-')}</td>
+        <td>${escHtml(t.status||'')}</td>
+        <td><button type="button" class="btn btn-primary btn-sm" data-id="${escHtml(t.id)}" onclick="window.viewTourBillTop&&window.viewTourBillTop(this.getAttribute('data-id'))">VIEW</button></td>
+      </tr>`).join('')}</tbody></table></div>
+      <p class="hint" style="margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" onclick="loadTourBillsAdmin()">← দৈনিক Tour Bill লিস্টে ফিরুন</button></p>`;
+  }catch(err){
+    const code=String(err&&(err.code||err.message)||'');
+    if(box) box.innerHTML='<div class="empty" style="color:#c23b3b">Top Sheet লোড ব্যর্থ'+( /permission/i.test(code)?' — Rules-এ tourBillTops read দিন':'')+': '+escHtml(code)+'</div>';
+  }
+}
+async function viewTourBillTop(id){
+  let t=(tbAdminTops||[]).find(x=>String(x.id)===String(id));
+  if(!t){ alert('Top Sheet পাওয়া যায়নি'); return; }
+  // খোলার সাথে দৈনিক বিল থেকে অটো-ফিল (১–৩১)
+  try{
+    const ym=t.monthKey||'';
+    if(ym && t.mechanicId){
+      const map=await ttsAggregateFromDailyBills(t.mechanicId, ym);
+      t.days=ttsDaysFromAggregateMap(map, t.days);
+      try{
+        if(fbAuth.currentUser){
+          await tourBillTopsRef(t.id).update({days:t.days, updatedAt:new Date().toISOString()});
+        }
+      }catch(e){ console.warn(e); }
+      // list ক্যাশে আপডেট
+      const ix=(tbAdminTops||[]).findIndex(x=>String(x.id)===String(id));
+      if(ix>=0) tbAdminTops[ix].days=t.days;
+    }
+  }catch(e){ console.warn('admin top auto-fill', e); }
+  // PDF CS-02 style: label | value bordered cells, fixed columns, no side shift
+  const cell = (label, value) =>
+    `<tr>
+      <td class="tts-pdf-lbl">${escHtml(label)}</td>
+      <td class="tts-pdf-val">${escHtml(value==null||String(value).trim()===''?'':String(value))}</td>
+    </tr>`;
+  // PDF নিচের অংশ: ১–৩১ তারিখ
+  const dayMap={};
+  (Array.isArray(t.days)?t.days:[]).forEach(d=>{
+    const n=Number(d&&d.day);
+    if(n>=1&&n<=31) dayMap[n]=d;
+  });
+  const bnDay=(n)=>String(n).padStart(2,'0');
+  const dCell=(v)=>`<td class="tts-day-td">${escHtml(v==null||v===''?'':String(v))}</td>`;
+  let sumTicket=0,sumTravel=0,sumBike=0,sumFood=0,sumStay=0,sumOther=0,sumTotal=0;
+  const dayRows=Array.from({length:31},(_,i)=>{
+    const day=i+1;
+    const d=dayMap[day]||{};
+    const ticket=d.ticket||'', travel=d.travel||'', bike=d.bike||'';
+    const food=d.food||'', stay=d.stay||'', other=d.other||'', total=d.total||'', desc=d.desc||'';
+    sumTicket+=tbParseAmt(ticket); sumTravel+=tbParseAmt(travel); sumBike+=tbParseAmt(bike);
+    sumFood+=tbParseAmt(food); sumStay+=tbParseAmt(stay); sumOther+=tbParseAmt(other); sumTotal+=tbParseAmt(total);
+    return `<tr>
+      <td class="tts-day-td tts-day-num">${bnDay(day)}</td>
+      ${dCell(desc)}${dCell(ticket)}${dCell(travel)}${dCell(bike)}${dCell(food)}${dCell(stay)}${dCell(other)}${dCell(total)}
+    </tr>`;
+  }).join('');
+  const fmtSum=(n)=>n?(Math.round(n*100)/100).toLocaleString('en-US'):'';
+  const app=document.getElementById('app');
+  if(app) app.innerHTML='';
+  adminTab='tourBills';
+  adminShell(`<div class="card tb-admin-card tb-admin-fullview">
+    <div class="card-head no-print" style="flex-wrap:wrap;gap:10px">
+      <div>
+        <h3 style="margin:0">📋 Tour Bill Top Sheet</h3>
+        <div class="hint">${escHtml(t.mechanicName||'')} · ${escHtml(t.monthName||t.monthKey||'')} · ${escHtml(t.status||'')} · দৈনিক বিল থেকে অটো</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button type="button" class="btn btn-ghost btn-sm" id="ttsAdminBack">⬅️ Back</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ttsAdminSyncDays">🔄 দৈনিক বিল থেকে পূরণ</button>
+        <button type="button" class="btn btn-primary btn-sm" id="ttsAdminPrintP">🖨️ Portrait</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ttsAdminPrintL">🖨️ Landscape</button>
+      </div>
+    </div>
+    <div id="ttsAdminPrintArea" class="tts-pdf-sheet">
+      <div class="tts-pdf-head">
+        <div class="tts-pdf-code">CS-02</div>
+        <div class="tts-pdf-company">মেটাল ফার্মটেক লিমিটেড</div>
+        <div class="tts-pdf-title">মাসিক ট্যুর বিলের টপশীট</div>
+      </div>
+      <div class="tts-pdf-3col">
+        <table class="tts-pdf-box">
+          <thead><tr><th colspan="2">মেকানিকের তথ্য</th></tr></thead>
+          <tbody>
+            ${cell('নাম ও আইডি:', t.mechanicName||'')}
+            ${cell('পদবী:', t.post||'')}
+            ${cell('রিজিওন:', t.region||'')}
+            ${cell('মাসের নাম:', t.monthName||t.monthKey||'')}
+            ${cell('গত মাসের বিল:', t.prevMonthBill||'')}
+          </tbody>
+        </table>
+        <table class="tts-pdf-box">
+          <thead><tr><th colspan="2">সার্ভিসের তথ্য</th></tr></thead>
+          <tbody>
+            ${cell('পিরিয়ডিক্যাল সার্ভিস (FS):', t.fs||'')}
+            ${cell('পিরিয়ডিক্যাল সার্ভিস (PS):', t.ps||'')}
+            ${cell('ওয়ারেন্টি/স্পেশাল (UW):', t.uw||'')}
+            ${cell('পেইড সার্ভিস (OW):', t.ow||'')}
+            ${cell('সর্বমোট সার্ভিস:', t.totalService||'')}
+          </tbody>
+        </table>
+        <table class="tts-pdf-box">
+          <thead><tr><th colspan="2">সার্ভিস আয়ের তথ্য</th></tr></thead>
+          <tbody>
+            ${cell('চলতি মাসের টার্গেট:', t.monthTarget||'')}
+            ${cell('চলতি মাসের অর্জন:', t.monthEarn||'')}
+            ${cell('শুরু হতে বর্তমান টার্গেট:', t.ytdTarget||'')}
+            ${cell('শুরু হতে বর্তমান অর্জন:', t.ytdEarn||'')}
+          </tbody>
+        </table>
+      </div>
+      <div class="tts-day-wrap">
+        <table class="tts-day-table">
+          <colgroup>
+            <col style="width:5%"><col style="width:28%"><col style="width:9%"><col style="width:9%">
+            <col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:9%"><col style="width:11%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>তারিখ</th>
+              <th>ট্যুরের বিবরণ</th>
+              <th>টিকেট</th>
+              <th>যাতায়াত</th>
+              <th>বাইক/পেট্রোল</th>
+              <th>খাবার</th>
+              <th>রাত্রিযাপন</th>
+              <th>অন্যান্য</th>
+              <th>সর্বমোট</th>
+            </tr>
+          </thead>
+          <tbody>${dayRows}</tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2" class="tts-day-td tts-day-total-lbl">সর্বমোট টাকা:</td>
+              <td class="tts-day-td">${fmtSum(sumTicket)}</td>
+              <td class="tts-day-td">${fmtSum(sumTravel)}</td>
+              <td class="tts-day-td">${fmtSum(sumBike)}</td>
+              <td class="tts-day-td">${fmtSum(sumFood)}</td>
+              <td class="tts-day-td">${fmtSum(sumStay)}</td>
+              <td class="tts-day-td">${fmtSum(sumOther)}</td>
+              <td class="tts-day-td">${fmtSum(sumTotal)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="tts-pdf-foot">
+        <div class="tts-pdf-remarks"><b>কথায়:</b> ${escHtml((function(){ try{ var fn = (typeof numberToWordsBN==='function'?numberToWordsBN:window.numberToWordsBN); var n = Number(sumTotal)||0; if(fn && n) return fn(n); }catch(e){} return (t.remarks || (fmtSum(sumTotal)?fmtSum(sumTotal)+' টাকা':'')); })())}</div>
+        <div class="tts-pdf-signs">
+          <div class="tts-pdf-sign"><div class="tts-pdf-sign-line">${escHtml(t.signature||'')}</div><div>মেকানিকের স্বাক্ষর</div></div>
+          <div class="tts-pdf-sign"><div class="tts-pdf-sign-line"></div><div>রিজিওনাল/জোনাল সার্ভিস ইনচার্জের স্বাক্ষর</div></div>
+          <div class="tts-pdf-sign"><div class="tts-pdf-sign-line"></div><div>রিজিওনাল ইনচার্জের স্বাক্ষর</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <style>
+    .tts-pdf-sheet{background:#fff;color:#111;padding:12px 10px 20px;overflow-x:auto;font-family:'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',Arial,sans-serif}
+    .tts-pdf-head{position:relative;text-align:center;margin:0 0 14px;min-height:52px;padding:0 90px}
+    .tts-pdf-company{font-size:20px;font-weight:800;color:#173d7a;line-height:1.3}
+    .tts-pdf-title{font-size:15px;font-weight:700;margin-top:2px}
+    .tts-pdf-code{position:absolute;right:4px;top:0;border:2px solid #111;border-radius:50%;width:78px;height:38px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#6d329a;background:#fff}
+    .tts-pdf-3col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;min-width:0;width:100%;align-items:stretch}
+    .tts-pdf-box{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px;background:#fff}
+    .tts-pdf-box th{border:1px solid #111;padding:7px 6px;text-align:center;font-weight:800;background:#fff;color:#111}
+    .tts-pdf-box td{border:1px solid #111;padding:7px 8px;vertical-align:middle;color:#111;background:#fff}
+    .tts-pdf-lbl{width:58%;font-weight:600;white-space:normal;line-height:1.25;text-align:left;vertical-align:middle;word-break:break-word}
+    .tts-pdf-val{width:42%;word-break:break-word;min-height:22px;text-align:left}
+    .tts-day-wrap{margin-top:14px;width:100%;max-width:100%;overflow-x:auto}
+    .tts-day-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;background:#fff}
+    .tts-day-table th{border:1px solid #111;padding:4px 2px;text-align:center;font-weight:800;background:#fff;color:#111;line-height:1.2;vertical-align:middle}
+    .tts-day-td{border:1px solid #111;padding:3px 2px;text-align:center;vertical-align:middle;color:#111;background:#fff;min-height:16px;font-size:11px}
+    .tts-day-num{font-weight:700;text-align:center !important}
+    .tts-day-total-lbl{text-align:right !important;font-weight:800;padding-right:6px !important}
+    .tts-pdf-foot{margin-top:18px;width:100%}
+    .tts-pdf-remarks{font-size:13px;margin-bottom:28px}
+    .tts-pdf-signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;text-align:center;font-size:12px}
+    .tts-pdf-sign-line{min-height:28px;border-bottom:1px solid #111;margin:0 12px 6px;font-weight:700}
+  </style>`);
+  const back=document.getElementById('ttsAdminBack');
+  if(back) back.onclick=()=>{ adminTab='tourBills'; go('adminDashboard'); };
+  function ttsDoAdminPrint(orient){
+    try{
+      const area=document.getElementById('ttsAdminPrintArea');
+      if(!area){ window.print(); return; }
+      const html=area.innerHTML;
+      const isLand = String(orient||'portrait').toLowerCase().indexOf('land')>=0;
+      const pageSize = isLand ? 'A4 landscape' : 'A4 portrait';
+      const w=window.open('','_blank', isLand ? 'width=1400,height=900' : 'width=900,height=1200');
+      if(!w){
+        document.body.classList.add('printing-tourbill-top');
+        const cleanup=()=>{ document.body.classList.remove('printing-tourbill-top'); window.removeEventListener('afterprint', cleanup); };
+        window.addEventListener('afterprint', cleanup);
+        setTimeout(()=>{ try{ window.print(); }catch(e){ cleanup(); } }, 50);
+        return;
+      }
+      // portrait = এক পেজে টাইট; landscape = একটু বড় ফন্ট
+      const compact = !isLand;
+      const css = `@page{size:${pageSize};margin:${compact?'6mm':'8mm'}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff !important;color:#111 !important;
+    font-family:'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',Arial,sans-serif;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{padding:${compact?'3mm':'6mm'}}
+  .tts-pdf-head{position:relative;text-align:center;margin:0 0 ${compact?'6px':'10px'};min-height:${compact?'36px':'48px'};padding:0 ${compact?'64px':'80px'}}
+  .tts-pdf-company{font-size:${compact?'15px':'18px'};font-weight:800;color:#173d7a;line-height:1.25}
+  .tts-pdf-title{font-size:${compact?'12px':'14px'};font-weight:700;margin-top:1px;color:#111}
+  .tts-pdf-code{position:absolute;right:0;top:0;border:1.5px solid #111;border-radius:50%;width:${compact?'56px':'72px'};height:${compact?'28px':'34px'};
+    display:flex;align-items:center;justify-content:center;font-size:${compact?'12px':'15px'};font-weight:800;color:#6d329a;background:#fff}
+  .tts-pdf-3col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:${compact?'5px':'8px'};align-items:stretch;width:100%}
+  .tts-pdf-box{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${compact?'9px':'11px'};background:#fff}
+  .tts-pdf-box th{border:1px solid #111;padding:${compact?'3px 2px':'5px 4px'};text-align:center;font-weight:800;background:#fff;color:#111}
+  .tts-pdf-box td{border:1px solid #111;padding:${compact?'3px 4px':'5px 6px'};vertical-align:middle;background:#fff;color:#111}
+  .tts-pdf-lbl{width:58%;font-weight:600;white-space:normal;line-height:1.2;text-align:left;word-break:break-word}
+  .tts-pdf-val{width:42%;word-break:break-word;text-align:left}
+  .tts-day-wrap{margin-top:${compact?'6px':'10px'};width:100%}
+  .tts-day-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${compact?'7.5px':'9.5px'};background:#fff}
+  .tts-day-table th{border:1px solid #111;padding:${compact?'2px 1px':'3px 1px'};text-align:center;font-weight:800;line-height:1.1;vertical-align:middle;background:#fff;color:#111}
+  .tts-day-td{border:1px solid #111;padding:${compact?'1px':'2px 1px'};text-align:center;vertical-align:middle;min-height:${compact?'11px':'14px'};background:#fff;color:#111;line-height:1.15}
+  .tts-day-num{font-weight:700;text-align:center !important}
+  .tts-day-total-lbl{text-align:right !important;font-weight:800;padding-right:3px !important}
+  .tts-pdf-foot{margin-top:${compact?'8px':'14px'};width:100%;color:#111}
+  .tts-pdf-remarks{font-size:${compact?'10px':'12px'};margin-bottom:${compact?'10px':'20px'};color:#111}
+  .tts-pdf-signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:${compact?'8px':'12px'};text-align:center;font-size:${compact?'9px':'11px'};color:#111}
+  .tts-pdf-sign-line{min-height:${compact?'16px':'22px'};border-bottom:1px solid #111;margin:0 6px 3px;font-weight:700}
+  @media print{
+    body{padding:0 !important;background:#fff !important}
+    .tts-day-table{font-size:${compact?'7.2px':'9px'}}
+    .tb-actions{display:none !important}
+    .tts-pdf-sheet{page-break-inside:avoid}
+  }`;
+      const orientLabel = isLand ? 'Landscape' : 'Portrait';
+      const docHtml = '<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>Tour Bill Top Sheet · '+orientLabel+'</title><style>'+css+'</style></head><body>'
+        + '<div class="tb-actions" style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap">'
+        + '<button onclick="window.print()" style="padding:8px 14px;font-size:14px">Print / Save PDF ('+orientLabel+')</button>'
+        + '</div>'
+        + html
+        + '</body></html>';
+      w.document.open();
+      w.document.write(docHtml);
+      w.document.close();
+      try{ w.focus(); }catch(e){}
+      setTimeout(function(){
+        try{ w.focus(); w.print(); }catch(e){}
+      }, 400);
+    }catch(e){
+      console.error(e);
+      try{
+        document.body.classList.add('printing-tourbill-top');
+        const cleanup=()=>{ document.body.classList.remove('printing-tourbill-top'); window.removeEventListener('afterprint', cleanup); };
+        window.addEventListener('afterprint', cleanup);
+        window.print();
+      }catch(e2){ alert('প্রিন্ট ব্যর্থ — পপআপ অনুমতি দিন বা আবার চেষ্টা করুন।'); }
+    }
+  }
+  window.ttsDoAdminPrint = ttsDoAdminPrint;
+  const prP=document.getElementById('ttsAdminPrintP');
+  if(prP) prP.onclick=()=>ttsDoAdminPrint('portrait');
+  const prL=document.getElementById('ttsAdminPrintL');
+  if(prL) prL.onclick=()=>ttsDoAdminPrint('landscape');
+  const sync=document.getElementById('ttsAdminSyncDays');
+  if(sync) sync.onclick=async ()=>{
+    try{
+      const mid=t.mechanicId;
+      const ym=t.monthKey||'';
+      if(!mid||!ym){ alert('মেকানিক/মাস পাওয়া যায়নি'); return; }
+      await ttsAutoFillTopFromDaily({id:mid, name:t.mechanicName, phone:t.mechanicPhone, territory:t.territory}, ym);
+      await viewTourBillTop(id);
+      try{ toast('✅ দৈনিক Tour Bill থেকে তারিখ সারি পূরণ হয়েছে'); }catch(e){}
+    }catch(err){
+      alert('সিঙ্ক ব্যর্থ: '+(err&&err.message?err.message:err));
+    }
+  };
+}
+window.viewTourBillTop = viewTourBillTop;
+window.loadTourBillTopsAdmin = loadTourBillTopsAdmin;
+
 function wireTourBillAdminTab(){
   const q=document.getElementById('tbAdminSearch'); const st=document.getElementById('tbAdminStatus');
   if(st)st.value=tbAdminFilter;
@@ -7284,6 +8101,7 @@ function wireTourBillAdminTab(){
   if(st)st.onchange=()=>{tbAdminFilter=st.value;tbAdminRender();};
   const r=document.getElementById('tbAdminRefresh'); if(r)r.onclick=loadTourBillsAdmin;
   const rec=document.getElementById('tbRecyclingBtn'); if(rec) rec.onclick=()=>viewTourBillRecycling();
+  const tops=document.getElementById('tbTopsBtn'); if(tops) tops.onclick=()=>loadTourBillTopsAdmin();
   loadTourBillsAdmin();
 }
 
@@ -7408,7 +8226,10 @@ ROUTES.mechanicDashboard = function(){
   ensureAdminNoticeWatcher();
   const u = currentMechanic();
   const app = document.getElementById('app');
-  const content = mechanicTab === 'profile' ? mechanicProfileHTML() : (mechanicTab === 'tourbill' ? mechanicTourBillHTML() : mechanicSearchHTML());
+  let content = mechanicSearchHTML();
+  if(mechanicTab === 'profile') content = mechanicProfileHTML();
+  else if(mechanicTab === 'tourbill') content = mechanicTourBillHTML();
+  else if(mechanicTab === 'tourtop') content = '<div class="empty">টপ পেজ লোড হচ্ছে...</div>';
   app.appendChild(el(`<div class="portal-soft-bg">
     <div class="topbar">
       <div class="topbar-brand">
@@ -7422,10 +8243,11 @@ ROUTES.mechanicDashboard = function(){
         <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" id="mechLogout">${t('logout')}</button>
       </div>
     </div>
-    <div class="wrap has-bottom-nav">
+    <div class="wrap has-bottom-nav" id="mechMainWrap">
       <div class="dealer-tabs" style="display:none">
         <button class="tab ${mechanicTab==='search'?'active':''}" onclick="mechanicTab='search';go('mechanicDashboard')">🔍 Parts Search</button>
         <button class="tab ${mechanicTab==='tourbill'?'active':''}" onclick="mechanicTab='tourbill';go('mechanicDashboard')">🧾 Tour Bill</button>
+        <button class="tab ${mechanicTab==='tourtop'?'active':''}" onclick="mechanicTab='tourtop';go('mechanicDashboard')">📋 Top Page</button>
         <button class="tab ${mechanicTab==='profile'?'active':''}" onclick="mechanicTab='profile';go('mechanicDashboard')">👤 My Profile</button>
       </div>
       ${content}
@@ -7433,6 +8255,7 @@ ROUTES.mechanicDashboard = function(){
     ${bottomNavHTML([
       {key:'search',icon:'🔍',label:'Parts Search',onclick:"mechanicTab='search';go('mechanicDashboard')"},
       {key:'tourbill',icon:'🧾',label:'Tour Bill',onclick:"mechanicTab='tourbill';go('mechanicDashboard')"},
+      {key:'tourtop',icon:'📋',label:'Top Page',onclick:"mechanicTab='tourtop';go('mechanicDashboard')"},
       {key:'profile',icon:'👤',label:'My Profile',onclick:"mechanicTab='profile';go('mechanicDashboard')"},
       {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
       {key:'logout',icon:'🚪',label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){DB.session={role:null,user:null};go('dealerLogin');}"}
@@ -7445,6 +8268,30 @@ ROUTES.mechanicDashboard = function(){
   }
   if(mechanicTab === 'tourbill'){
     bindTourBillEvents();
+  }
+  if(mechanicTab === 'tourtop'){
+    (async function(){
+      try{
+        const ymEl = null;
+        // month selection stored in window._ttsYm via form after render
+        const html = await mechanicTourTopHTML();
+        const wrap = document.getElementById('mechMainWrap');
+        if(wrap){
+          // keep tabs hidden block + replace body
+          const tabs = wrap.querySelector('.dealer-tabs');
+          wrap.innerHTML = '';
+          if(tabs) wrap.appendChild(tabs);
+          const holder = document.createElement('div');
+          holder.innerHTML = html;
+          while(holder.firstChild) wrap.appendChild(holder.firstChild);
+        }
+        ttsBindEvents();
+      }catch(e){
+        console.error(e);
+        const wrap=document.getElementById('mechMainWrap');
+        if(wrap) wrap.insertAdjacentHTML('beforeend', '<div class="empty" style="color:#c23b3b">টপ পেজ লোড ব্যর্থ</div>');
+      }
+    })();
   }
   if(mechanicTab === 'profile'){
     wireSelfUserProfile('mechanicDashboard');
@@ -15742,6 +16589,65 @@ function openMemoInvoice(voucherNo){
     toast('Memo খোলা যায়নি', true);
   }
 }
+
+/** বাংলায় টাকার পরিমাণ কথায় (যেমন: চার হাজার আটশত টাকা মাত্র) */
+function numberToWordsBN(num){
+  num = Math.round(Math.abs(Number(num)||0));
+  if(num===0) return 'শূন্য টাকা মাত্র';
+  const ones = ['','এক','দুই','তিন','চার','পাঁচ','ছয়','সাত','আট','নয়'];
+  const teens = ['দশ','এগারো','বারো','তেরো','চৌদ্দ','পনেরো','ষোল','সতেরো','আঠারো','উনিশ'];
+  // ২০–৯৯: বাংলায় বিশেষ রূপ
+  const twos = {
+    20:'বিশ',21:'একুশ',22:'বাইশ',23:'তেইশ',24:'চব্বিশ',25:'পঁচিশ',26:'ছাব্বিশ',27:'সাতাশ',28:'আটাশ',29:'উনত্রিশ',
+    30:'ত্রিশ',31:'একত্রিশ',32:'বত্রিশ',33:'তেত্রিশ',34:'চৌত্রিশ',35:'পঁয়ত্রিশ',36:'ছত্রিশ',37:'সাঁইত্রিশ',38:'আটত্রিশ',39:'উনচল্লিশ',
+    40:'চল্লিশ',41:'একচল্লিশ',42:'বিয়াল্লিশ',43:'তেতাল্লিশ',44:'চুয়াল্লিশ',45:'পঁয়তাল্লিশ',46:'ছেচল্লিশ',47:'সাতচল্লিশ',48:'আটচল্লিশ',49:'উনপঞ্চাশ',
+    50:'পঞ্চাশ',51:'একান্ন',52:'বায়ান্ন',53:'তিপ্পান্ন',54:'চুয়ান্ন',55:'পঞ্চান্ন',56:'ছাপ্পান্ন',57:'সাতান্ন',58:'আটান্ন',59:'উনষাট',
+    60:'ষাট',61:'একষট্টি',62:'বাষট্টি',63:'তেষট্টি',64:'চৌষট্টি',65:'পঁয়ষট্টি',66:'ছেষট্টি',67:'সাতষট্টি',68:'আটষট্টি',69:'উনসত্তর',
+    70:'সত্তর',71:'একাত্তর',72:'বাহাত্তর',73:'তিয়াত্তর',74:'চুয়াত্তর',75:'পঁচাত্তর',76:'ছিয়াত্তর',77:'সাতাত্তর',78:'আটাত্তর',79:'উনআশি',
+    80:'আশি',81:'একাশি',82:'বিরাশি',83:'তিরাশি',84:'চুরাশি',85:'পঁচাশি',86:'ছিয়াশি',87:'সাতাশি',88:'আটাশি',89:'উননব্বই',
+    90:'নব্বই',91:'একানব্বই',92:'বিরানব্বই',93:'তিরানব্বই',94:'চুরানব্বই',95:'পঁচানব্বই',96:'ছিয়ানব্বই',97:'সাতানব্বই',98:'আটানব্বই',99:'নিরানব্বই'
+  };
+  function under100(n){
+    if(n<10) return ones[n];
+    if(n<20) return teens[n-10];
+    if(twos[n]) return twos[n];
+    return String(n);
+  }
+  function under1000(n){
+    if(n<100) return under100(n);
+    const h = Math.floor(n/100);
+    const r = n%100;
+    // শত: একশত / দুইশত / ... (প্রচলিত ফর্ম)
+    const hundreds = ['','একশত','দুইশত','তিনশত','চারশত','পাঁচশত','ছয়শত','সাতশত','আটশত','নয়শত'];
+    return hundreds[h] + (r ? (' ' + under100(r)) : '');
+  }
+  let parts = [];
+  // কোটি (10^7)
+  if(num >= 10000000){
+    const c = Math.floor(num/10000000);
+    parts.push(under1000(c) + ' কোটি');
+    num %= 10000000;
+  }
+  // লক্ষ (10^5)
+  if(num >= 100000){
+    const l = Math.floor(num/100000);
+    parts.push(under1000(l) + ' লক্ষ');
+    num %= 100000;
+  }
+  // হাজার (10^3)
+  if(num >= 1000){
+    const t = Math.floor(num/1000);
+    parts.push(under1000(t) + ' হাজার');
+    num %= 1000;
+  }
+  if(num > 0){
+    parts.push(under1000(num));
+  }
+  const body = parts.join(' ').replace(/\s+/g,' ').trim();
+  return body + ' টাকা মাত্র';
+}
+window.numberToWordsBN = numberToWordsBN;
+
 function numberToWordsEN(n){
   n = Math.floor(Math.abs(Number(n)||0));
   if(n===0) return 'Zero';
