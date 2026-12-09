@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-09-tb-sticky-header.248';
+window.APP_VERSION = '2026-12-09-tb-uniform-borders.251';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -173,48 +173,85 @@ window.APP_VERSION = '2026-12-09-tb-sticky-header.248';
     background:#fff;padding:8px 4px 10px;
     box-shadow:0 2px 8px rgba(0,0,0,.08);
   }
-  /* Mechanic write mode: one scroll box so sticky title + table header never disappear on mobile */
+  /* ===== Tour Bill freeze header (title + column headers stay, rows scroll under) ===== */
   #tourBillPrintArea.tb-write-mode{
-    padding-top:0;
+    --tb-sticky-title-h: 56px;
+    --tb-sticky-head2-h: 98px;
   }
   #tourBillPrintArea.tb-write-mode .tb-write-scroll{
-    max-height:calc(100dvh - 148px);
-    max-height:calc(100vh - 148px);
-    overflow:auto;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior:contain;
-    background:#fff;
-    border:1px solid #d8dee8;
-    border-radius:10px;
+    max-height: calc(100dvh - 150px);
+    max-height: calc(100vh - 150px);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    background: #fff;
+    border: 1px solid #cfd8e6;
+    border-radius: 10px;
+  }
+  /* Single scroll container: do NOT put overflow-x on an inner wrap (breaks sticky) */
+  #tourBillPrintArea.tb-write-mode .tb-wrap{
+    overflow: visible !important;
+    max-width: none;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-table{
+    min-width: 980px;
   }
   #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-head-title{
-    position:sticky;
-    top:0;
-    z-index:50;
-    background:#fff;
-    margin:0;
-    padding:10px 4px 10px;
-    border-bottom:1px solid #e5eaf1;
-    box-shadow:0 2px 10px rgba(15,23,42,.10);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: #fff;
+    margin: 0;
+    padding: 10px 4px 8px;
+    border-bottom: 1px solid #dbe3ee;
+    box-shadow: 0 2px 8px rgba(15,23,42,.08);
   }
-  #tourBillPrintArea.tb-write-mode .tb-wrap{
-    overflow:visible !important;
-    max-width:none;
+  /* Uniform 1px grid — no double borders, no thick/thin mix */
+  #tourBillPrintArea.tb-write-mode .tb-table{
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    border: none !important;
+    outline: 1px solid #111;
   }
+  #tourBillPrintArea.tb-write-mode .tb-table th,
+  #tourBillPrintArea.tb-write-mode .tb-table td{
+    border: none !important;
+    /* only right + bottom = every internal line exactly 1px */
+    border-right: 1px solid #111 !important;
+    border-bottom: 1px solid #111 !important;
+    box-shadow: none !important;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-table thead tr:first-child th{
+    border-top: 1px solid #111 !important;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-table th:first-child,
+  #tourBillPrintArea.tb-write-mode .tb-table td:first-child{
+    border-left: 1px solid #111 !important;
+  }
+  /* sticky headers — same 1px lines, no extra box-shadow borders */
   #tourBillPrintArea.tb-write-mode .tb-table thead th{
-    position:sticky;
-    top:58px;
-    z-index:45;
-    background:#fff !important;
-    box-shadow:0 1px 0 #111;
+    position: sticky !important;
+    background: #fff !important;
+    background-clip: padding-box !important;
+    z-index: 55;
+    box-shadow: none !important;
   }
-  @media(max-width:600px){
+  #tourBillPrintArea.tb-write-mode .tb-table thead tr:first-child th{
+    top: var(--tb-sticky-title-h);
+    z-index: 56;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-table thead tr:last-child th{
+    top: var(--tb-sticky-head2-h);
+    z-index: 55;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-table thead th[rowspan]{
+    z-index: 57;
+  }
+  @media (max-width: 600px){
     #tourBillPrintArea.tb-write-mode .tb-write-scroll{
-      max-height:calc(100dvh - 132px);
-      max-height:calc(100vh - 132px);
-    }
-    #tourBillPrintArea.tb-write-mode .tb-table thead th{
-      top:52px;
+      max-height: calc(100dvh - 128px);
+      max-height: calc(100vh - 128px);
+      border-radius: 8px;
     }
   }
   .tb-head-title h3{margin:0;color:#173d7a;font-family:'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',sans-serif;font-size:21px;font-weight:700;line-height:1.45;}
@@ -6565,15 +6602,11 @@ const MTR = (function(){
         document.getElementById('mtrGoBill').onclick = function(){
           try{ mechanicTab='tourbill'; go('mechanicDashboard'); }catch(e){}
           try{ if(bannerHideTimer){ clearTimeout(bannerHideTimer); bannerHideTimer=null; } }catch(e){}
-          b.style.display='none';
-          b.style.opacity='1';
-          b.style.animation='';
+          b.style.display='none'; b.style.opacity='1'; b.style.animation='';
         };
         document.getElementById('mtrDismiss').onclick = function(){
           try{ if(bannerHideTimer){ clearTimeout(bannerHideTimer); bannerHideTimer=null; } }catch(e){}
-          b.style.display='none';
-          b.style.opacity='1';
-          b.style.animation='';
+          b.style.display='none'; b.style.opacity='1'; b.style.animation='';
         };
       }
       try{ if(bannerHideTimer){ clearTimeout(bannerHideTimer); bannerHideTimer=null; } }catch(e){}
@@ -6583,18 +6616,7 @@ const MTR = (function(){
         if(!document.getElementById('mtrBannerShakeStyle')){
           const st = document.createElement('style');
           st.id = 'mtrBannerShakeStyle';
-          st.textContent = '@keyframes mtrBannerShake3{'+
-            '0%{transform:translateX(0)}'+
-            '8%{transform:translateX(-5px)}'+
-            '16%{transform:translateX(5px)}'+
-            '24%{transform:translateX(0)}'+
-            '32%{transform:translateX(-4px)}'+
-            '40%{transform:translateX(4px)}'+
-            '48%{transform:translateX(0)}'+
-            '56%{transform:translateX(-3px)}'+
-            '64%{transform:translateX(3px)}'+
-            '72%,100%{transform:translateX(0)}'+
-            '}';
+          st.textContent = '@keyframes mtrBannerShake3{0%{transform:translateX(0)}8%{transform:translateX(-5px)}16%{transform:translateX(5px)}24%{transform:translateX(0)}32%{transform:translateX(-4px)}40%{transform:translateX(4px)}48%{transform:translateX(0)}56%{transform:translateX(-3px)}64%{transform:translateX(3px)}72%,100%{transform:translateX(0)}}';
           document.head.appendChild(st);
         }
         b.style.animation = 'none';
@@ -6605,11 +6627,7 @@ const MTR = (function(){
         try{
           b.style.opacity = '0';
           setTimeout(function(){
-            try{
-              b.style.display = 'none';
-              b.style.opacity = '1';
-              b.style.animation = '';
-            }catch(e){}
+            try{ b.style.display='none'; b.style.opacity='1'; b.style.animation=''; }catch(e){}
           }, 420);
         }catch(e){}
         bannerHideTimer = null;
@@ -7149,6 +7167,27 @@ function tbTableHTML(rows, readOnly=false){
   </div>`;
 }
 
+
+function tbMeasureStickyHeader(){
+  try{
+    const area = document.getElementById('tourBillPrintArea');
+    if(!area || !area.classList.contains('tb-write-mode')) return;
+    const title = document.getElementById('tbHeadTitle') || area.querySelector('.tb-head-title');
+    if(!title) return;
+    const th = Math.ceil(title.getBoundingClientRect().height || 56);
+    area.style.setProperty('--tb-sticky-title-h', th + 'px');
+    // first header row height (non-rowspan cells share this band)
+    const firstRow = area.querySelector('.tb-table thead tr:first-child');
+    let h1 = 42;
+    if(firstRow){
+      // use a non-rowspan th if possible for accurate second-row top
+      const sample = firstRow.querySelector('th[colspan]') || firstRow.querySelector('th');
+      if(sample) h1 = Math.ceil(sample.getBoundingClientRect().height || 42);
+    }
+    area.style.setProperty('--tb-sticky-head2-h', (th + h1) + 'px');
+  }catch(e){}
+}
+
 function mechanicTourBillHTML(){
   const u = tbCurrentUser();
   if(!u) return '';
@@ -7167,8 +7206,8 @@ function mechanicTourBillHTML(){
   }
   return `<div class="card tb-write-mode" id="tourBillPrintArea">
     <div class="tb-paper">
-      <div class="tb-write-scroll">
-      <div class="tb-head-title"><span class="tb-code">CS-02</span><h3>মেটাল ফার্মটেক লিমিটেড</h3><div>দৈনিক বিলের বিবরণ</div></div>
+      <div class="tb-write-scroll" id="tbWriteScroll">
+      <div class="tb-head-title" id="tbHeadTitle"><span class="tb-code">CS-02</span><h3>মেটাল ফার্মটেক লিমিটেড</h3><div>দৈনিক বিলের বিবরণ</div></div>
       ${tbTableHTML(tbRows,false)}
       </div>
       <div class="tb-day-summary" id="tbDaySummary">
@@ -7650,7 +7689,7 @@ function bindTourBillEvents(){
       if(tr===body.lastElementChild && filled) tbAddBlankRowIfNeeded();
       // দৈনিক যোগফল লাইভ আপডেট
       clearTimeout(window._tbDaySumT);
-      window._tbDaySumT = setTimeout(tbUpdateDaySummary, 120);
+      window._tbDaySumT = setTimeout(function(){ try{tbUpdateDaySummary();}catch(e){} try{tbMeasureStickyHeader();}catch(e){} }, 120);
     });
     // প্রাথমিক অটোসাইজ + মোট
     body.querySelectorAll('tr[data-row-index]').forEach(tr=>{
@@ -7665,6 +7704,14 @@ function bindTourBillEvents(){
   const saveBtn=document.getElementById('tbSaveBtn'); if(saveBtn) saveBtn.onclick=saveTourBill;
   // Mechanic role: Print temporarily disabled on Tour Bill write page
   const myBtn=document.getElementById('tbMyBillsBtn'); if(myBtn) myBtn.onclick=tbToggleMyBillsPanel;
+  // Freeze title + column headers; measure sticky offsets (mobile/PC)
+  try{
+    tbMeasureStickyHeader();
+    setTimeout(tbMeasureStickyHeader, 50);
+    setTimeout(tbMeasureStickyHeader, 300);
+    window.addEventListener('resize', tbMeasureStickyHeader);
+    if(window.visualViewport) visualViewport.addEventListener('resize', tbMeasureStickyHeader);
+  }catch(e){}
   const mySearch=document.getElementById('tbMySearchBtn'); if(mySearch) mySearch.onclick=loadMyTourBills;
   const myClose=document.getElementById('tbMyCloseBtn'); if(myClose) myClose.onclick=()=>{ const p=document.getElementById('tbMyBillsPanel'); if(p) p.style.display='none'; const v=document.getElementById('tbMyBillView'); if(v) v.innerHTML=''; tbMyEditingId=null; };
 }
