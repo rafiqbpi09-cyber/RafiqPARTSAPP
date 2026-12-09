@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-09-mtr-banner-5min.247';
+window.APP_VERSION = '2026-12-09-tb-sticky-header.248';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -168,10 +168,54 @@ window.APP_VERSION = '2026-12-09-mtr-banner-5min.247';
   /* Daily Tour Bill — keep the original CS-02 paper proportions and wording */
   .tb-paper{background:#fff;color:#111;padding:0;overflow:visible;}
   .tb-head-title{
-    position:sticky;top:0;z-index:30;
+    position:sticky;top:0;z-index:40;
     text-align:center;margin:0 0 8px;min-height:54px;
     background:#fff;padding:8px 4px 10px;
     box-shadow:0 2px 8px rgba(0,0,0,.08);
+  }
+  /* Mechanic write mode: one scroll box so sticky title + table header never disappear on mobile */
+  #tourBillPrintArea.tb-write-mode{
+    padding-top:0;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll{
+    max-height:calc(100dvh - 148px);
+    max-height:calc(100vh - 148px);
+    overflow:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    background:#fff;
+    border:1px solid #d8dee8;
+    border-radius:10px;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-head-title{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:#fff;
+    margin:0;
+    padding:10px 4px 10px;
+    border-bottom:1px solid #e5eaf1;
+    box-shadow:0 2px 10px rgba(15,23,42,.10);
+  }
+  #tourBillPrintArea.tb-write-mode .tb-wrap{
+    overflow:visible !important;
+    max-width:none;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-table thead th{
+    position:sticky;
+    top:58px;
+    z-index:45;
+    background:#fff !important;
+    box-shadow:0 1px 0 #111;
+  }
+  @media(max-width:600px){
+    #tourBillPrintArea.tb-write-mode .tb-write-scroll{
+      max-height:calc(100dvh - 132px);
+      max-height:calc(100vh - 132px);
+    }
+    #tourBillPrintArea.tb-write-mode .tb-table thead th{
+      top:52px;
+    }
   }
   .tb-head-title h3{margin:0;color:#173d7a;font-family:'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',sans-serif;font-size:21px;font-weight:700;line-height:1.45;}
   .tb-head-title>div{font-family:'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',sans-serif;color:#111;font-size:16px;line-height:1.35;}
@@ -293,7 +337,7 @@ window.APP_VERSION = '2026-12-09-mtr-banner-5min.247';
   .tb-sig{margin-top:22px;font-family:'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',sans-serif;font-size:14px;}
   .tb-sig input{border:0;border-bottom:1px solid #111;background:transparent;text-align:center;font-size:13px;padding:2px 4px;width:220px;font-family:inherit;outline:0;}
   .tb-admin-paper{background:#fff;color:#111;}
-  @media(max-width:600px){.tb-paper{overflow:visible}.tb-wrap{overflow-x:auto}.tb-head-title{min-width:980px}.tb-table{min-width:980px}.tb-save-area{padding-left:2px}.tb-sig{padding-left:2px}}
+  @media(max-width:600px){.tb-paper{overflow:visible}.tb-wrap{overflow-x:auto}.tb-head-title{min-width:980px}.tb-table{min-width:980px}.tb-save-area{padding-left:2px}.tb-sig{padding-left:2px}#tourBillPrintArea.tb-write-mode .tb-head-title{min-width:980px}#tourBillPrintArea.tb-write-mode .tb-table{min-width:980px}}
   body.printing-tourbill *{visibility:hidden !important;}
   body.printing-tourbill #tourBillPrintArea,body.printing-tourbill #tourBillPrintArea *{visibility:visible !important;}
   body.printing-tourbill #tourBillPrintArea{position:absolute;left:0;top:0;width:100%;padding:10px;}
@@ -6530,14 +6574,11 @@ const MTR = (function(){
           b.style.display='none';
           b.style.opacity='1';
           b.style.animation='';
-          // শুধু ব্যানার বন্ধ — আজকের পেন্ডিং ফ্ল্যাগ রাখবে যাতে জমা না দিলে ৫ মিনিট পর আবার আসে
         };
       }
-      // আগের হাইড টাইমার বাতিল
       try{ if(bannerHideTimer){ clearTimeout(bannerHideTimer); bannerHideTimer=null; } }catch(e){}
       b.style.opacity = '1';
       b.style.display = 'flex';
-      // আস্তে আস্তে ৩টা হালকা ঝাঁকুনি, মোট ~৩ সেকেন্ড দেখাবে, তারপর নিজে তলিয়ে যাবে
       try{
         if(!document.getElementById('mtrBannerShakeStyle')){
           const st = document.createElement('style');
@@ -6560,7 +6601,6 @@ const MTR = (function(){
         void b.offsetWidth;
         b.style.animation = 'mtrBannerShake3 1.4s ease-in-out 1';
       }catch(e){}
-      // ৩ সেকেন্ড পর ফেড-আউট → হাইড (জমা না দিলে ৫ মিনিট পর আবার আসবে)
       bannerHideTimer = setTimeout(function(){
         try{
           b.style.opacity = '0';
@@ -6621,17 +6661,17 @@ const MTR = (function(){
       if(!document.getElementById('mtrShakeStyle')){
         const st = document.createElement('style');
         st.id = 'mtrShakeStyle';
-        st.textContent = '@keyframes mtrEarthquake{0%,100%{transform:translate(0,0) rotate(0deg)}10%{transform:translate(-6px,3px) rotate(-1.5deg)}20%{transform:translate(7px,-4px) rotate(1.5deg)}30%{transform:translate(-8px,2px) rotate(-2deg)}40%{transform:translate(6px,4px) rotate(1deg)}50%{transform:translate(-5px,-3px) rotate(-1deg)}60%{transform:translate(8px,2px) rotate(2deg)}70%{transform:translate(-7px,-2px) rotate(-1.5deg)}80%{transform:translate(5px,3px) rotate(1deg)}90%{transform:translate(-4px,-2px) rotate(-1deg)}}';
+        st.textContent = '@keyframes mtrEarthquake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,1px)}}';
         document.head.appendChild(st);
       }
-      g.style.animation = 'mtrEarthquake 0.18s linear infinite';
+      g.style.animation = 'mtrEarthquake 1.6s ease-in-out 2';
       if(shakeTimer) clearTimeout(shakeTimer);
       shakeTimer = setTimeout(function(){
         try{
           g.style.animation = '';
           g.style.transform = '';
         }catch(e){}
-      }, 3000);
+      }, 3400);
     }catch(e){}
   }
   function showPermissionGuide(state){
@@ -7125,10 +7165,12 @@ function mechanicTourBillHTML(){
   } else if(!tbRows || !tbRows.length){
     tbRows = [tbBlankRow(1)];
   }
-  return `<div class="card" id="tourBillPrintArea">
+  return `<div class="card tb-write-mode" id="tourBillPrintArea">
     <div class="tb-paper">
+      <div class="tb-write-scroll">
       <div class="tb-head-title"><span class="tb-code">CS-02</span><h3>মেটাল ফার্মটেক লিমিটেড</h3><div>দৈনিক বিলের বিবরণ</div></div>
       ${tbTableHTML(tbRows,false)}
+      </div>
       <div class="tb-day-summary" id="tbDaySummary">
         <div class="hint" style="margin:0">রো লিখলে তারিখ অনুযায়ী দৈনিক যোগফল এখানে দেখাবে। প্রথম কলামে তারিখ লিখুন (যেমন 1-11-2026 ...), পরের রোগুলোতে তারিখ খালি রাখলে একই দিনের গ্রুপ হবে।</div>
       </div>
