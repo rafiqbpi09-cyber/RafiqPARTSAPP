@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-08-mtr-shake-nag.239';
+window.APP_VERSION = '2026-12-09-mtr-mobile-fix.240';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -6384,6 +6384,8 @@ const MTR = (function(){
     const id = String(uid||mechanicId()||'');
     if(!id) return;
     try{ localStorage.setItem(submittedKey(id, ymd), '1'); }catch(e){}
+    setPendingBanner(id, false);
+    try{ const b=document.getElementById('mtrBanner'); if(b) b.style.display='none'; }catch(e){}
     pushDeviceStatus({ lastSubmittedYmd: ymd, lastSubmittedAt: new Date().toISOString(), pendingToday: false });
   }
   function isSubmittedToday(uid){
@@ -6437,32 +6439,51 @@ const MTR = (function(){
       const AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return;
       if(!audioCtx) audioCtx = new AC();
-      if(audioCtx.state === 'suspended') audioCtx.resume();
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = 'sine';
-      o.frequency.value = 880;
-      g.gain.value = 0.0001;
-      o.connect(g); g.connect(audioCtx.destination);
-      const t0 = audioCtx.currentTime;
-      g.gain.exponentialRampToValueAtTime(0.18, t0+0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0+0.45);
-      o.start(t0); o.stop(t0+0.5);
-      // second beep
-      setTimeout(()=>{
-        try{
-          const o2 = audioCtx.createOscillator();
-          const g2 = audioCtx.createGain();
-          o2.type = 'sine'; o2.frequency.value = 660;
-          g2.gain.value = 0.0001;
-          o2.connect(g2); g2.connect(audioCtx.destination);
-          const t1 = audioCtx.currentTime;
-          g2.gain.exponentialRampToValueAtTime(0.16, t1+0.02);
-          g2.gain.exponentialRampToValueAtTime(0.0001, t1+0.4);
-          o2.start(t1); o2.stop(t1+0.45);
-        }catch(e){}
-      }, 520);
+      if(audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+      function tone(freq, delay, dur){
+        setTimeout(function(){
+          try{
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.value = freq;
+            g.gain.value = 0.0001;
+            o.connect(g); g.connect(audioCtx.destination);
+            const t0 = audioCtx.currentTime;
+            g.gain.exponentialRampToValueAtTime(0.2, t0+0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+            o.start(t0); o.stop(t0+dur+0.02);
+          }catch(e){}
+        }, delay);
+      }
+      tone(880, 0, 0.4);
+      tone(660, 450, 0.35);
+      tone(880, 900, 0.4);
     }catch(e){}
+  }
+  function vibrateAlert(){
+    try{
+      if(navigator.vibrate){
+        navigator.vibrate([200, 100, 200, 100, 400, 120, 200, 100, 200]);
+      }
+    }catch(e){}
+  }
+  function pendingBannerKey(uid, ymd){ return 'sabi_mtr_pending_banner_'+uid+'_'+ymd; }
+  function setPendingBanner(uid, on){
+    try{
+      const id = String(uid||mechanicId()||'');
+      if(!id) return;
+      const k = pendingBannerKey(id, todayYmd());
+      if(on) localStorage.setItem(k, '1');
+      else localStorage.removeItem(k);
+    }catch(e){}
+  }
+  function hasPendingBanner(uid){
+    try{
+      const id = String(uid||mechanicId()||'');
+      if(!id) return false;
+      return localStorage.getItem(pendingBannerKey(id, todayYmd()))==='1';
+    }catch(e){ return false; }
   }
   function showInAppBanner(){
     try{
@@ -6470,16 +6491,32 @@ const MTR = (function(){
       if(!b){
         b = document.createElement('div');
         b.id = 'mtrBanner';
-        b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:2147482500;background:#0f2744;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start;font-family:inherit';
+        b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:2147482500;background:#0f2744;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start;font-family:inherit;will-change:transform';
         b.innerHTML = '<div style="flex:1"><div style="font-weight:800;margin-bottom:4px">'+TITLE+'</div><div style="font-size:13.5px;line-height:1.45;opacity:.95">'+MSG+'</div></div><div style="display:flex;flex-direction:column;gap:6px"><button type="button" id="mtrGoBill" style="background:#e2861f;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer;white-space:nowrap">টুর বিল</button><button type="button" id="mtrDismiss" style="background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">বন্ধ</button></div>';
         document.body.appendChild(b);
         document.getElementById('mtrGoBill').onclick = function(){
           try{ mechanicTab='tourbill'; go('mechanicDashboard'); }catch(e){}
           b.style.display='none';
         };
-        document.getElementById('mtrDismiss').onclick = function(){ b.style.display='none'; };
+        document.getElementById('mtrDismiss').onclick = function(){
+          b.style.display='none';
+          // শুধু ব্যানার বন্ধ — আজকের পেন্ডিং ফ্ল্যাগ রাখবে যাতে অ্যাপ আবার খুললে মনে করায় (জমা না দিলে)
+        };
       }
       b.style.display = 'flex';
+      // ছোট ঝাঁকুনি যাতে মোবাইলে চোখে পড়ে
+      try{
+        if(!document.getElementById('mtrBannerShakeStyle')){
+          const st = document.createElement('style');
+          st.id = 'mtrBannerShakeStyle';
+          st.textContent = '@keyframes mtrBannerPulse{0%,100%{transform:translateY(0)}25%{transform:translateY(-4px)}50%{transform:translateY(2px)}75%{transform:translateY(-3px)}}';
+          document.head.appendChild(st);
+        }
+        b.style.animation = 'none';
+        void b.offsetWidth;
+        b.style.animation = 'mtrBannerPulse 0.25s linear 8';
+        setTimeout(function(){ try{ b.style.animation=''; }catch(e){} }, 2200);
+      }catch(e){}
     }catch(e){}
   }
   const LS_PERM_DISMISS = 'sabi_mtr_perm_dismiss_until';
@@ -6647,23 +6684,46 @@ const MTR = (function(){
     }catch(e){ return false; }
   }
   async function fireNotification(cfg){
+    // মোবাইল WebView-এ সিস্টেম Notification প্রায়ই দেখায় না — তাই in-app + vibrate + sound বাধ্যতামূলক
+    try{ setPendingBanner(mechanicId(), true); }catch(e){}
     try{
       if('Notification' in window && Notification.permission === 'granted'){
-        const n = new Notification(TITLE, {
-          body: MSG,
-          tag: 'sabi-mtr-daily',
-          renotify: true,
-          requireInteraction: true,
-          silent: !(cfg && cfg.sound_enabled)
-        });
-        n.onclick = function(){
-          try{ window.focus(); mechanicTab='tourbill'; go('mechanicDashboard'); }catch(e){}
-          try{ n.close(); }catch(e){}
-        };
+        try{
+          const opts = {
+            body: MSG,
+            tag: 'sabi-mtr-daily',
+            renotify: true,
+            requireInteraction: true,
+            silent: false
+          };
+          // Service Worker থাকলে (কিছু মোবাইলে ভালো কাজ করে)
+          if(navigator.serviceWorker && navigator.serviceWorker.ready){
+            const reg = await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise(function(res){ setTimeout(function(){ res(null); }, 800); })
+            ]);
+            if(reg && reg.showNotification){
+              await reg.showNotification(TITLE, opts);
+            } else {
+              const n = new Notification(TITLE, opts);
+              n.onclick = function(){
+                try{ window.focus(); mechanicTab='tourbill'; go('mechanicDashboard'); }catch(e){}
+                try{ n.close(); }catch(e){}
+              };
+            }
+          } else {
+            const n = new Notification(TITLE, opts);
+            n.onclick = function(){
+              try{ window.focus(); mechanicTab='tourbill'; go('mechanicDashboard'); }catch(e){}
+              try{ n.close(); }catch(e){}
+            };
+          }
+        }catch(e){ /* WebView fail — in-app fallback */ }
       }
     }catch(e){}
     showInAppBanner();
-    if(cfg && cfg.sound_enabled) playBeep();
+    vibrateAlert();
+    if(!cfg || cfg.sound_enabled !== false) playBeep();
   }
   function slotForNow(cfg){
     // slot 0 = first fire at reminder_time; then every interval
@@ -6679,51 +6739,48 @@ const MTR = (function(){
     const cfg = getSettings();
     if(!cfg.reminder_enabled) return;
     if(cfg.applies_to !== 'mechanic') return;
-    // offline_mode: still work offline using cached settings
     if(!cfg.offline_mode && !navigator.onLine) return;
     const uid = mechanicId();
     if(!uid) return;
     const ymd = todayYmd();
     if(isSubmittedToday(uid)) {
+      setPendingBanner(uid, false);
+      try{
+        const b = document.getElementById('mtrBanner');
+        if(b) b.style.display = 'none';
+      }catch(e){}
       pushDeviceStatus({ pendingToday: false, lastCheckAt: new Date().toISOString() });
       return;
     }
     const slot = slotForNow(cfg);
     if(slot < 0) return;
-    // de-dupe per slot
+
+    // অ্যাপ রিজিউম: আগে ফায়ার হয়ে থাকলেও পেন্ডিং ব্যানার আবার দেখাও (মোবাইলে সিস্টেম নোটিফিকেশন মিস হলে)
     try{
-      if(localStorage.getItem(fireKey(uid, ymd, slot))==='1') return;
-      localStorage.setItem(fireKey(uid, ymd, slot), '1');
+      if(hasPendingBanner(uid) && document.visibilityState === 'visible'){
+        showInAppBanner();
+      }
     }catch(e){}
+
+    // de-dupe per slot — নতুন স্লটে আবার ফায়ার
+    let already = false;
+    try{
+      if(localStorage.getItem(fireKey(uid, ymd, slot))==='1') already = true;
+      else localStorage.setItem(fireKey(uid, ymd, slot), '1');
+    }catch(e){}
+    if(already) return;
+
     await fireNotification(cfg);
     pushDeviceStatus({
       reminderEnabledOnDevice: true,
+      notifPermission: (typeof Notification!=='undefined'?Notification.permission:'n/a'),
       lastReminderAt: new Date().toISOString(),
       lastReminderYmd: ymd,
       pendingToday: true,
       lastCheckAt: new Date().toISOString(),
-      settingsTime: cfg.reminder_time
+      settingsTime: cfg.reminder_time,
+      lastSlot: slot
     });
-  }
-  function pushDeviceStatus(partial){
-    try{
-      const uid = mechanicId();
-      if(!uid) return;
-      const base = {
-        mechanicId: uid,
-        mechanicName: (DB.session && DB.session.user && DB.session.user.name) || '',
-        mechanicPhone: (DB.session && DB.session.user && DB.session.user.phone) || '',
-        updatedAt: new Date().toISOString(),
-        online: !!navigator.onLine
-      };
-      let prev = {};
-      try{ prev = JSON.parse(localStorage.getItem(LS_DEVICE)||'{}')||{}; }catch(e){}
-      const next = Object.assign({}, prev, base, partial||{});
-      try{ localStorage.setItem(LS_DEVICE, JSON.stringify(next)); }catch(e){}
-      if(navigator.onLine && typeof fbDb !== 'undefined' && fbDb){
-        try{ fbDb.ref('mechTourReminderStatus/'+uid).update(next); }catch(e){}
-      }
-    }catch(e){}
   }
   function start(){
     if(started) { tick(); return; }
@@ -6737,7 +6794,7 @@ const MTR = (function(){
     tick();
     if(timer) clearInterval(timer);
     timer = setInterval(tick, 30000); // 30s check — offline-capable
-    document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') tick(); });
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ tick(); }catch(e){} try{ if(hasPendingBanner(mechanicId()) && !isSubmittedToday(mechanicId())) showInAppBanner(); }catch(e){} } });
     window.addEventListener('focus', tick);
     window.addEventListener('online', function(){
       refreshSubmittedFromCloud(mechanicId()).then(function(){ tick(); });
