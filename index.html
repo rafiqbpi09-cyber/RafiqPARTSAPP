@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-10-mobile-fullbleed-logout.252';
+window.APP_VERSION = '2026-12-10-mybills-scroll-btnswap.253';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -189,9 +189,23 @@ window.APP_VERSION = '2026-12-10-mobile-fullbleed-logout.252';
     border-radius: 10px;
   }
   /* Single scroll container: do NOT put overflow-x on an inner wrap (breaks sticky) */
-  #tourBillPrintArea.tb-write-mode .tb-wrap{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll > .tb-wrap{
     overflow: visible !important;
     max-width: none;
+  }
+  /* আমার ট্যুরবিল এডিট: horizontal scroll must work on mobile */
+  #tbMyBillView .tb-wrap,
+  #tbMyEditPaper .tb-wrap,
+  #tourBillPrintArea .tb-mybills-panel .tb-wrap{
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    width: 100%;
+  }
+  #tbMyBillView .tb-table,
+  #tbMyEditPaper .tb-table{
+    min-width: 980px;
   }
   #tourBillPrintArea.tb-write-mode .tb-table{
     min-width: 980px;
@@ -443,6 +457,49 @@ window.APP_VERSION = '2026-12-10-mobile-fullbleed-logout.252';
       padding-left: 10px;
       padding-right: 10px;
       box-sizing: border-box;
+    }
+    /* মোবাইল: আমার ট্যুরবিল বামে, এডমিনে জমা ডানে */
+    .mechanic-portal .tb-save-area{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .mechanic-portal .tb-save-area .tb-save-right{
+      order: 1;
+      flex: 1 1 100%;
+      width: 100%;
+      display: flex !important;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .mechanic-portal .tb-save-area .tb-btn-mybills{
+      order: 1;
+      margin-right: auto;
+      flex: 0 0 auto;
+    }
+    .mechanic-portal .tb-save-area .tb-btn-submit{
+      order: 2;
+      margin-left: auto;
+      flex: 0 0 auto;
+    }
+    .mechanic-portal .tb-save-area .tb-save-left{
+      order: 3;
+      flex: 1 1 100%;
+      width: 100%;
+    }
+    /* আমার ট্যুরবিল এডিট ভিউ — সাইড স্ক্রল */
+    .mechanic-portal #tbMyBillView,
+    .mechanic-portal #tbMyEditPaper{
+      overflow-x: visible;
+      max-width: 100%;
+    }
+    .mechanic-portal #tbMyBillView .tb-wrap,
+    .mechanic-portal #tbMyEditPaper .tb-wrap{
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
     }
   }
 
