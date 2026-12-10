@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-10-mybills-scroll-btnswap.253';
+window.APP_VERSION = '2026-12-10-admin-login-fix.256';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -5289,6 +5289,7 @@ function peBottomNavHTML(){
     {key:'dealers',icon:'🏠',label:'হোম',onclick:"peTab='dealers';go('peDashboard')"},
     {key:'search',icon:'🔍',label:'পার্টস সার্চ',onclick:"peTab='search';go('peDashboard')"},
     {key:'requisitions',icon:'📝',label:'রিকুইজিশন',onclick:"peTab='requisitions';go('peDashboard')"},
+    {key:'dealerLedger',icon:'📒',label:'দেনা-পাওনা',onclick:"peTab='dealerLedger';go('peDashboard')"},
     {key:'report',icon:'📊',label:'রিপোর্ট',onclick:"peTab='report';go('peDashboard')"},
     {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
     {key:'logout',icon:'🚪',label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){DB.session={role:null,user:null};go('landing');}"}
@@ -5298,219 +5299,13 @@ function peBottomNavHTML(){
 /* ================= ROUTES ================= */
 const ROUTES = {};
 
-/* ---- Landing : clean mobile-number login page ---- */
-function simpleLoginToggle(id){
+function l3Toggle(id){
   const inp = document.getElementById(id);
   if(!inp) return;
   inp.type = inp.type === 'password' ? 'text' : 'password';
 }
-ROUTES.landing = function(){
-  const app = document.getElementById('app');
-  app.innerHTML = '';
-  app.appendChild(el(`
-    <div class="sabi-login-screen">
-      <section class="sabi-login-left" aria-label="SabihaSoft"></section>
 
-      <section class="sabi-login-right">
-        <div class="sabi-login-card">
-          <div class="sabi-login-user-icon" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="24" cy="16" r="8"></circle>
-              <path d="M9 41c1.7-7.4 7.2-11 15-11s13.3 3.6 15 11"></path>
-            </svg>
-          </div>
 
-          <h1 class="sabi-login-title">Welcome <span class="blue">Back</span></h1>
-          <p class="sabi-login-sub">Sign in to your account to continue</p>
-
-          <form class="sabi-login-form" id="simpleLoginForm" autocomplete="on">
-            <div class="sabi-login-field">
-              <span class="sabi-login-field-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="7.5" r="4"></circle>
-                  <path d="M4 21c.8-4.6 3.4-7 8-7s7.2 2.4 8 7"></path>
-                </svg>
-              </span>
-              <input type="tel" id="simpleLoginMobile" inputmode="tel" autocomplete="username"
-                     placeholder="Username" aria-label="Username">
-            </div>
-
-            <div class="sabi-login-field">
-              <span class="sabi-login-field-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="5" y="10" width="14" height="10" rx="2"></rect>
-                  <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
-                  <circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"></circle>
-                  <path d="M12 16.2v2"></path>
-                </svg>
-              </span>
-              <input type="password" id="simpleLoginPassword" autocomplete="current-password"
-                     placeholder="Password" aria-label="Password">
-              <button type="button" class="sabi-login-eye" id="simpleLoginEye" aria-label="Show password">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
-            </div>
-
-            <div class="sabi-login-error" id="simpleLoginError"></div>
-
-            <div class="sabi-login-options">
-              <label class="sabi-remember">
-                <input type="checkbox" id="sabiRememberMe">
-                <span>Remember Me</span>
-              </label>
-              <button type="button" class="sabi-forgot" id="sabiForgotPassword">Forgot Password?</button>
-            </div>
-
-            <button type="submit" class="sabi-login-btn" id="simpleLoginSubmit">
-              <span aria-hidden="true">↪</span> Login
-            </button>
-          </form>
-
-          <div class="sabi-new-divider">New Account</div>
-
-          <div class="sabi-create-box">
-            <div class="sabi-create-title">Create New Account</div>
-            <div class="sabi-role-buttons sabi-role-buttons-2">
-              <button type="button" class="sabi-role-btn engineer" id="sabiEngineerRegister">
-                <span class="big">🔧</span><span>Engr<br><small>(Engineer)</small></span>
-              </button>
-              <button type="button" class="sabi-role-btn other" id="sabiOtherRegister">
-                <span class="big">👥</span><span>Other<br><small>(Account)</small></span>
-              </button>
-            </div>
-            <div class="sabi-role-note">Or contact your administrator for account setup</div>
-          </div>
-
-          <div class="sabi-powered"><span>Powered by <b>SabihaSoft</b></span></div>
-          <div class="sabi-admin-link"><button type="button" id="sabiAdminLogin" style="width:100%;margin-top:6px;background:#eef4fd;border:1.5px solid #cbdcf2;color:#155eb5;font:700 14px Arial,'Hind Siliguri',sans-serif;padding:10px;border-radius:10px;cursor:pointer;">🔑 Admin Login</button></div>
-        </div>
-      </section>
-    </div>
-  `));
-
-  const form = document.getElementById('simpleLoginForm');
-  const eye = document.getElementById('simpleLoginEye');
-  const pw = document.getElementById('simpleLoginPassword');
-  const mobile = document.getElementById('simpleLoginMobile');
-  const remember = document.getElementById('sabiRememberMe');
-
-  // Remember only the login identifier; password is never stored.
-  try{
-    const remembered = localStorage.getItem('sabiRememberedUser') || '';
-    if(remembered){
-      mobile.value = remembered;
-      remember.checked = true;
-    }
-  }catch(_){}
-
-  eye.onclick = ()=>{
-    simpleLoginToggle('simpleLoginPassword');
-    eye.setAttribute('aria-label', pw.type === 'password' ? 'Show password' : 'Hide password');
-  };
-
-  form.addEventListener('submit', e=>{
-    e.preventDefault();
-    try{
-      if(remember.checked) localStorage.setItem('sabiRememberedUser', mobile.value.trim());
-      else localStorage.removeItem('sabiRememberedUser');
-    }catch(_){}
-    simpleLoginSubmit();
-  });
-
-  document.getElementById('sabiForgotPassword').onclick = ()=>go('dealerForgotPassword');
-
-  const openRegister = (role)=>{
-    go('dealerRegister');
-    setTimeout(()=>{
-      const sel = document.getElementById('role');
-      if(sel){
-        sel.value = role;
-        sel.dispatchEvent(new Event('change'));
-      }
-    }, 0);
-  };
-  document.getElementById('sabiEngineerRegister').onclick = ()=>go('peRegister');
-  document.getElementById('sabiOtherRegister').onclick = ()=>openRegister('dealer'); // Other Account → registration (Dealer / Mechanic / Exclusive Dealer)
-  document.getElementById('sabiAdminLogin').onclick = ()=>go('adminLogin');
-
-  document.getElementById('simpleLoginMobile').focus();
-  syncQuickSearchFABVisibility();
-};
-
-/* Login by mobile number: dealer/mechanic first, then Parts Engineer. */
-async function simpleLoginSubmit(){
-  const identifier = document.getElementById('simpleLoginMobile').value.trim();
-  const pw = document.getElementById('simpleLoginPassword').value;
-  const errEl = document.getElementById('simpleLoginError');
-  const btn = document.getElementById('simpleLoginSubmit');
-  const showErr = msg=>{ errEl.style.display='block'; errEl.textContent=msg; };
-  errEl.style.display='none';
-  if(!identifier || !pw){ showErr('Mobile Number and Password are required'); return; }
-
-  btn.disabled=true;
-  btn.innerHTML='Checking... <span class="arrow">→</span>';
-  try{
-    await refreshSharedLoginData('dealer');
-    let u = DB.users.find(x=>x && !isDeletedAccount(x) && normalizePhoneNumber(x.phone)===normalizePhoneNumber(identifier));
-    if(u){
-      if(u.pending){ showErr('Your account is awaiting approval. Please contact the administrator.'); return; }
-      if(!u.active){ showErr('Your account is inactive. Please contact the administrator.'); return; }
-      let ok = pwCheck(pw, u.password);
-      if(!ok) ok = await verifyFirebaseCredential(u,pw,'dealer');
-      if(!ok){ showErr('Mobile Number or Password is incorrect'); return; }
-      try{ await fbEnsureAuth(u,pw,'dealer'); lastAuthError=null; }
-      catch(err){ lastAuthError=(err&&(err.code||err.message))?`${err.code||''} ${err.message||err}`.trim():String(err); }
-      btn.innerHTML='Login <span class="arrow">→</span>';
-      if(u.role==='mechanic'){
-        DB.session={role:'mechanic',user:u};
-        recordLogin(u.name,u.role,u.phone);
-        go('mechanicDashboard');
-      }else if(u.role==='exclusiveDealer'){
-        DB.session={role:'exclusiveDealer',user:u};
-        recordLogin(u.name,u.role,u.phone);
-        go('exclusiveDealerPortal');
-      }else{
-        DB.session={role:'dealer',user:u};
-        recordLogin(u.name,u.role,u.phone);
-        dealerManageTab='search';
-        go('dealerPortal');
-      }
-      return;
-    }
-
-    await refreshSharedLoginData('engineer');
-    const pe = DB.partsEngineers.find(x=>x && !isDeletedAccount(x) && normalizePhoneNumber(x.phone)===normalizePhoneNumber(identifier));
-    if(pe){
-      if(!pe.active){ showErr('Your account is inactive. Please contact the administrator.'); return; }
-      let ok = pwCheck(pw, pe.password);
-      if(!ok) ok = await verifyFirebaseCredential(pe,pw,'pe');
-      if(!ok){ showErr('Mobile Number or Password is incorrect'); return; }
-      try{ await fbEnsureAuth(pe,pw,'pe'); lastAuthError=null; }
-      catch(err){ lastAuthError=(err&&(err.code||err.message))?`${err.code||''} ${err.message||err}`.trim():String(err); }
-      btn.innerHTML='Login <span class="arrow">→</span>';
-      DB.session={role:'partsEngineer',user:pe};
-      recordLogin(pe.name,'partsEngineer',pe.phone);
-      peTab='dealers';
-      go('peDashboard');
-      return;
-    }
-
-    showErr('Mobile Number or Password is incorrect');
-  }catch(err){
-    console.error('Login error:',err);
-    showErr('Login failed. Please check your connection and try again.');
-  }finally{
-    if(document.getElementById('simpleLoginSubmit')){
-      btn.disabled=false;
-      btn.innerHTML='Login <span class="arrow">→</span>';
-    }
-  }
-}
-
-// Role অনুযায়ী নিচের লগইন লিংকগুলো (forgot password / registration ইত্যাদি) পাল্টায়
 function slLinksHTML(role){
   if(role === 'admin'){
     return `<button id="slAdminForgot">${t('forgotPassword')}</button><button id="slAdminQuick">🔍 কুইক সার্চ (শুধু পার্টস)</button>`;
@@ -5520,6 +5315,204 @@ function slLinksHTML(role){
   }
   return `<button id="slDealerForgot">${t('forgotPassword')}</button><button id="slDealerToReg">${t('newUserRegister')}</button>`;
 }
+
+ROUTES.landing = function(){
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  const remembered = (()=>{ try{ return localStorage.getItem('sabi_remember_user')||''; }catch(e){ return ''; } })();
+  app.appendChild(el(`
+    <div class="sabi-login-screen">
+      <section class="sabi-login-left" aria-label="SabihaSoft"></section>
+      <section class="sabi-login-right">
+        <div class="sabi-login-card">
+          <div class="sabi-login-user-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="24" cy="16" r="8"></circle>
+              <path d="M9 41c1.7-7.4 7.2-11 15-11s13.3 3.6 15 11"></path>
+            </svg>
+          </div>
+          <h1 class="sabi-login-title">Welcome <span class="blue">Back</span></h1>
+          <p class="sabi-login-sub">Sign in to your account to continue</p>
+          <form class="sabi-login-form" id="simpleLoginForm" autocomplete="on">
+            <div class="sabi-login-error" id="simpleLoginErr"></div>
+            <div class="sabi-login-field">
+              <span class="sabi-login-field-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="7.5" r="4"></circle>
+                  <path d="M4 21c.8-4.6 3.4-7 8-7s7.2 2.4 8 7"></path>
+                </svg>
+              </span>
+              <input type="text" id="simpleLoginMobile" inputmode="tel" autocomplete="username"
+                     placeholder="Mobile / Username / Engineer ID" aria-label="Username" value="${escHtml(remembered)}">
+            </div>
+            <div class="sabi-login-field">
+              <span class="sabi-login-field-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                  <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+                </svg>
+              </span>
+              <input type="password" id="simpleLoginPw" autocomplete="current-password" placeholder="Password" aria-label="Password">
+              <button type="button" class="sabi-login-eye" id="simpleLoginEye" title="Show/Hide" aria-label="Show password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <div class="sabi-login-options">
+              <label class="sabi-remember"><input type="checkbox" id="simpleLoginRemember" ${remembered?'checked':''}> Remember me</label>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <button type="button" class="sabi-forgot" id="simpleLoginForgot">Forgot Password?</button>
+                <button type="button" class="sabi-forgot" id="simpleLoginAdmin" style="font-size:12.5px;opacity:.9">🛡️ Admin Login</button>
+              </div>
+            </div>
+            <button type="submit" class="sabi-login-btn" id="simpleLoginSubmit">Login <span class="arrow">→</span></button>
+          </form>
+          <div class="sabi-new-divider">New here?</div>
+          <div class="sabi-create-box">
+            <div class="sabi-create-title">Create Account</div>
+            <div class="sabi-role-buttons">
+              <button type="button" class="sabi-role-btn other" id="sabiDealerRegister"><span class="big">👥</span> Dealer</button>
+              <button type="button" class="sabi-role-btn mechanic" id="sabiMechanicRegister"><span class="big">🛠️</span> Mechanic</button>
+              <button type="button" class="sabi-role-btn engineer" id="sabiEngineerRegister"><span class="big">🔧</span> Engineer</button>
+            </div>
+            <div class="sabi-role-note">Choose your role to register · Admin login uses the same form</div>
+          </div>
+          <div class="sabi-powered">Powered by <b>SaBiHa Soft</b></div>
+        </div>
+      </section>
+    </div>
+  `));
+
+  const errEl = document.getElementById('simpleLoginErr');
+  const showErr = (msg)=>{ errEl.style.display='block'; errEl.textContent = msg; };
+  document.getElementById('simpleLoginEye').onclick = ()=>{
+    const inp = document.getElementById('simpleLoginPw');
+    if(!inp) return;
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+  document.getElementById('simpleLoginForgot').onclick = ()=>{
+    const id = ((document.getElementById('simpleLoginMobile')||{}).value||'').trim().toLowerCase();
+    if(id === 'admin' || id === 'administrator' || id === 'sabiha') go('adminForgotPassword');
+    else go('dealerForgotPassword');
+  };
+  document.getElementById('simpleLoginAdmin').onclick = ()=> go('adminLogin');
+  document.getElementById('sabiDealerRegister').onclick = ()=> go('dealerRegister');
+  document.getElementById('sabiMechanicRegister').onclick = ()=> go('dealerRegister');
+  document.getElementById('sabiEngineerRegister').onclick = ()=> go('peRegister');
+
+  document.getElementById('simpleLoginForm').onsubmit = async (ev)=>{
+    ev.preventDefault();
+    const identifier = (document.getElementById('simpleLoginMobile').value||'').trim();
+    const pw = document.getElementById('simpleLoginPw').value||'';
+    const remember = !!(document.getElementById('simpleLoginRemember')||{}).checked;
+    const btn = document.getElementById('simpleLoginSubmit');
+    errEl.style.display='none';
+    if(!identifier || !pw){ showErr('Mobile/Username and Password required'); return; }
+
+    try{
+      if(remember){ try{ localStorage.setItem('sabi_remember_user', identifier); }catch(e){} }
+      else { try{ localStorage.removeItem('sabi_remember_user'); }catch(e){} }
+
+      btn.disabled = true;
+      btn.innerHTML = 'Signing in...';
+
+      // 1) Admin — username admin / Admin or password matches admin when identifier empty-style
+      const idLow = identifier.toLowerCase();
+      if(idLow === 'admin' || idLow === 'administrator' || idLow === 'sabiha'){
+        if(!pwCheck(pw, DB.settings.adminPassword)){
+          showErr('Mobile Number or Password is incorrect');
+          btn.disabled=false; btn.innerHTML='Login <span class="arrow">→</span>';
+          return;
+        }
+        try{ await fbEnsureAuth(DB.settings, pw, 'admin'); lastAuthError=null; }
+        catch(err){ lastAuthError=(err&&(err.code||err.message))?`${err.code||''} ${err.message||err}`.trim():String(err); console.warn('Firebase admin auth skipped (offline/network issue), continuing with local login:', err); }
+        DB.session={role:'admin',user:{name:'Admin'}};
+        recordLogin('Admin','admin','');
+        btn.innerHTML='Login <span class="arrow">→</span>';
+        go('adminDashboard');
+        return;
+      }
+
+      // 2) Dealer / Mechanic / Exclusive Dealer
+      await refreshSharedLoginData('dealer');
+      const u = DB.users.find(x=>x && !isDeletedAccount(x) && normalizePhoneNumber(x.phone)===normalizePhoneNumber(identifier));
+      if(u){
+        if(u.pending){ showErr('Your account is not approved yet. Please contact the administrator.'); btn.disabled=false; btn.innerHTML='Login <span class="arrow">→</span>'; return; }
+        if(!u.active){ showErr('Your account is inactive. Please contact the administrator.'); btn.disabled=false; btn.innerHTML='Login <span class="arrow">→</span>'; return; }
+        let ok = pwCheck(pw, u.password);
+        if(!ok) ok = await verifyFirebaseCredential(u,pw,'dealer');
+        if(!ok){ showErr('Mobile Number or Password is incorrect'); btn.disabled=false; btn.innerHTML='Login <span class="arrow">→</span>'; return; }
+        try{ await fbEnsureAuth(u,pw,'dealer'); lastAuthError=null; }
+        catch(err){ lastAuthError=(err&&(err.code||err.message))?`${err.code||''} ${err.message||err}`.trim():String(err); }
+        btn.innerHTML='Login <span class="arrow">→</span>';
+        if(u.role==='mechanic'){
+          DB.session={role:'mechanic',user:u};
+          recordLogin(u.name,u.role,u.phone);
+          go('mechanicDashboard');
+        }else if(u.role==='exclusiveDealer'){
+          DB.session={role:'exclusiveDealer',user:u};
+          recordLogin(u.name,u.role,u.phone);
+          go('exclusiveDealerPortal');
+        }else{
+          DB.session={role:'dealer',user:u};
+          recordLogin(u.name,u.role,u.phone);
+          dealerManageTab='search';
+          go('dealerPortal');
+        }
+        return;
+      }
+
+      // 3) Parts Engineer — phone or Engineer ID
+      await refreshSharedLoginData('engineer');
+      const pe = DB.partsEngineers.find(x=>x && !isDeletedAccount(x) && (
+        normalizePhoneNumber(x.phone)===normalizePhoneNumber(identifier) ||
+        (x.engineerId && String(x.engineerId).trim().toLowerCase()===identifier.toLowerCase())
+      ));
+      if(pe){
+        if(!pe.active){ showErr('Your account is inactive. Please contact the administrator.'); btn.disabled=false; btn.innerHTML='Login <span class="arrow">→</span>'; return; }
+        let ok = pwCheck(pw, pe.password);
+        if(!ok) ok = await verifyFirebaseCredential(pe,pw,'pe');
+        if(!ok){ showErr('Mobile Number or Password is incorrect'); btn.disabled=false; btn.innerHTML='Login <span class="arrow">→</span>'; return; }
+        try{ await fbEnsureAuth(pe,pw,'pe'); lastAuthError=null; }
+        catch(err){ lastAuthError=(err&&(err.code||err.message))?`${err.code||''} ${err.message||err}`.trim():String(err); console.warn('Firebase parts-engineer auth skipped (offline/network issue), continuing with local login:', err); }
+        btn.innerHTML='Login <span class="arrow">→</span>';
+        DB.session={role:'partsEngineer',user:pe};
+        recordLogin(pe.name,'partsEngineer',pe.phone);
+        peTab='dealers';
+        go('peDashboard');
+        return;
+      }
+
+      // 4) Fallback: if password matches Admin password, allow Admin login
+      // (Username can be admin / Admin / anything only when password is the admin password
+      //  and no dealer/PE matched above — so normal users are not affected.)
+      if(pwCheck(pw, DB.settings.adminPassword)){
+        try{ await fbEnsureAuth(DB.settings, pw, 'admin'); lastAuthError=null; }
+        catch(err){ lastAuthError=(err&&(err.code||err.message))?`${err.code||''} ${err.message||err}`.trim():String(err); console.warn('Firebase admin auth skipped (offline/network issue), continuing with local login:', err); }
+        DB.session={role:'admin',user:{name:'Admin'}};
+        recordLogin('Admin','admin','');
+        btn.innerHTML='Login <span class="arrow">→</span>';
+        go('adminDashboard');
+        return;
+      }
+
+      showErr('Mobile Number or Password is incorrect');
+    }catch(err){
+      console.error('Login error:',err);
+      showErr('Login failed. Please check your connection and try again.');
+    }finally{
+      if(document.getElementById('simpleLoginSubmit')){
+        btn.disabled=false;
+        btn.innerHTML='Login <span class="arrow">→</span>';
+      }
+    }
+  };
+
+  try{ syncQuickSearchFABVisibility(); }catch(e){}
+};
+
 function slWireLinks(role){
   if(role === 'admin'){
     document.getElementById('slAdminForgot').onclick = ()=> go('adminForgotPassword');
@@ -11744,7 +11737,7 @@ function peUsersTabHTML(){
       <button type="button" class="dealer-nav-folder" onclick="peTab='requisitions';go('peDashboard')"><span class="icon">📝</span><span class="lbl">Requisition</span></button>
       <button type="button" class="dealer-nav-folder" onclick="peTab='report';go('peDashboard')"><span class="icon">📊</span><span class="lbl">Report</span></button>
       <button type="button" class="dealer-nav-folder" onclick="go('partsCatalog')"><span class="icon">📚</span><span class="lbl">Catalogue</span></button>
-      <button type="button" class="dealer-nav-folder" id="dlgPeTabBtn" onclick="peTab='dealerLedger';go('peDashboard')"><span class="icon">📒</span><span class="lbl">Ledger</span></button>
+      <button type="button" class="dealer-nav-folder" id="dlgPeTabBtn" onclick="peTab='dealerLedger';go('peDashboard')"><span class="icon">📒</span><span class="lbl">দেনা-পাওনা</span></button>
       <button type="button" class="dealer-nav-folder" onclick="peTab='profile';go('peDashboard')"><span class="icon">👤</span><span class="lbl">Account</span></button>
     </div></div>
     <div class="card-head" style="margin-bottom:10px">
@@ -14995,7 +14988,7 @@ const TYPES = {
 const FUND_PARTY_KINDS = {dealer:'ডিলার', customer:'কাস্টমার', mechanic:'মেকানিক', other:'অন্যান্য'};
 const FUND_PARTY_KIND_EN = {dealer:'Dealer', customer:'Customer', mechanic:'Mechanic', other:'Other'};
 const ENTRY_TYPES = ['SALE','PAYABLE','DEPOSIT','HAND_CASH','OPENING','ADJUSTMENT'];
-const ENTRY_LEVEL_TYPES = ['SALE','PAYABLE','DEPOSIT','HAND_CASH']; // 'entry' permission
+const ENTRY_LEVEL_TYPES = ['SALE','PAYABLE','DEPOSIT','HAND_CASH','OPENING','ADJUSTMENT']; // 'entry' = PE/full ops (Reversal শুধু Admin)
 // value = স্থিতিশীল ASCII কোড (Chrome translate option টেক্সট বদলালেও value অপরিবর্তিত থাকে)
 const METHOD_OPTS = [
   {v:'PubaliBank', label:'পূবালী ব্যাংক পি এল সি (Pubali Bank PLC)'},
@@ -15239,6 +15232,13 @@ function permKey(a){ return a && a.role==='partsEngineer' ? 'pe_'+a.id : null; }
 function level(){
   const a=actor(); if(!a) return 'none';
   if(a.role==='admin') return 'admin';
+  // Parts Engineer: নিজের অধীন ডিলার/মেকানিক/কাস্টমারের দেনা-পাওনা — Admin-এর মতো পূর্ণ এন্ট্রি (ডেটা আলাদা, শুধু নিজের scope)
+  // Admin চাইলে permissions/pe_{id}-এ 'view' দিয়ে শুধু দেখা সীমিত করতে পারে; না দিলে ডিফল্ট 'entry'
+  if(a.role==='partsEngineer'){
+    const p=LG.perms[permKey(a)];
+    if(p && p.level==='view') return 'view';
+    return 'entry';
+  }
   const p=LG.perms[permKey(a)]; return (p && (p.level==='view'||p.level==='entry')) ? p.level : 'none';
 }
 function isAdmin(){ return level()==='admin'; }
@@ -15580,7 +15580,7 @@ function render(){
     return;
   }
   if(!canView()){
-    setRoot(`<div class="card"><h3 style="margin:0 0 8px">📒 দেনা-পাওনা হিসাব</h3><div class="dlg-alert">🔒 এই ফিচার দেখার অনুমতি আপনার নেই। Admin-এর কাছে অনুমতি চান।</div></div>`);
+    setRoot(`<div class="card"><h3 style="margin:0 0 8px">📒 দেনা-পাওনা হিসাব</h3><div class="dlg-alert">🔒 এই ফিচার দেখার অনুমতি আপনার নেই। Parts Engineer হিসেবে ডিফল্টে অনুমতি থাকে — পেজ রিফ্রেশ করুন অথবা Admin-এর সাথে যোগাযোগ করুন।</div></div>`);
     return;
   }
   const admin=isAdmin();
@@ -15597,7 +15597,7 @@ function render(){
   setRoot(`
     <div class="card">
       <div class="card-head dlg-ledger-head" style="flex-wrap:wrap;gap:8px">
-        <h3 class="dlg-ledger-title" style="margin:0">📒 দেনা-পাওনা হিসাব (Dealer Ledger)</h3>
+        <h3 class="dlg-ledger-title" style="margin:0">📒 দেনা-পাওনা হিসাব${(actor()&&actor().role==='partsEngineer')?' · আমার অধীন ডিলার/মেকানিক/কাস্টমার':' (Dealer Ledger)'}</h3>
         <button type="button" class="dlg-refresh-topbar" onclick="DLG.reload()" title="রিফ্রেশ" aria-label="রিফ্রেশ">🔄</button>
         <div class="dlg-ledger-actions" style="display:flex;gap:8px;flex-wrap:wrap">
           ${allowedTypes().length ? `<button class="btn btn-primary btn-sm" style="width:auto" onclick="DLG.openEntry()">➕ নতুন লেনদেন</button>`:''}
@@ -18905,7 +18905,6 @@ async function peHook(){
   const a=actor(); if(!a || a.role!=='partsEngineer') return;
   try{
     await refreshPermissionFromServer(a);
-    if(!canView()) return;
     // Home grid already has matching Ledger folder (#dlgPeTabBtn). Other tabs: inject same-style folder if a folder bar exists.
     if(document.getElementById('dlgPeTabBtn')) return;
     const folders=document.querySelector('.dealer-nav-folders');
@@ -18914,12 +18913,12 @@ async function peHook(){
       const b=document.createElement('button');
       b.id='dlgPeTabBtn'; b.type='button';
       b.className='dealer-nav-folder'+(active?' active':'');
-      b.innerHTML='<span class="icon">📒</span><span class="lbl">Ledger</span>';
+      b.innerHTML='<span class="icon">📒</span><span class="lbl">দেনা-পাওনা</span>';
       b.setAttribute('onclick',"peTab='dealerLedger';go('peDashboard')");
       folders.appendChild(b);
       return;
     }
-  }catch(e){ /* অনুমতি যাচাই ব্যর্থ হলে বোতাম দেখানো হবে না */ }
+  }catch(e){ /* নেটওয়ার্ক ব্যর্থ হলেও বোতাম দেখানোর চেষ্টা — ডিফল্ট entry অনুমতি */ }
 }
 
 
