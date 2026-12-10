@@ -2059,7 +2059,41 @@ window.APP_VERSION = '2026-12-10-pe-dashboard-users.258';
   .rp-on{--rp-half:200px;box-shadow:inset 0 0 0 999px var(--rp-mix0), inset var(--rp-half) 0 0 0 var(--rp-l), inset calc(var(--rp-half) * -1) 0 0 0 var(--rp-r) !important;}
   .rp-on.rp-mix{box-shadow:inset 0 0 0 999px var(--rp-mix), inset var(--rp-half) 0 0 0 var(--rp-l), inset calc(var(--rp-half) * -1) 0 0 0 var(--rp-r) !important;}
   @media print{.rp-on, .rp-on.rp-mix{box-shadow:none !important;} .rp-clip{display:none !important;}}
-  /* Battery Warranty Check result cards */
+  /* Battery Warranty Check — search row (desktop = admin-style wide input + compact button) */
+  .bw-search-row{
+    display:flex;align-items:center;gap:8px;margin-bottom:14px;width:100%;
+  }
+  .bw-search-row #bwSearchInput{
+    flex:1 1 auto;min-width:0;width:auto;padding:11px 14px;border:1px solid var(--line);
+    border-radius:10px;font-size:15px;font-family:inherit;background:var(--card);color:var(--text);
+    box-sizing:border-box;
+  }
+  /* Override .btn-primary{width:100%} so button stays compact like admin layout */
+  .bw-search-row #bwSearchBtn{
+    flex:0 0 auto;width:auto !important;max-width:none;white-space:nowrap;
+    padding:11px 18px;min-width:0;
+  }
+  /* Mobile only: keep input flexible so সার্চ button stays fully visible/tappable */
+  @media (max-width:600px){
+    .bw-search-row{gap:6px;}
+    .bw-search-row #bwSearchInput{
+      flex:1 1 0;min-width:0;padding:10px 10px;font-size:14px;
+    }
+    .bw-search-row #bwSearchBtn{
+      flex:0 0 auto;width:auto !important;padding:10px 12px;font-size:13.5px;
+    }
+  }
+  /* PE bottom nav: keep labels fully readable (esp. লগআউট) after removing Report */
+  .bottom-nav-item > span:last-child{
+    white-space:nowrap;overflow:visible;text-overflow:clip;
+    font-size:10.5px;line-height:1.15;max-width:100%;text-align:center;
+  }
+  @media (max-width:600px){
+    .bottom-nav{padding-left:2px;padding-right:2px;gap:0;}
+    .bottom-nav-item{padding:5px 1px;min-width:0;flex:1 1 0;}
+    .bottom-nav-item > span:last-child{font-size:10px;letter-spacing:-0.1px;}
+  }
+
   .b-card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;}
   .b-title{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:10px;}
   [data-theme="dark"] .b-title{color:var(--text);}
@@ -5290,7 +5324,6 @@ function peBottomNavHTML(){
     {key:'search',icon:'🔍',label:'পার্টস সার্চ',onclick:"peTab='search';go('peDashboard')"},
     {key:'requisitions',icon:'📝',label:'রিকুইজিশন',onclick:"peTab='requisitions';go('peDashboard')"},
     {key:'dealerLedger',icon:'📒',label:'দেনা-পাওনা',onclick:"peTab='dealerLedger';go('peDashboard')"},
-    {key:'report',icon:'📊',label:'রিপোর্ট',onclick:"peTab='report';go('peDashboard')"},
     {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
     {key:'logout',icon:'🚪',label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){DB.session={role:null,user:null};go('landing');}"}
   ], peTab);
@@ -11646,7 +11679,7 @@ ROUTES.peDashboard = function(){
   else if(peTab === 'requisitions'){ peShell(peRequisitionsTabHTML()); wirePeRequisitionsTab(); }
   else if(peTab === 'report'){ peShell(peReportTabHTML()); }
   else if(peTab === 'profile'){ peShell(peProfileHTML()); wirePeProfileTab(); }
-  else if(peTab === 'battery'){ peShell(adminBatteryWarrantyHTML()); wireAdminBatteryWarranty(); }
+  else if(peTab === 'battery'){ peShell(batteryWarrantyHTML()); wireBatteryWarrantyHTML(); }
   else if(peTab === 'dealerLedger'){ peShell(DLG.tabHTML()); DLG.wire(); }
   else if(peTab === 'dashboard'){ peShell(peDashboardStatsHTML()); }
   else if(peTab === 'users'){ peShell(peUsersListHTML()); wirePeUsersTab(); }
@@ -14881,9 +14914,9 @@ function batteryWarrantyHTML(){
   return `<div class="card-head"><h3>🔋 Battery Warranty Check</h3></div>
   <div class="card">
     <p style="margin:0 0 12px;color:var(--muted);font-size:13px">Battery Serial Number লিখে সার্চ করুন — একাধিক রেজাল্ট থাকলে সবগুলো দেখাবে।</p>
-    <div style="display:flex;gap:8px;margin-bottom:14px">
-      <input id="bwSearchInput" type="text" placeholder="🔍 Serial No লিখুন..." style="flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit">
-      <button class="btn btn-primary" id="bwSearchBtn">সার্চ</button>
+    <div class="bw-search-row">
+      <input id="bwSearchInput" type="text" placeholder="🔍 Serial No লিখুন..." autocomplete="off">
+      <button class="btn btn-primary" id="bwSearchBtn" type="button">সার্চ</button>
     </div>
     <div id="bwResults"></div>
   </div>`;
