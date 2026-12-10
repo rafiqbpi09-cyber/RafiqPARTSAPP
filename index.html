@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-10-admin-login-fix.256';
+window.APP_VERSION = '2026-12-10-pe-dashboard-users.258';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -11646,9 +11646,11 @@ ROUTES.peDashboard = function(){
   else if(peTab === 'requisitions'){ peShell(peRequisitionsTabHTML()); wirePeRequisitionsTab(); }
   else if(peTab === 'report'){ peShell(peReportTabHTML()); }
   else if(peTab === 'profile'){ peShell(peProfileHTML()); wirePeProfileTab(); }
-  else if(peTab === 'battery'){ peShell(batteryWarrantyHTML()); wireBatteryWarrantyHTML(); }
+  else if(peTab === 'battery'){ peShell(adminBatteryWarrantyHTML()); wireAdminBatteryWarranty(); }
   else if(peTab === 'dealerLedger'){ peShell(DLG.tabHTML()); DLG.wire(); }
-  else { peShell(peUsersTabHTML()); wirePeUsersTab(); }
+  else if(peTab === 'dashboard'){ peShell(peDashboardStatsHTML()); }
+  else if(peTab === 'users'){ peShell(peUsersListHTML()); wirePeUsersTab(); }
+  else { peShell(peHomeMenuHTML()); try{ DLG.peHook(); }catch(e){} return; }
   try{ DLG.peHook(); }catch(e){}
 };
 function peProfileHTML(){
@@ -11719,46 +11721,73 @@ function wirePeSearchTab(){
   const run=()=>{ const raw=input.value.trim(); const box=document.getElementById('peResults'); page=1; list=[]; exactMode=false; if(!raw){box.innerHTML='';return;} if(raw.length<3){box.innerHTML='<div class="empty">অন্তত ৩ অক্ষর/সংখ্যা লিখুন</div>';return;} const qd=digitsOnly(raw),qt=raw.toLowerCase(),exact=[],near=[]; DB.parts.forEach(p=>{const pn=String(p.partNo||'').toLowerCase(),n=String(p.name||'').toLowerCase(),c=String(p.core||'');if((qd&&c===qd)||pn===qt)exact.push(p);else if((qd&&(c.includes(qd)||pn.replace(/\D/g,'').includes(qd)))||n.includes(qt)||pn.includes(qt))near.push(p);}); list=(exact.length?exact:near).slice().sort((a,b)=>score(b,qd,qt)-score(a,qd,qt)); exactMode=exact.length>0; if(!list.length){box.innerHTML='<div class="empty">😕 কোনো পার্ট পাওয়া যায়নি</div>';return;} render(); };
   let t; input.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,180);}); document.getElementById('peGo').onclick=run;
 }
-function peUsersTabHTML(){
+function peHomeMenuHTML(){
+  return `
+    <div class="dealer-nav-bar" style="margin-bottom:14px"><div class="dealer-nav-folders" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <button type="button" class="dealer-nav-folder" onclick="peTab='dashboard';go('peDashboard')"><span class="icon">📊</span><span class="lbl">Dashboard</span></button>
+      <button type="button" class="dealer-nav-folder" onclick="peTab='users';go('peDashboard')"><span class="icon">👥</span><span class="lbl">My Users</span></button>
+      <button type="button" class="dealer-nav-folder" onclick="peTab='search';go('peDashboard')"><span class="icon">🔍</span><span class="lbl">Search</span></button>
+      <button type="button" class="dealer-nav-folder" onclick="peTab='requisitions';go('peDashboard')"><span class="icon">📝</span><span class="lbl">Requisition</span></button>
+      <button type="button" class="dealer-nav-folder" onclick="peTab='report';go('peDashboard')"><span class="icon">📊</span><span class="lbl">Report</span></button>
+      <button type="button" class="dealer-nav-folder" onclick="go('partsCatalog')"><span class="icon">📚</span><span class="lbl">Catalogue</span></button>
+      <button type="button" class="dealer-nav-folder" id="dlgPeTabBtn" onclick="peTab='dealerLedger';go('peDashboard')"><span class="icon">📒</span><span class="lbl">দেনা-পাওনা</span></button>
+      <button type="button" class="dealer-nav-folder" onclick="peTab='battery';go('peDashboard')"><span class="icon">🔋</span><span class="lbl">Battery Warranty</span></button>
+      <button type="button" class="dealer-nav-folder" onclick="peTab='profile';go('peDashboard')"><span class="icon">👤</span><span class="lbl">Account</span></button>
+    </div></div>
+    <p class="hint" style="margin:4px 2px 0">Dashboard-এ সারাংশ · My Users-এ ডিলার/মেকানিক ম্যানেজ করুন</p>
+  `;
+}
+function peDashboardStatsHTML(){
   const mine = myPeUsers();
-  const dealerCount = mine.filter(u=>u.role==='dealer').length;
+  const dealerCount = mine.filter(u=>u.role==='dealer'||u.role==='exclusiveDealer').length;
   const mechCount = mine.filter(u=>u.role==='mechanic').length;
   const activeCount = mine.filter(u=>u.active).length;
   return `
+    <div class="card-head" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h3 style="margin:0">📊 Dashboard</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="peTab='dealers';go('peDashboard')">⬅️ হোম</button>
+    </div>
     <div class="dealer-stat-grid">
       <div class="dealer-stat"><div class="ic" style="background:#dbeafe">👥</div><div class="l">Total Users</div><div class="n">${mine.length}</div></div>
       <div class="dealer-stat"><div class="ic" style="background:#dcfce7">🏪</div><div class="l">Dealers</div><div class="n">${dealerCount}</div></div>
       <div class="dealer-stat"><div class="ic" style="background:#fef3c7">🔧</div><div class="l">Mechanics</div><div class="n">${mechCount}</div></div>
       <div class="dealer-stat"><div class="ic" style="background:#e0e7ff">✅</div><div class="l">Active</div><div class="n">${activeCount}</div></div>
     </div>
-    <div class="dealer-nav-bar" style="margin-bottom:14px"><div class="dealer-nav-folders" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-      <button type="button" class="dealer-nav-folder" onclick="peTab='dealers';go('peDashboard')"><span class="icon">👥</span><span class="lbl">My Users</span></button>
-      <button type="button" class="dealer-nav-folder" onclick="peTab='search';go('peDashboard')"><span class="icon">🔍</span><span class="lbl">Search</span></button>
-      <button type="button" class="dealer-nav-folder" onclick="peTab='requisitions';go('peDashboard')"><span class="icon">📝</span><span class="lbl">Requisition</span></button>
-      <button type="button" class="dealer-nav-folder" onclick="peTab='report';go('peDashboard')"><span class="icon">📊</span><span class="lbl">Report</span></button>
-      <button type="button" class="dealer-nav-folder" onclick="go('partsCatalog')"><span class="icon">📚</span><span class="lbl">Catalogue</span></button>
-      <button type="button" class="dealer-nav-folder" id="dlgPeTabBtn" onclick="peTab='dealerLedger';go('peDashboard')"><span class="icon">📒</span><span class="lbl">দেনা-পাওনা</span></button>
-      <button type="button" class="dealer-nav-folder" onclick="peTab='profile';go('peDashboard')"><span class="icon">👤</span><span class="lbl">Account</span></button>
-    </div></div>
-    <div class="card-head" style="margin-bottom:10px">
-      <h3 style="margin:0">👥 আমার ডিলার ও মেকানিক (${dealerCount} ডিলার, ${mechCount} মেকানিক)</h3>
-      <button class="btn btn-primary btn-sm" id="peAddUser">➕ নতুন ডিলার/মেকানিক</button>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-primary btn-sm" onclick="peTab='users';go('peDashboard')">👥 My Users খুলুন</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="peTab='dealers';go('peDashboard')">⬅️ হোম</button>
     </div>
-    ${!mine.length ? '<div class="empty">এখনো আপনার অধীনে কোনো ডিলার/মেকানিক নেই</div>' : `
+  `;
+}
+function peUsersListHTML(){
+  const mine = myPeUsers();
+  const dealerCount = mine.filter(u=>u.role==='dealer'||u.role==='exclusiveDealer').length;
+  const mechCount = mine.filter(u=>u.role==='mechanic').length;
+  return `
+    <div class="card-head" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="peTab='dealers';go('peDashboard')">⬅️ হোম</button>
+        <h3 style="margin:0">👥 My Users · আমার ডিলার ও মেকানিক (${dealerCount} ডিলার, ${mechCount} মেকানিক)</h3>
+      </div>
+      <button class="btn btn-primary btn-sm" id="peAddUser" type="button">➕ নতুন ডিলার/মেকানিক</button>
+    </div>
+    ${!mine.length ? '<div class="empty">এখনো আপনার অধীনে কোনো ডিলার/মেকানিক নেই — উপরের বাটন দিয়ে যোগ করুন</div>' : `
     <div style="overflow:auto"><table class="users-table">
       <thead><tr><th style="text-align:center">নাম</th><th style="text-align:center">মোবাইল নম্বর</th><th style="text-align:center">ধরন</th><th style="text-align:center">স্ট্যাটাস</th><th style="text-align:center">সংশোধন</th><th style="text-align:center">চালু/বন্ধ</th></tr></thead>
       <tbody>
       ${mine.map(u=>`<tr>
-        <td data-label="নাম">${u.name}</td>
-        <td class="mono" data-label="মোবাইল নম্বর">${u.phone}</td>
-        <td data-label="ধরন">${u.role==='dealer'?'ডিলার':'মেকানিক'}</td>
+        <td data-label="নাম">${escHtml(u.name||'')}</td>
+        <td class="mono" data-label="মোবাইল নম্বর">${escHtml(u.phone||'')}</td>
+        <td data-label="ধরন">${u.role==='mechanic'?'মেকানিক':(u.role==='exclusiveDealer'?'Exclusive Dealer':'ডিলার')}</td>
         <td data-label="স্ট্যাটাস"><span class="badge ${u.active?'active':'inactive'}">${u.active?'সক্রিয়':'নিষ্ক্রিয়'}</span></td>
-        <td data-label="সংশোধন" style="text-align:center"><button class="btn btn-ghost btn-sm" onclick="editPeUser(${u.id})">✏️</button></td>
-        <td data-label="চালু/বন্ধ" style="text-align:center"><button class="btn ${u.active?'btn-danger':'btn-navy'} btn-sm" onclick="togglePeUser(${u.id})">${u.active?'🔒 বন্ধ':'🔓 চালু'}</button></td>
+        <td data-label="সংশোধন" style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" onclick="editPeUser(${Number(u.id)})">✏️</button></td>
+        <td data-label="চালু/বন্ধ" style="text-align:center"><button type="button" class="btn ${u.active?'btn-danger':'btn-navy'} btn-sm" onclick="togglePeUser(${Number(u.id)})">${u.active?'🔒 বন্ধ':'🔓 চালু'}</button></td>
       </tr>`).join('')}
       </tbody></table></div>`}
   `;
 }
+function peUsersTabHTML(){ return peHomeMenuHTML(); }
+
 function wirePeUsersTab(){
   const btn = document.getElementById('peAddUser');
   if(btn) btn.onclick = ()=> openPeUserModal();
@@ -11822,41 +11851,53 @@ function openPeUserModal(user){
     const territory = document.getElementById('mPUTerritory').value.trim();
     const errBox = document.getElementById('mPUErr');
     errBox.style.display = 'none';
-    if(!name || !phone || !password) return;
-    if(role === 'dealer'){
+    if(!name || !phone){ errBox.style.display='block'; errBox.textContent='নাম ও মোবাইল নম্বর আবশ্যক'; return; }
+    if(!password){ errBox.style.display='block'; errBox.textContent=isEdit?'পাসওয়ার্ড ফাঁকা রাখলে পুরোনোটিই থাকবে — অপরিবর্তিত রাখতে ঠিক আছে, নতুন দিলে লিখুন':'পাসওয়ার্ড দিন'; if(!isEdit) return; }
+    if(!password && isEdit){ /* keep old via pwFromForm already */ }
+    if(!password && !isEdit){ errBox.style.display='block'; errBox.textContent='পাসওয়ার্ড দিন'; return; }
+    if(role === 'dealer' || role === 'exclusiveDealer'){
       if(!district){ errBox.style.display='block'; errBox.textContent='দয়া করে জেলা নির্বাচন করুন'; return; }
       if(!upazila){ errBox.style.display='block'; errBox.textContent='দয়া করে উপজেলা নির্বাচন করুন'; return; }
     } else if(role === 'mechanic'){
       if(!territory){ errBox.style.display='block'; errBox.textContent='দয়া করে মেকানিকের টেরিটরি লিখুন'; return; }
     }
     if(isEdit){
-      Object.assign(user, {name,phone,password,role,peId:pe.id,peName:pe.name,region:pe.region});
-      if(role === 'dealer'){ user.district = district; user.upazila = upazila; user.address = address; delete user.territory; }
+      const finalPw = password || user.password;
+      Object.assign(user, {name,phone,password:finalPw,role,peId:pe.id,peName:pe.name,region:pe.region});
+      if(role === 'dealer' || role === 'exclusiveDealer'){ user.district = district; user.upazila = upazila; user.address = address; delete user.territory; }
       if(role === 'mechanic'){ user.territory = territory; delete user.district; delete user.upazila; delete user.address; }
-      logHistory(`Parts Engineer ${pe.name} তার ${role==='dealer'?'ডিলার':'মেকানিক'} ${name}-এর তথ্য আপডেট করেছেন`);
+      logHistory(`Parts Engineer ${pe.name} তার ইউজার ${name}-এর তথ্য আপডেট করেছেন`);
     } else {
       const newUser = {id: nextUserId++, name, phone, password, role, active:true, peId:pe.id, peName:pe.name, region:pe.region};
-      if(role === 'dealer'){ newUser.district = district; newUser.upazila = upazila; newUser.address = address; }
+      if(role === 'dealer' || role === 'exclusiveDealer'){ newUser.district = district; newUser.upazila = upazila; newUser.address = address; }
       if(role === 'mechanic'){ newUser.territory = territory; }
       DB.users.push(newUser);
-      logHistory(`Parts Engineer ${pe.name} নতুন ${role==='dealer'?'ডিলার':'মেকানিক'} যোগ করেছেন: ${name}`);
+      logHistory(`Parts Engineer ${pe.name} নতুন ইউজার যোগ করেছেন: ${name}`);
     }
     saveDB();
-    closeModal(); go('peDashboard');
+    closeModal();
+    peTab = 'users';
+    go('peDashboard');
   };
 }
 function editPeUser(id){
-  const u = myPeUsers().find(x=>x.id===id);
+  const u = myPeUsers().find(x=>String(x.id)===String(id));
   if(u) openPeUserModal(u);
+  else alert('ইউজার পাওয়া যায়নি');
 }
 function togglePeUser(id){
-  const u = myPeUsers().find(x=>x.id===id);
-  if(!u) return;
+  const u = myPeUsers().find(x=>String(x.id)===String(id));
+  if(!u){ alert('ইউজার পাওয়া যায়নি'); return; }
   u.active = !u.active;
-  logHistory(`Parts Engineer ${DB.session.user.name} তার ${u.role==='dealer'?'ডিলার':'মেকানিক'} ${u.name}-কে ${u.active?'চালু':'বন্ধ'} করেছেন`);
+  logHistory(`Parts Engineer ${DB.session.user.name} তার ইউজার ${u.name}-কে ${u.active?'চালু':'বন্ধ'} করেছেন`);
   saveDB();
+  peTab = 'users';
   go('peDashboard');
 }
+window.editPeUser = editPeUser;
+window.togglePeUser = togglePeUser;
+window.openPeUserModal = openPeUserModal;
+
 function peRequisitionsTabHTML(){
   const myIds = myPeUsers().map(u=>u.id);
   const mine = DB.requisitions.filter(r=> myIds.includes(r.dealerId));
