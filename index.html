@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-09-tb-uniform-borders.251';
+window.APP_VERSION = '2026-12-10-mobile-fullbleed-logout.252';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -375,6 +375,77 @@ window.APP_VERSION = '2026-12-09-tb-uniform-borders.251';
   .tb-sig input{border:0;border-bottom:1px solid #111;background:transparent;text-align:center;font-size:13px;padding:2px 4px;width:220px;font-family:inherit;outline:0;}
   .tb-admin-paper{background:#fff;color:#111;}
   @media(max-width:600px){.tb-paper{overflow:visible}.tb-wrap{overflow-x:auto}.tb-head-title{min-width:980px}.tb-table{min-width:980px}.tb-save-area{padding-left:2px}.tb-sig{padding-left:2px}#tourBillPrintArea.tb-write-mode .tb-head-title{min-width:980px}#tourBillPrintArea.tb-write-mode .tb-table{min-width:980px}}
+
+  /* ===== Mechanic mobile only: full-bleed tour bill + logout flush right ===== */
+  @media (max-width: 600px){
+    .mechanic-portal > .topbar{
+      flex-wrap: nowrap !important;
+      gap: 8px;
+      padding-left: max(10px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
+    }
+    .mechanic-portal > .topbar .topbar-brand{
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .mechanic-portal > .topbar .topbar-right{
+      width: auto !important;
+      max-width: none !important;
+      margin-left: auto !important;
+      flex: 0 0 auto !important;
+      flex-wrap: nowrap !important;
+      justify-content: flex-end !important;
+      align-items: center;
+      gap: 6px;
+    }
+    .mechanic-portal > .topbar .topbar-right .pill{
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .mechanic-portal > .topbar #mechLogout{
+      margin-right: 0 !important;
+      flex-shrink: 0;
+    }
+    /* Tour bill: remove side white gap so sheet uses full width */
+    .mechanic-portal #mechMainWrap:has(#tourBillPrintArea),
+    .mechanic-portal #mechMainWrap.tb-page{
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    .mechanic-portal #tourBillPrintArea.card,
+    .mechanic-portal #tourBillPrintArea.tb-write-mode{
+      border-radius: 0 !important;
+      border-left: none !important;
+      border-right: none !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-shadow: none !important;
+    }
+    .mechanic-portal #tourBillPrintArea.tb-write-mode .tb-write-scroll{
+      border-radius: 0 !important;
+      border-left: none !important;
+      border-right: none !important;
+      width: 100%;
+      max-width: 100%;
+    }
+    .mechanic-portal #tourBillPrintArea .tb-day-summary,
+    .mechanic-portal #tourBillPrintArea .tb-save-area,
+    .mechanic-portal #tourBillPrintArea .tb-sig,
+    .mechanic-portal #tourBillPrintArea .tb-mybills-panel{
+      padding-left: 10px;
+      padding-right: 10px;
+      box-sizing: border-box;
+    }
+  }
+
   body.printing-tourbill *{visibility:hidden !important;}
   body.printing-tourbill #tourBillPrintArea,body.printing-tourbill #tourBillPrintArea *{visibility:visible !important;}
   body.printing-tourbill #tourBillPrintArea{position:absolute;left:0;top:0;width:100%;padding:10px;}
@@ -9286,7 +9357,7 @@ ROUTES.mechanicDashboard = function(){
   if(mechanicTab === 'profile') content = mechanicProfileHTML();
   else if(mechanicTab === 'tourbill') content = mechanicTourBillHTML();
   else if(mechanicTab === 'tourtop') content = '<div class="empty">টপ পেজ লোড হচ্ছে...</div>';
-  app.appendChild(el(`<div class="portal-soft-bg">
+  app.appendChild(el(`<div class="portal-soft-bg mechanic-portal">
     <div class="topbar">
       <div class="topbar-brand">
         <div class="brand-logo">${DB.settings.logo ? `<img src="${DB.settings.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:9px">` : '🔧'}</div>
@@ -9299,7 +9370,7 @@ ROUTES.mechanicDashboard = function(){
         <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" id="mechLogout">${t('logout')}</button>
       </div>
     </div>
-    <div class="wrap has-bottom-nav" id="mechMainWrap">
+    <div class="wrap has-bottom-nav${mechanicTab==='tourbill'?' tb-page':''}" id="mechMainWrap">
       <div class="dealer-tabs" style="display:none">
         <button class="tab ${mechanicTab==='search'?'active':''}" onclick="mechanicTab='search';go('mechanicDashboard')">🔍 Parts Search</button>
         <button class="tab ${mechanicTab==='tourbill'?'active':''}" onclick="mechanicTab='tourbill';go('mechanicDashboard')">🧾 Tour Bill</button>
