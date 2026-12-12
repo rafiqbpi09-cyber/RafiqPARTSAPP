@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-12-due-eng-region.16';
+window.APP_VERSION = '2026-12-12-pe-due-scope.15';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -3600,10 +3600,6 @@ window.APP_VERSION = '2026-12-12-due-eng-region.16';
   .dlg-table.dlg-due-table td.dlg-td-num{width:64px;text-align:center !important;white-space:nowrap;}
   .dlg-table.dlg-due-table th.dlg-th-name{text-align:center !important;min-width:180px;}
   .dlg-table.dlg-due-table td.dlg-party-cell{text-align:left !important;padding-left:14px !important;padding-right:10px !important;vertical-align:middle;white-space:nowrap;}
-  .dlg-table.dlg-due-table th.dlg-th-eng,
-  .dlg-table.dlg-due-table td.dlg-td-eng{text-align:center !important;vertical-align:middle;min-width:140px;max-width:200px;}
-  .dlg-table.dlg-due-table th.dlg-th-reg,
-  .dlg-table.dlg-due-table td.dlg-td-reg{text-align:center !important;vertical-align:middle;min-width:120px;max-width:180px;}
   .dlg-table.dlg-due-table th.dlg-th-bal,
   .dlg-table.dlg-due-table td.dlg-td-bal{text-align:center !important;vertical-align:middle;white-space:nowrap;min-width:140px;}
   .dlg-table.dlg-due-table th.dlg-th-act,
@@ -15557,36 +15553,10 @@ function allowedTypes(){
 function canEnter(type){ return allowedTypes().includes(type); }
 
 function allPartyList(){
-  const peById = {};
-  try{
-    ((typeof DB!=='undefined' && DB.partsEngineers)||[]).forEach(p=>{
-      if(p && p.id!=null) peById[String(p.id)] = p;
-    });
-  }catch(e){}
-  function resolvePeMeta(peId, peNameHint, regionHint){
-    const pe = peId!=null && String(peId)!=='' && String(peId)!=='0' ? peById[String(peId)] : null;
-    const peName = (pe && pe.name) || peNameHint || '';
-    const region = (pe && pe.region) || regionHint || '';
-    return { peId: peId!=null ? peId : null, peName, region };
-  }
   const users=((typeof DB!=='undefined' && DB.users)||[]).filter(u=>u && !u.pending && !isDeletedAccount(u))
-    .map(u=>{
-      const meta = resolvePeMeta(u.peId, u.peName, u.region);
-      return {id:String(u.id), name:u.name||('Dealer '+u.id), phone:u.phone||'', address:u.address||u.shopAddress||'', kind:u.role==='mechanic'?'mechanic':'dealer', hasLogin:true, peId:meta.peId, peName:meta.peName, region:meta.region};
-    });
+    .map(u=>({id:String(u.id), name:u.name||('Dealer '+u.id), phone:u.phone||'', address:u.address||u.shopAddress||'', kind:u.role==='mechanic'?'mechanic':'dealer', hasLogin:true, peId:u.peId}));
   const parties=Object.keys(LG.parties||{}).map(k=>LG.parties[k]).filter(p=>p && p.id)
-    .map(p=>{
-      let peId = p.peId, peName = p.peName||'', region = p.region||'';
-      if((!peName || !region) && p.createdByRole==='partsEngineer' && p.createdById!=null){
-        peId = peId!=null ? peId : p.createdById;
-        const meta = resolvePeMeta(peId, peName, region);
-        peName = meta.peName; region = meta.region; peId = meta.peId;
-      } else {
-        const meta = resolvePeMeta(peId, peName, region);
-        peName = meta.peName; region = meta.region; peId = meta.peId;
-      }
-      return {id:String(p.id), name:p.name, phone:p.phone||'', address:p.address||'', kind:p.kind||'other', hasLogin:false, createdById:p.createdById, createdByRole:p.createdByRole, peId, peName, region};
-    });
+    .map(p=>({id:String(p.id), name:p.name, phone:p.phone||'', address:p.address||'', kind:p.kind||'other', hasLogin:false, createdById:p.createdById, createdByRole:p.createdByRole}));
   return users.concat(parties);
 }
 function isPeManagedParty(p){
@@ -16366,28 +16336,17 @@ function renderDueResults(){
   box.innerHTML=`
     ${bad.length && admin ? `<div style="margin:8px 0"><button class="btn btn-navy btn-sm" onclick="DLG.recalcAll()">🛠️ ${bad.length}টি ডিলারের ব্যালেন্স মিলিয়ে নিন (Recalculate)</button></div>`:''}
     <div class="dlg-scroll"><table class="dlg-table dlg-due-table">
-      <thead><tr>
-        <th class="dlg-th-num">নম্বর</th>
-        <th class="dlg-th-name">পার্টির নাম</th>
-        <th class="dlg-th-eng">ইঞ্জিনিয়ার</th>
-        <th class="dlg-th-reg">রিজিয়ন নাম</th>
-        <th class="dlg-th-bal">বকেয়া / ব্যালেন্স</th>
-        <th class="dlg-th-act">বিস্তারিত দেখুন</th>
-      </tr></thead>
+      <thead><tr><th class="dlg-th-num">নম্বর</th><th class="dlg-th-name">পার্টির নাম</th><th class="dlg-th-bal">বকেয়া / ব্যালেন্স</th><th class="dlg-th-act">বিস্তারিত দেখুন</th></tr></thead>
       <tbody>${rows.length ? rows.map((r,i)=>{
-        const eng = (r.info && (r.info.peName||'')).trim() || '—';
-        const reg = (r.info && (r.info.region||'')).trim() || '—';
         return `<tr>
         <td class="dlg-td-num">${i+1}</td>
         <td class="dlg-party-cell"><b>${esc(r.info.name)}</b></td>
-        <td class="dlg-td-eng">${esc(eng)}</td>
-        <td class="dlg-td-reg">${esc(reg)}</td>
         <td class="dlg-td-bal"><b>${balHTML(r.g.balance)}</b>${r.bad?`<div class="dlg-sub dlg-due">⚠️ সংরক্ষিত: ${num(r.stored)}</div>`:''}</td>
         <td class="dlg-td-act">
           <button class="btn btn-primary btn-sm" onclick="DLG.openDueDetail('${esc(r.id)}')">💳 বিস্তারিত</button>
         </td>
       </tr>`;
-      }).join('') : `<tr><td colspan="6" class="dlg-empty">কোনো ডিলার পাওয়া যায়নি</td></tr>`}</tbody>
+      }).join('') : `<tr><td colspan="4" class="dlg-empty">কোনো ডিলার পাওয়া যায়নি</td></tr>`}</tbody>
     </table></div>`;
 }
 
@@ -17343,13 +17302,9 @@ function printStatement(){
 function printDue(){
   const rows=dueRows();
   printHTML(`<div class="dlg-print"><h2>${esc(companyName())}</h2><h3>Due List (ডিলারভিত্তিক পাওনা)</h3><p>তারিখ: ${todayISO()}</p>
-    <table><thead><tr><th>নম্বর</th><th>পার্টির নাম</th><th>ইঞ্জিনিয়ার</th><th>রিজিয়ন নাম</th><th>বকেয়া / ব্যালেন্স</th></tr></thead><tbody>
-    ${rows.map((r,i)=>{
-      const eng=(r.info&&(r.info.peName||'')).trim()||'—';
-      const reg=(r.info&&(r.info.region||'')).trim()||'—';
-      return `<tr><td>${i+1}</td><td>${esc(r.info.name)}</td><td>${esc(eng)}</td><td>${esc(reg)}</td><td class="n"><b>${esc(balText(r.g.balance))}</b></td></tr>`;
-    }).join('')}
-    </tbody><tfoot><tr><td colspan="4"><b>মোট নিট</b></td><td class="n"><b>${esc(balText(rows.reduce((s,r)=>s+r.g.balance,0)))}</b></td></tr></tfoot></table></div>`);
+    <table><thead><tr><th>নম্বর</th><th>পার্টির নাম</th><th>বকেয়া / ব্যালেন্স</th></tr></thead><tbody>
+    ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.info.name)}</td><td class="n"><b>${esc(balText(r.g.balance))}</b></td></tr>`).join('')}
+    </tbody><tfoot><tr><td colspan="2"><b>মোট নিট</b></td><td class="n"><b>${esc(balText(rows.reduce((s,r)=>s+r.g.balance,0)))}</b></td></tr></tfoot></table></div>`);
 }
 function xlsxSave(wb,name){
   if(typeof XLSX==='undefined'){ alert('Excel লাইব্রেরি লোড হয়নি (ইন্টারনেট সংযোগ দেখুন)'); return; }
@@ -17480,13 +17435,9 @@ function pdfAging(asOf){
 }
 function exportDue(){
   const rows=dueRows();
-  const aoa=[[companyName()],['Due List — '+todayISO()],[],['#','Party','Engineer','Region','Balance (+Due / -Advance)']];
-  rows.forEach((r,i)=>{
-    const eng=(r.info&&(r.info.peName||'')).trim()||'—';
-    const reg=(r.info&&(r.info.region||'')).trim()||'—';
-    aoa.push([i+1,r.info.name,eng,reg,r.g.balance/100]);
-  });
-  aoa.push([],['','','','Total Net',rows.reduce((s,r)=>s+r.g.balance,0)/100]);
+  const aoa=[[companyName()],['Due List — '+todayISO()],[],['#','Party','Balance (+Due / -Advance)']];
+  rows.forEach((r,i)=>aoa.push([i+1,r.info.name,r.g.balance/100]));
+  aoa.push([],['','Total Net',rows.reduce((s,r)=>s+r.g.balance,0)/100]);
   const ws=XLSX.utils.aoa_to_sheet(aoa); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Due List');
   xlsxSave(wb,`dealer_due_list_${todayISO()}.xlsx`);
 }
@@ -17494,30 +17445,24 @@ function pdfDue(){
   if(!window.jspdf){ alert('PDF লাইব্রেরি লোড হয়নি, ইন্টারনেট চেক করুন'); return; }
   const { jsPDF } = window.jspdf;
   const rows=dueRows();
-  const doc=new jsPDF({unit:'pt',format:'a4', orientation:'landscape'});
-  const margin=36; let y=48;
+  const doc=new jsPDF({unit:'pt',format:'a4'});
+  const margin=40; let y=48;
   doc.setFont('helvetica','bold'); doc.setFontSize(14);
   doc.text(String(companyName()||'Company'), margin, y); y+=20;
   doc.setFontSize(12); doc.text('Due List — '+todayISO(), margin, y); y+=24;
   doc.setFont('helvetica','bold'); doc.setFontSize(10);
   doc.text('#', margin, y);
-  doc.text('Party', margin+28, y);
-  doc.text('Engineer', margin+220, y);
-  doc.text('Region', margin+360, y);
-  doc.text('Balance', margin+500, y);
-  y+=8; doc.setLineWidth(0.6); doc.line(margin, y, 806, y); y+=14;
+  doc.text('Party', margin+30, y);
+  doc.text('Balance', margin+360, y);
+  y+=8; doc.setLineWidth(0.6); doc.line(margin, y, 555, y); y+=14;
   doc.setFont('helvetica','normal');
   rows.forEach((r,i)=>{
-    if(y>540){ doc.addPage(); y=48; }
-    const name=String(r.info.name||'').slice(0,36);
-    const eng=String((r.info&&r.info.peName)||'—').slice(0,28);
-    const reg=String((r.info&&r.info.region)||'—').slice(0,22);
+    if(y>780){ doc.addPage(); y=48; }
+    const name=String(r.info.name||'').slice(0,48);
     const bal=balText(r.g.balance);
     doc.text(String(i+1), margin, y);
-    doc.text(name, margin+28, y);
-    doc.text(eng, margin+220, y);
-    doc.text(reg, margin+360, y);
-    doc.text(String(bal), margin+500, y);
+    doc.text(name, margin+30, y);
+    doc.text(String(bal), margin+360, y);
     y+=16;
   });
   y+=8; doc.setFont('helvetica','bold');
