@@ -12425,10 +12425,22 @@ async function refreshAdminDueKpi(){
       return;
     }
     await DLG._t.loadAll();
-    const vouchers = (DLG._t.LG && DLG._t.LG.vouchers) ? DLG._t.LG.vouchers : [];
+    // এডমিন ডিলার ডিউ KPI = same scope as Due List / মোট বাকী (PE টাকা বাদ, শুধু ledgerDealers)
+    try{ if(DLG._t.LG && DLG._t.LG.ui) DLG._t.LG.ui.peScope = false; }catch(e){}
+    const allVouchers = (DLG._t.LG && DLG._t.LG.vouchers) ? DLG._t.LG.vouchers : [];
+    const vouchers = (typeof DLG._t.visibleVouchers === 'function')
+      ? (DLG._t.visibleVouchers() || [])
+      : allVouchers.filter(v=>v && v.createdByRole!=='partsEngineer');
     const agg = DLG._t.aggregate(vouchers) || {};
+    let dealerIds = null;
+    try{
+      if(typeof DLG._t.ledgerDealers === 'function'){
+        dealerIds = new Set((DLG._t.ledgerDealers()||[]).map(u=>String(u.id)));
+      }
+    }catch(e){ dealerIds = null; }
     let total = 0, count = 0, advTotal = 0, advCount = 0;
     Object.keys(agg).forEach(id=>{
+      if(dealerIds && !dealerIds.has(String(id))) return;
       const b = Number(agg[id] && agg[id].balance) || 0;
       if(b > 0){ total += b; count += 1; }
       else if(b < 0){ advTotal += (-b); advCount += 1; }
@@ -15385,7 +15397,7 @@ const SUMMARY_KEYS = ['opening','receivable','payable','deposit','payment','retu
 const SUMMARY_LABELS = {opening:'Opening',receivable:'পাওনা',payable:'দেনা',deposit:'জমা',payment:'প্রদান',return:'ফেরত',adjustment:'সমন্বয়'};
 
 const LG = {
-  vouchers:[], summaries:{}, perms:{}, audit:[], messages:{}, parties:{}, msgBusy:false, msgCtx:null,
+  vouchers:[], summaries:{}, perms:{}, audit:[], messages:{}, parties:{}, peHidden:{}, msgBusy:false, msgCtx:null,
   loaded:false, loading:false, error:null, saving:false, opId:null,
   ui:{view:'due', dealerId:'', from:'', to:'', type:'', q:'', dueQ:'', dueOnly:true, auditQ:'', msgQ:'', msgStatus:'', msgDealer:'', msgLang:'bn', peScope:false}
 };
@@ -15564,19 +15576,84 @@ function allPartyList(){
     .map(p=>({id:String(p.id), name:p.name, phone:p.phone||'', address:p.address||'', kind:p.kind||'other', hasLogin:false, createdById:p.createdById, createdByRole:p.createdByRole}));
   return users.concat(parties);
 }
+/* Engr Rafiqul Islam · Barishal → এডমিন হিসাবে; অন্য PE → ইঞ্জিনিয়ার রোল */
+function isRafiqulBarishalPeRecord(pe){
+  if(!pe) return false;
+  const n=String(pe.name||'').toLowerCase().replace(/\s+/g,' ');
+  const r=String(pe.region||'').toLowerCase().replace(/\s+/g,' ');
+  const nameOk=n.includes('rafiqul')||n.includes('রফিকুল');
+  const regOk=!r||r.includes('barishal')||r.includes('barisal')||r.includes('বরিশাল');
+  return nameOk&&regOk;
+}
+function getRafiqulBarishalPeIds(){
+  const ids=new Set();
+  try{
+    (DB.partsEngineers||[]).forEach(pe=>{
+      if(pe && !isDeletedAccount(pe) && isRafiqulBarishalPeRecord(pe)) ids.add(String(pe.id));
+    });
+  }catch(e){}
+  return ids;
+}
+function isAdminSidePeParty(p){
+  // যেখানে Engr Rafiqul Islam Barishal — সেগুলো এডমিন হিসাবের পার্টি তালিকায়
+  if(!p) return false;
+  const ids=getRafiqulBarishalPeIds();
+  if(p.hasLogin && p.peId!=null && ids.has(String(p.peId))) return true;
+  if(p.peName){
+    const n=String(p.peName).toLowerCase().replace(/\s+/g,' ');
+    const r=String(p.region||'').toLowerCase().replace(/\s+/g,' ');
+    if((n.includes('rafiqul')||n.includes('রফিকুল')) && (!r||r.includes('barishal')||r.includes('barisal')||r.includes('বরিশাল'))) return true;
+  }
+  if(p.createdByRole==='partsEngineer' && p.createdById!=null && ids.has(String(p.createdById))) return true;
+  return false;
+}
 function isPeManagedParty(p){
   if(!p) return false;
-  if(p.hasLogin && p.peId!=null && String(p.peId)!=='' && String(p.peId)!=='0') return true;
-  if(p.createdByRole==='partsEngineer') return true;
+  // Rafiqul Islam Barishal → এডমিন পার্টি তালিকা; অন্য PE → ইঞ্জিনিয়ার রোল
+  if(isAdminSidePeParty(p)) return false;
+  if(p.hasLogin){
+    const pe=p.peId;
+    return pe!=null && String(pe).trim()!=='' && String(pe)!=='0' && String(pe).toLowerCase()!=='null' && String(pe).toLowerCase()!=='undefined';
+  }
+  return p.createdByRole==='partsEngineer';
+}
+function isHiddenForPe(partyId, peId){
+  try{
+    const map=LG.peHidden||{};
+    const k=String(partyId);
+    if(map[k]===true || (map[k] && map[k].hidden)) return true;
+    // nested by peId if loaded that way
+    if(peId!=null && map[String(peId)] && (map[String(peId)][k]===true || (map[String(peId)][k]&&map[String(peId)][k].hidden))) return true;
+  }catch(e){}
   return false;
 }
 function ledgerDealers(){
   const a=actor(); let list=allPartyList();
   if(a && a.role==='partsEngineer'){
-    list=list.filter(p=>p.hasLogin ? String(p.peId)===String(a.id) : (p.createdByRole==='partsEngineer' && String(p.createdById)===String(a.id)));
+    // ইঞ্জিনিয়ার: শুধু নিজের অধীন (peId মিল) + নিজে তৈরি পার্টি — এডমিন হিসাব সম্পূর্ণ বাদ
+    list=list.filter(p=>{
+      if(isHiddenForPe(p.id, a.id)) return false;
+      if(p.hasLogin){
+        return p.peId!=null && String(p.peId)===String(a.id);
+      }
+      return p.createdByRole==='partsEngineer' && String(p.createdById)===String(a.id);
+    });
   } else if(a && a.role==='admin'){
-    if(LG.ui.peScope) list=list.filter(isPeManagedParty);
-    else list=list.filter(p=>!isPeManagedParty(p));
+    if(LG.ui.peScope){
+      // অ্যাডমিন → PE Due List ভিউ: শুধু PE-managed, হাইড করা বাদ
+      list=list.filter(p=>{
+        if(!isPeManagedParty(p)) return false;
+        const peKey = (p.hasLogin && p.peId!=null) ? String(p.peId)
+          : (p.createdByRole==='partsEngineer' && p.createdById!=null ? String(p.createdById) : '');
+        if(peKey && isHiddenForPe(p.id, peKey)) return false;
+        // top-level hide map (PE login shape) also check
+        if(isHiddenForPe(p.id, peKey||'admin')) return false;
+        return true;
+      });
+    } else {
+      // অ্যাডমিন নিজস্ব হিসাব: PE-managed বাদ — সম্পূর্ণ আলাদা
+      list=list.filter(p=>!isPeManagedParty(p));
+    }
   }
   return list.sort((x,y)=>String(x.name||'').localeCompare(String(y.name||''),'bn'));
 }
@@ -15590,16 +15667,24 @@ function dealerInfo(id){
 function visibleVouchers(){
   const a=actor();
   if(a && a.role==='partsEngineer'){
+    // ইঞ্জিনিয়ার: শুধু নিজের অধীন পার্টির ভাউচার
     const ids=new Set(ledgerDealers().map(u=>String(u.id)));
     return LG.vouchers.filter(v=>ids.has(String(v.dealerId)));
   }
   if(a && a.role==='admin'){
     const ids=new Set(ledgerDealers().map(u=>String(u.id)));
+    if(LG.ui.peScope){
+      // অ্যাডমিন → PE Due List: শুধু PE হিসাব
+      return LG.vouchers.filter(v=>{
+        const id=String(v.dealerId);
+        if(ids.has(id)) return true;
+        return v.createdByRole==='partsEngineer';
+      });
+    }
+    // অ্যাডমিন ডিলার ডিউ: ইঞ্জিনিয়ার রোলের টাকা/ভাউচার সম্পূর্ণ বাদ
     return LG.vouchers.filter(v=>{
-      const id=String(v.dealerId);
-      if(ids.has(id)) return true;
-      if(LG.ui.peScope) return v.createdByRole==='partsEngineer';
-      return v.createdByRole!=='partsEngineer';
+      if(v.createdByRole==='partsEngineer') return false;
+      return ids.has(String(v.dealerId));
     });
   }
   return LG.vouchers;
@@ -15623,6 +15708,15 @@ async function loadAll(){
     }
     const mi=jobs.length;
     jobs.push(withTimeout(R('messages').once('value'),20000), withTimeout(R('parties').once('value'),20000));
+    // PE-specific hide list (রিফ্রেশের পরও ডিউ লিস্ট থেকে সরানো থাকে)
+    let peHiddenJob=-1;
+    if(a.role==='partsEngineer'){
+      peHiddenJob=jobs.length;
+      jobs.push(withTimeout(R('peHidden/'+a.id).once('value'),15000));
+    } else if(a.role==='admin'){
+      peHiddenJob=jobs.length;
+      jobs.push(withTimeout(R('peHidden').once('value'),15000));
+    }
     const res=await Promise.all(jobs);
     LG.vouchers=snapList(res[0]).filter(v=>v && v.voucherNo && v.dealerId!=null && Number.isFinite(v.effectPaisa));
     LG.summaries=(res[1]&&res[1].val&&res[1].val())||{};
@@ -15632,6 +15726,17 @@ async function loadAll(){
       LG.audit=snapList(res[3]).reverse();
     }else{
       const p=res[2]&&res[2].val&&res[2].val(); LG.perms={}; if(p) LG.perms[permKey(a)]=p;
+    }
+    // peHidden load
+    LG.peHidden={};
+    if(peHiddenJob>=0 && res[peHiddenJob]){
+      const hv=(res[peHiddenJob].val&&res[peHiddenJob].val())||{};
+      if(a.role==='partsEngineer'){
+        // flat map: partyId -> true/{hidden:true}
+        Object.keys(hv||{}).forEach(k=>{ LG.peHidden[k]=hv[k]; });
+      } else {
+        LG.peHidden=hv||{};
+      }
     }
     LG.loaded=true;
   }catch(e){
@@ -15999,9 +16104,9 @@ function dueHTML(){
 }
 function partyBalanceRows(filter){
   // filter: 'due' => balance>0, 'advance' => balance<0, 'all' => সব
+  // dueRows / KPI একই scope: শুধু ledgerDealers + visibleVouchers (PE টাকা বাদ)
   const vs=visibleVouchers(), agg=aggregate(vs);
   const ids=new Set(ledgerDealers().map(u=>String(u.id)));
-  Object.keys(agg).forEach(id=>ids.add(id));
   let rows=Array.from(ids).map(id=>{
     const info=dealerInfo(id), g=agg[id]||{balance:0};
     return {id,info,g};
@@ -16336,46 +16441,71 @@ function openDueDetail(id){
 }
 async function deleteDueAccount(id){
   id=String(id||'').trim(); if(!id) return;
+  const a=actor();
   const info=(typeof dealerInfo==='function'?dealerInfo(id):null)||{};
   const name=info.name||id;
-  if(!confirm(`"${name}" (ID ${id}) ডিউ লিস্ট থেকে সরাতে চান?\n\n• Due List থেকে পুরোপুরি মুছে যাবে\n• লেজার/স্টেটমেন্টের সব লেনদেন ডেটা থাকবে`)) return;
+  if(!confirm(`"${name}" (ID ${id}) ডিউ লিস্ট থেকে সরাতে চান?\n\n• Due List থেকে পুরোপুরি মুছে যাবে\n• লেজার/স্টেটমেন্টের সব লেনদেন ডেটা থাকবে\n• এডমিন ও ইঞ্জিনিয়ার হিসাব আলাদা থাকবে`)) return;
   try{
-    let done=false;
+    const at=new Date().toISOString();
+
+    // —— Parts Engineer: গ্লোবাল ইউজার ডিলিট নয় — শুধু নিজের Due List থেকে হাইড (Firebase-এ সেভ) ——
+    if(a && a.role==='partsEngineer'){
+      LG.peHidden = LG.peHidden || {};
+      LG.peHidden[id] = {hidden:true, at:at, name:name};
+      try{
+        await withTimeout(R('peHidden/'+a.id+'/'+id).set({hidden:true, at:at, name:name, by:a.id}));
+      }catch(e){ /* offline: local peHidden still applies this session */ }
+      // PE-তৈরি লেজার পার্টি হলে hideFromDue মার্ক (voucher মুছবে না)
+      if(LG.parties && LG.parties[id] && String(LG.parties[id].createdById)===String(a.id)){
+        const p=LG.parties[id];
+        p.hideFromDue=true; p.deletedAt=at;
+        try{ await withTimeout(R('parties/'+id).update({hideFromDue:true, deletedAt:at})); }catch(e){}
+      }
+      closeModal();
+      try{ renderDueResults(); }catch(e){}
+      try{ if(typeof render==='function') render(); }catch(e){}
+      try{ if(typeof toast==='function') toast('✅ ইঞ্জিনিয়ার ডিউ লিস্ট থেকে সরানো হয়েছে'); else alert('✅ ইঞ্জিনিয়ার ডিউ লিস্ট থেকে সরানো হয়েছে'); }catch(e){}
+      return;
+    }
+
+    // —— Admin ——
+    // peScope ভিউতে: শুধু সেই PE লিস্ট থেকে হাইড (গ্লোবাল ইউজার মুছবে না) — অন্যথায় সফট-ডিলিট
+    if(a && a.role==='admin' && LG.ui.peScope){
+      // কোন PE-এর অধীন জানার চেষ্টা
+      let peKey='admin';
+      if(info && info.peId!=null && String(info.peId)!=='') peKey=String(info.peId);
+      else if(info && info.createdByRole==='partsEngineer' && info.createdById) peKey=String(info.createdById);
+      LG.peHidden = LG.peHidden || {};
+      if(!LG.peHidden[peKey] || typeof LG.peHidden[peKey]!=='object') LG.peHidden[peKey]={};
+      LG.peHidden[peKey][id]={hidden:true, at:at, name:name};
+      try{ await withTimeout(R('peHidden/'+peKey+'/'+id).set({hidden:true, at:at, name:name, by:'admin'})); }catch(e){}
+      if(LG.parties && LG.parties[id]){
+        const p=LG.parties[id];
+        p.hideFromDue=true; p.deletedAt=at;
+        try{ await withTimeout(R('parties/'+id).update({hideFromDue:true, deletedAt:at})); }catch(e){}
+      }
+      closeModal();
+      try{ renderDueResults(); }catch(e){}
+      try{ if(typeof render==='function') render(); }catch(e){}
+      try{ if(typeof toast==='function') toast('✅ PE ডিউ লিস্ট থেকে সরানো হয়েছে (লেজার ডেটা আছে)'); else alert('✅ PE ডিউ লিস্ট থেকে সরানো হয়েছে'); }catch(e){}
+      return;
+    }
+
+    // Admin নিজস্ব হিসাব: সফট-ডিলিট ইউজার / পার্টি হাইড
     const u=(DB.users||[]).find(x=>x && String(x.id)===id && !isDeletedAccount(x));
     if(u){
-      // লগইন অ্যাকাউন্ট: সফট-ডিলিট — voucher/statement অপরিবর্তিত
       u.deleted=true; u.isDeleted=true; u.status='deleted'; u.active=false; u.pending=false;
-      u.hideFromDue=true;
-      u.deletedAt=new Date().toISOString();
+      u.hideFromDue=true; u.deletedAt=at;
       try{ if(typeof releasePhoneNumber==='function') await releasePhoneNumber(u.phone); }catch(e){}
       try{ if(typeof syncPush==='function') syncPush('deleteUser',{id,softDelete:true,phone:u.phone,hideFromDue:true}); }catch(e){}
       try{ await saveDB(['users']); }catch(e){ try{ await saveDB(); }catch(e2){} }
-      done=true;
-    }
-    if(LG.parties && LG.parties[id] && !isDeletedAccount(LG.parties[id])){
-      // লেজার পার্টি: সফট-হাইড — Firebase থেকে voucher মুছবে না
+    } else if(LG.parties && LG.parties[id]){
       const p=LG.parties[id];
-      p.deleted=true; p.isDeleted=true; p.hideFromDue=true; p.deletedAt=new Date().toISOString();
-      try{
-        if(typeof R==='function' && typeof withTimeout==='function'){
-          await withTimeout(R('parties/'+id).update({deleted:true,isDeleted:true,hideFromDue:true,deletedAt:p.deletedAt}));
-        }
-      }catch(e){}
-      done=true;
-    }
-    if(!done){
-      // অজানা/orphan id: লোকাল হাইড লিস্টে রাখি যাতে ডিউ লিস্টে না আসে
-      try{
-        LG._dueHidden = LG._dueHidden || {};
-        LG._dueHidden[id]=true;
-        if(typeof R==='function' && typeof withTimeout==='function'){
-          await withTimeout(R('dueHidden/'+id).set({hidden:true,at:new Date().toISOString(),by:(actor()&&actor().id)||''}));
-        }
-      }catch(e){}
-      done=true;
+      p.deleted=true; p.isDeleted=true; p.hideFromDue=true; p.deletedAt=at;
+      try{ await withTimeout(R('parties/'+id).update({deleted:true,isDeleted:true,hideFromDue:true,deletedAt:at})); }catch(e){}
     }
     closeModal();
-    try{ if(typeof renderDueResults==='function') renderDueResults(); }catch(e){}
+    try{ renderDueResults(); }catch(e){}
     try{ if(typeof render==='function') render(); }catch(e){}
     try{ if(typeof toast==='function') toast('✅ ডিউ লিস্ট থেকে সরানো হয়েছে (লেজার ডেটা আছে)'); else alert('✅ ডিউ লিস্ট থেকে সরানো হয়েছে (লেজার ডেটা আছে)'); }catch(e){}
   }catch(e){
@@ -20773,7 +20903,7 @@ window.DLG={
   openDueContact, dueContactRefreshHist,
   entryDraftSave, entryDraftLoadIntoForm, entryDraftDiscard,
   selfHook,
-  _t:{agingCompute,sendMessage,resolveMessage,preparePayment,buildMessageData,renderMessage,smsInfo,normalizePhone,createParty,loadMyLedger,TEMPLATES,toPaisa,fmt,num,effectOf,aggregate,buildStatement,saveVoucher,applySummary,blankSummary,mismatches,recalcDealer,loadAll,LG,TYPES,catDelta,setPermission,level}
+  _t:{agingCompute,sendMessage,resolveMessage,preparePayment,buildMessageData,renderMessage,smsInfo,normalizePhone,createParty,loadMyLedger,TEMPLATES,toPaisa,fmt,num,effectOf,aggregate,buildStatement,saveVoucher,applySummary,blankSummary,mismatches,recalcDealer,loadAll,LG,TYPES,catDelta,setPermission,level,visibleVouchers,ledgerDealers,dueRows,partyBalanceRows}
 };
 })();
 
