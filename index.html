@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
+window.APP_VERSION = '2026-12-13-mech-tb-edit-borders.25';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -369,7 +369,7 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
   #tbMyEditPaper .tb-table td textarea{
     pointer-events:auto !important;
   }
-  /* ===== Mechanic/Admin edit paper: sticky header + full editable cells ===== */
+    /* ===== Mechanic/Admin edit paper: sticky header + full 1px grid borders ===== */
   #tbMyBillView,
   #tbMyEditPaper,
   #tbAdminEditPaper,
@@ -377,7 +377,7 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
     position:relative;
     z-index:20;
   }
-  /* own scroll container — sticky thead works like write-mode, without blocking inputs */
+  /* own scroll container — sticky thead like write-mode */
   .tb-edit-scroll{
     max-height: calc(100dvh - 180px);
     max-height: calc(100vh - 180px);
@@ -397,17 +397,61 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
   #tbAdminEditPaper .tb-table,
   .tb-edit-scroll .tb-table{
     min-width:1100px !important;
+    /* Uniform 1px grid — same as write-mode (fixes missing header lines) */
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    border: none !important;
+    outline: 1px solid #111;
+    background: #fff;
   }
-  /* sticky column headers inside edit scroll */
+  #tbMyBillView .tb-table th,
+  #tbMyBillView .tb-table td,
+  #tbMyEditPaper .tb-table th,
+  #tbMyEditPaper .tb-table td,
+  #tbAdminEditPaper .tb-table th,
+  #tbAdminEditPaper .tb-table td,
+  .tb-edit-scroll .tb-table th,
+  .tb-edit-scroll .tb-table td{
+    border: none !important;
+    border-right: 1px solid #111 !important;
+    border-bottom: 1px solid #111 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #111;
+    text-align: center;
+    vertical-align: middle;
+    box-sizing: border-box;
+  }
+  #tbMyBillView .tb-table thead tr:first-child th,
+  #tbMyEditPaper .tb-table thead tr:first-child th,
+  #tbAdminEditPaper .tb-table thead tr:first-child th,
+  .tb-edit-scroll .tb-table thead tr:first-child th{
+    border-top: 1px solid #111 !important;
+  }
+  #tbMyBillView .tb-table th:first-child,
+  #tbMyBillView .tb-table td:first-child,
+  #tbMyEditPaper .tb-table th:first-child,
+  #tbMyEditPaper .tb-table td:first-child,
+  #tbAdminEditPaper .tb-table th:first-child,
+  #tbAdminEditPaper .tb-table td:first-child,
+  .tb-edit-scroll .tb-table th:first-child,
+  .tb-edit-scroll .tb-table td:first-child{
+    border-left: 1px solid #111 !important;
+  }
+  /* sticky column headers — full borders preserved via separate collapse */
   .tb-edit-scroll .tb-table thead th{
     position: sticky !important;
     background: #fff !important;
     background-clip: padding-box !important;
     z-index: 55;
-    box-shadow: 0 1px 0 #111;
-    pointer-events: none; /* clicks pass through to cells below if overlap */
+    pointer-events: none;
     height: auto !important;
     min-height: 36px;
+    font-family: 'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    padding: 4px 2px;
   }
   .tb-edit-scroll .tb-table thead tr:first-child th{
     top: 0;
@@ -424,13 +468,13 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
   #tbMyEditPaper .tb-table td,
   #tbAdminEditPaper .tb-table td,
   .tb-edit-scroll .tb-table td{
-    height:auto !important;
-    min-height:40px !important;
-    max-height:none !important;
-    overflow:visible !important;
-    vertical-align:top !important;
-    pointer-events:auto !important;
-    padding:0 !important;
+    height: auto !important;
+    min-height: 40px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    vertical-align: top !important;
+    pointer-events: auto !important;
+    padding: 0 !important;
     position: relative;
     z-index: 1;
   }
@@ -445,24 +489,24 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
   #tbAdminEditPaper .tb-table td textarea,
   .tb-edit-scroll .tb-table td input,
   .tb-edit-scroll .tb-table td textarea{
-    display:block !important;
-    width:100% !important;
-    box-sizing:border-box !important;
-    min-height:40px !important;
-    height:auto !important;
-    max-height:none !important;
-    padding:8px 6px !important;
-    font-size:13px !important;
-    line-height:1.4 !important;
-    border:0 !important;
-    outline:0 !important;
-    background:#fff !important;
-    color:#111 !important;
-    pointer-events:auto !important;
-    z-index:8 !important;
-    -webkit-user-select:text !important;
-    user-select:text !important;
-    position:relative !important;
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    min-height: 40px !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 8px 6px !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    pointer-events: auto !important;
+    z-index: 8 !important;
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    position: relative !important;
   }
   #tbMyBillView .tb-table td textarea,
   #tbMyEditPaper .tb-table td textarea,
@@ -471,12 +515,12 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
   #tbMyEditPaper .tb-table td textarea[data-field="col1"],
   #tbAdminEditPaper .tb-table td textarea[data-field="col1"],
   .tb-edit-scroll .tb-table td textarea{
-    min-height:40px !important;
-    height:auto !important;
-    overflow:hidden !important;
-    white-space:pre-wrap !important;
-    word-break:break-word !important;
-    text-align:left !important;
+    min-height: 40px !important;
+    height: auto !important;
+    overflow: hidden !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    text-align: left !important;
   }
   #tbMyBillView .tb-table td input:focus,
   #tbMyBillView .tb-table td textarea:focus,
@@ -486,22 +530,22 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
   #tbAdminEditPaper .tb-table td textarea:focus,
   .tb-edit-scroll .tb-table td input:focus,
   .tb-edit-scroll .tb-table td textarea:focus{
-    background:#fffdf5 !important;
-    box-shadow:inset 0 0 0 2px #ea580c !important;
-    z-index:10 !important;
+    background: #fffdf5 !important;
+    box-shadow: inset 0 0 0 2px #ea580c !important;
+    z-index: 10 !important;
   }
   #tbMyBillView .tb-wrap,
   #tbMyEditPaper .tb-wrap,
   #tbAdminEditPaper .tb-wrap{
-    overflow-x:auto !important;
-    overflow-y:visible !important;
-    -webkit-overflow-scrolling:touch;
-    max-width:100%;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
   }
   #tbMyEditPaper,
   #tbAdminEditPaper{
-    pointer-events:auto !important;
-    overflow:visible !important;
+    pointer-events: auto !important;
+    overflow: visible !important;
   }
   @media (max-width: 600px){
     .tb-edit-scroll{
