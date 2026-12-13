@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-13-pe-topbar-fullbleed.17';
+window.APP_VERSION = '2026-12-13-mech-tb-edit-sticky.24';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -243,22 +243,23 @@ window.APP_VERSION = '2026-12-13-pe-topbar-fullbleed.17';
     border-left: 1px solid #111 !important;
   }
   /* sticky headers — same 1px lines, no extra box-shadow borders */
-  #tourBillPrintArea.tb-write-mode .tb-table thead th{
+  /* sticky শুধু write-scroll টেবিলে — আমার ট্যুরবিল এডিট টেবিলে নয় */
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table thead th{
     position: sticky !important;
     background: #fff !important;
     background-clip: padding-box !important;
     z-index: 55;
     box-shadow: none !important;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table thead tr:first-child th{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table thead tr:first-child th{
     top: var(--tb-sticky-title-h);
     z-index: 56;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table thead tr:last-child th{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table thead tr:last-child th{
     top: var(--tb-sticky-head2-h);
     z-index: 55;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table thead th[rowspan]{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table thead th[rowspan]{
     z-index: 57;
   }
   @media (max-width: 600px){
@@ -279,21 +280,236 @@ window.APP_VERSION = '2026-12-13-pe-topbar-fullbleed.17';
   .tb-table th,.tb-table td{border:1px solid #111;background:#fff;color:#111;text-align:center;vertical-align:middle;box-sizing:border-box;}
   .tb-table th{font-family:'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri',sans-serif;font-size:13px;font-weight:700;line-height:1.25;padding:4px 2px;height:42px;}
   .tb-table td{min-height:32px;height:auto;padding:0;vertical-align:middle;position:relative;}
-  .tb-table td input,.tb-table td textarea{
+  /* inputs: fixed single-line height (নিচের খালি রোর মতো) */
+  .tb-table td input{
     display:block;width:100%;min-height:32px;height:32px;box-sizing:border-box;
     border:0;outline:0;background:#fff;color:#111;
     font-family:'Noto Sans Bengali','Hind Siliguri',Arial,sans-serif;font-size:12px;
     text-align:center;padding:4px 3px;border-radius:0;resize:none;
-    position:relative;z-index:5;pointer-events:auto !important;
+    position:relative;z-index:6;pointer-events:auto !important;
     -webkit-user-select:text;user-select:text;
   }
-  .tb-table td textarea{
-    text-align:left;overflow:hidden;line-height:1.3;height:auto;min-height:32px;
-    white-space:pre-wrap;word-break:break-word;vertical-align:top;
+  /* col1 textarea: খালি = এক লাইন; লিখলে কন্টেন্ট অনুযায়ী রো বাড়ে */
+  .tb-table td textarea,
+  .tb-table td textarea[data-field="col1"],
+  .tb-table td textarea.tb-col1{
+    display:block !important;
+    width:100% !important;
+    box-sizing:border-box !important;
+    border:0 !important;outline:0 !important;
+    background:#fff !important;color:#111 !important;
+    font-family:'Noto Sans Bengali','Hind Siliguri',Arial,sans-serif !important;
+    font-size:12px !important;
+    text-align:left !important;
+    padding:4px 3px !important;
+    border-radius:0 !important;
+    resize:none !important;
+    position:relative !important;
+    z-index:6 !important;
+    pointer-events:auto !important;
+    -webkit-user-select:text !important;
+    user-select:text !important;
+    overflow:hidden !important;
+    line-height:1.35 !important;
+    height:32px !important; /* default empty = normal row */
+    min-height:32px !important;
+    max-height:none !important;
+    white-space:pre-wrap !important;
+    word-break:break-word !important;
+    overflow-wrap:anywhere !important;
   }
-  .tb-table td:first-child{vertical-align:top;}
-  .tb-table td input[data-field="total"]{font-weight:700;background:#f8fafc;}
-  .tb-table td input:focus,.tb-table td textarea:focus{background:#fffdf5;box-shadow:inset 0 0 0 1px #999;z-index:6;}
+  .tb-table td,
+  .tb-table tr td{
+    height:auto !important;
+    min-height:32px !important;
+    max-height:none !important;
+    overflow:visible !important;
+    vertical-align:top !important;
+    position:relative;
+    z-index:1;
+  }
+  .tb-table tbody tr{height:auto !important;}
+  .tb-table tbody tr:focus-within td{z-index:4;}
+  .tb-table td:first-child,
+  .tb-table td.tb-td-long{vertical-align:top !important;}
+  .tb-table td input[data-field="total"]{font-weight:700;background:#f8fafc;height:32px;}
+  .tb-table td input:focus,.tb-table td textarea:focus{background:#fffdf5;box-shadow:inset 0 0 0 1px #999;z-index:8;}
+  /* write-mode: sticky header যেন সেল ক্লিক/এডিট আটকে না — শুধু write-scroll */
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table thead th{
+    pointer-events:none;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody td,
+  #tourBillPrintArea.tb-write-mode .tb-table tbody td{
+    height:auto !important;
+    max-height:none !important;
+    overflow:visible !important;
+    vertical-align:top !important;
+    pointer-events:auto !important;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody input,
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody textarea,
+  #tourBillPrintArea.tb-write-mode .tb-table tbody input,
+  #tourBillPrintArea.tb-write-mode .tb-table tbody textarea{
+    pointer-events:auto !important;
+    z-index:6 !important;
+  }
+  #tourBillPrintArea.tb-write-mode .tb-table td textarea{
+    max-height:none !important;
+  }
+  #tbMyBillView .tb-table td,
+  #tbMyEditPaper .tb-table td{
+    height:auto !important;
+    overflow:visible !important;
+    vertical-align:top !important;
+    pointer-events:auto !important;
+  }
+  #tbMyBillView .tb-table td input,
+  #tbMyBillView .tb-table td textarea,
+  #tbMyEditPaper .tb-table td input,
+  #tbMyEditPaper .tb-table td textarea{
+    pointer-events:auto !important;
+  }
+  /* ===== Mechanic/Admin edit paper: sticky header + full editable cells ===== */
+  #tbMyBillView,
+  #tbMyEditPaper,
+  #tbAdminEditPaper,
+  #tbAdminEditHost{
+    position:relative;
+    z-index:20;
+  }
+  /* own scroll container — sticky thead works like write-mode, without blocking inputs */
+  .tb-edit-scroll{
+    max-height: calc(100dvh - 180px);
+    max-height: calc(100vh - 180px);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    background: #fff;
+    border: 1px solid #cfd8e6;
+    border-radius: 10px;
+  }
+  .tb-edit-scroll > .tb-wrap{
+    overflow: visible !important;
+    max-width: none;
+  }
+  #tbMyBillView .tb-table,
+  #tbMyEditPaper .tb-table,
+  #tbAdminEditPaper .tb-table,
+  .tb-edit-scroll .tb-table{
+    min-width:1100px !important;
+  }
+  /* sticky column headers inside edit scroll */
+  .tb-edit-scroll .tb-table thead th{
+    position: sticky !important;
+    background: #fff !important;
+    background-clip: padding-box !important;
+    z-index: 55;
+    box-shadow: 0 1px 0 #111;
+    pointer-events: none; /* clicks pass through to cells below if overlap */
+    height: auto !important;
+    min-height: 36px;
+  }
+  .tb-edit-scroll .tb-table thead tr:first-child th{
+    top: 0;
+    z-index: 56;
+  }
+  .tb-edit-scroll .tb-table thead tr:last-child th{
+    top: var(--tb-edit-head1-h, 42px);
+    z-index: 55;
+  }
+  .tb-edit-scroll .tb-table thead th[rowspan]{
+    z-index: 57;
+  }
+  #tbMyBillView .tb-table td,
+  #tbMyEditPaper .tb-table td,
+  #tbAdminEditPaper .tb-table td,
+  .tb-edit-scroll .tb-table td{
+    height:auto !important;
+    min-height:40px !important;
+    max-height:none !important;
+    overflow:visible !important;
+    vertical-align:top !important;
+    pointer-events:auto !important;
+    padding:0 !important;
+    position: relative;
+    z-index: 1;
+  }
+  .tb-edit-scroll .tb-table tbody tr:focus-within td{
+    z-index: 8;
+  }
+  #tbMyBillView .tb-table td input,
+  #tbMyBillView .tb-table td textarea,
+  #tbMyEditPaper .tb-table td input,
+  #tbMyEditPaper .tb-table td textarea,
+  #tbAdminEditPaper .tb-table td input,
+  #tbAdminEditPaper .tb-table td textarea,
+  .tb-edit-scroll .tb-table td input,
+  .tb-edit-scroll .tb-table td textarea{
+    display:block !important;
+    width:100% !important;
+    box-sizing:border-box !important;
+    min-height:40px !important;
+    height:auto !important;
+    max-height:none !important;
+    padding:8px 6px !important;
+    font-size:13px !important;
+    line-height:1.4 !important;
+    border:0 !important;
+    outline:0 !important;
+    background:#fff !important;
+    color:#111 !important;
+    pointer-events:auto !important;
+    z-index:8 !important;
+    -webkit-user-select:text !important;
+    user-select:text !important;
+    position:relative !important;
+  }
+  #tbMyBillView .tb-table td textarea,
+  #tbMyEditPaper .tb-table td textarea,
+  #tbAdminEditPaper .tb-table td textarea,
+  #tbMyBillView .tb-table td textarea[data-field="col1"],
+  #tbMyEditPaper .tb-table td textarea[data-field="col1"],
+  #tbAdminEditPaper .tb-table td textarea[data-field="col1"],
+  .tb-edit-scroll .tb-table td textarea{
+    min-height:40px !important;
+    height:auto !important;
+    overflow:hidden !important;
+    white-space:pre-wrap !important;
+    word-break:break-word !important;
+    text-align:left !important;
+  }
+  #tbMyBillView .tb-table td input:focus,
+  #tbMyBillView .tb-table td textarea:focus,
+  #tbMyEditPaper .tb-table td input:focus,
+  #tbMyEditPaper .tb-table td textarea:focus,
+  #tbAdminEditPaper .tb-table td input:focus,
+  #tbAdminEditPaper .tb-table td textarea:focus,
+  .tb-edit-scroll .tb-table td input:focus,
+  .tb-edit-scroll .tb-table td textarea:focus{
+    background:#fffdf5 !important;
+    box-shadow:inset 0 0 0 2px #ea580c !important;
+    z-index:10 !important;
+  }
+  #tbMyBillView .tb-wrap,
+  #tbMyEditPaper .tb-wrap,
+  #tbAdminEditPaper .tb-wrap{
+    overflow-x:auto !important;
+    overflow-y:visible !important;
+    -webkit-overflow-scrolling:touch;
+    max-width:100%;
+  }
+  #tbMyEditPaper,
+  #tbAdminEditPaper{
+    pointer-events:auto !important;
+    overflow:visible !important;
+  }
+  @media (max-width: 600px){
+    .tb-edit-scroll{
+      max-height: calc(100dvh - 150px);
+      max-height: calc(100vh - 150px);
+      border-radius: 8px;
+    }
+  }
   /* স্ক্রল/ক্লিপ যেন অন্য কলাম কাটে না */
   .tb-paper{overflow:visible !important;}
   .tb-wrap{overflow-x:auto !important;overflow-y:visible !important;-webkit-overflow-scrolling:touch;max-width:100%;position:relative;z-index:1;}
@@ -381,6 +597,17 @@ window.APP_VERSION = '2026-12-13-pe-topbar-fullbleed.17';
   .tb-mybills-item .st-Approved{background:#dcfce7;color:#15803d;}
   .tb-mybills-item .st-Rejected{background:#fee2e2;color:#b91c1c;}
   .tb-mybills-item .st-Paid{background:#dbeafe;color:#1d4ed8;}
+  .tb-mybills-item .tb-my-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto;}
+  .tb-mybills-item .tb-btn-edit-view{
+    background:linear-gradient(180deg,#fff7ed,#ffedd5) !important;
+    color:#9a3412 !important;
+    border:2px solid #ea580c !important;
+    font-weight:800 !important;
+    box-shadow:0 0 0 3px rgba(234,88,12,.18);
+  }
+  .tb-mybills-item .tb-btn-delete-bill{
+    background:#fff !important;color:#b91c1c !important;border:1.5px solid #ef4444 !important;font-weight:700 !important;
+  }
   .tb-my-edit-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;}
   .tb-my-edit-bar .hint-ok{color:var(--ok);font-size:13px;font-weight:600;}
   .tb-savebar{font-size:13px;color:var(--ok);display:none;width:100%;text-align:center;}
@@ -6735,8 +6962,68 @@ function tbUpdateDaySummary(){
 }
 function tbAutosizeTextarea(el){
   if(!el || el.tagName!=='TEXTAREA') return;
-  el.style.height='auto';
-  el.style.height=Math.max(27, el.scrollHeight)+'px';
+  try{
+    var val = String(el.value || '');
+    // খালি হলে স্বাভাবিক এক-লাইন উচ্চতা (নিচের রোর মতো)
+    if(!val.trim()){
+      el.style.setProperty('height', '32px', 'important');
+      el.rows = 1;
+      return;
+    }
+    // মাপার আগে height 0 — scrollHeight সঠিক আসে
+    el.style.setProperty('height', '0px', 'important');
+    el.style.setProperty('overflow', 'hidden', 'important');
+    el.style.setProperty('max-height', 'none', 'important');
+    void el.offsetHeight;
+    var sh = el.scrollHeight || 0;
+    var lines = val.split(/\r?\n/).length;
+    // wrap ধরতে: অন্তত লাইনসংখ্যা × line-height
+    var h = Math.max(32, sh, lines * 17 + 10);
+    el.style.setProperty('height', h + 'px', 'important');
+    el.rows = Math.max(1, lines);
+    var td = el.closest && el.closest('td');
+    if(td){
+      td.style.setProperty('height', 'auto', 'important');
+      td.style.setProperty('overflow', 'visible', 'important');
+    }
+    var tr = el.closest && el.closest('tr');
+    if(tr) tr.style.setProperty('height', 'auto', 'important');
+  }catch(e){}
+}
+function tbAutosizeAllTextareas(root){
+  try{
+    var scope = root || document;
+    var list = scope.querySelectorAll('.tb-table textarea[data-field="col1"], .tb-table textarea.tb-col1');
+    for(var i=0;i<list.length;i++) tbAutosizeTextarea(list[i]);
+  }catch(e){}
+}
+function tbEnsureAllRowsEditable(body){
+  try{
+    body = body || document.getElementById('tbBody') || document.getElementById('tbMyEditBody') || document.getElementById('tbAdminEditBody');
+    if(!body) return;
+    var paper = body.closest && (body.closest('#tbMyEditPaper') || body.closest('#tbAdminEditPaper') || body.closest('.tb-paper'));
+    if(paper){ paper.style.pointerEvents = 'auto'; paper.style.opacity = ''; }
+    var wrap = body.closest && body.closest('.tb-wrap');
+    if(wrap){ wrap.style.pointerEvents = 'auto'; }
+    body.style.pointerEvents = 'auto';
+    body.querySelectorAll('tr[data-row-index]').forEach(function(tr){
+      tr.style.pointerEvents = 'auto';
+      tr.style.opacity = '';
+      tr.querySelectorAll('td').forEach(function(td){
+        td.style.pointerEvents = 'auto';
+        td.style.overflow = 'visible';
+      });
+      tr.querySelectorAll('input,textarea').forEach(function(el){
+        el.removeAttribute('readonly');
+        el.removeAttribute('disabled');
+        try{ el.readOnly = false; el.disabled = false; }catch(e2){}
+        el.style.pointerEvents = 'auto';
+        el.style.zIndex = '8';
+        el.style.userSelect = 'text';
+        el.style.webkitUserSelect = 'text';
+      });
+    });
+  }catch(e){}
 }
 function tbRecalcRow(tr){
   if(!tr) return;
@@ -7855,14 +8142,16 @@ async function loadMyTourBills(){
       const st = String(b.status||'Pending');
       const total = Number(b.total||0).toLocaleString('en-US',{maximumFractionDigits:2});
       const when = (typeof tbFormatDate==='function') ? tbFormatDate(b.submittedAtIso||b.createdAt) : String(b.submittedAtIso||b.createdAt||'').slice(0,16);
+      const canDel = (st !== 'Approved' && st !== 'Paid');
       return `<div class="tb-mybills-item">
         <div class="meta">
           <b>${escHtml(label)}</b>
           <span class="st st-${escHtml(st)}">${escHtml(st)}</span>
           <div class="hint">জমা: ${escHtml(when)} · ৳${escHtml(total)}</div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="viewMyTourBill(${i})">✏️ এডিট / দেখুন</button>
+        <div class="tb-my-actions">
+          <button type="button" class="btn btn-ghost btn-sm tb-btn-edit-view" onclick="viewMyTourBill(${i})">✏️ এডিট / দেখুন</button>
+          ${canDel ? `<button type="button" class="btn btn-ghost btn-sm tb-btn-delete-bill" onclick="deleteMyTourBill(${i})" title="বিল মুছুন">🗑️ ডিলিট</button>` : ''}
         </div>
       </div>`;
     }).join('');
@@ -7891,32 +8180,36 @@ function viewMyTourBill(idx){
   tbMyEditingId = String(b.id||'');
   let rows = tbNormalizeRows(b.rows||[]);
   if(!rows.length) rows = [tbBlankRow(1)];
-  // editable table — unique tbody id so main form #tbBody is not confused
+  // Admin দিনভিত্তিক · মেকানিক এডিট পেজের মতোই — সব কলাম editable input
   const tableWrap = tbTableHTML(rows, false).replace('id="tbBody"', 'id="tbMyEditBody"');
   const ymd = (typeof tbBillDateYmd==='function') ? tbBillDateYmd(b) : (b.billDateYmd||'');
   const label = b.billDate || ((typeof tbYmdToLabel==='function') ? tbYmdToLabel(ymd) : ymd) || '';
   const st = String(b.status||'Pending');
   const locked = (st === 'Approved' || st === 'Paid');
-  viewEl.innerHTML = `<div class="card" style="margin:0;border:1px solid var(--line)">
+  viewEl.innerHTML = `<div class="card" style="margin:0;border:2px solid #ea580c;background:var(--card)">
     <div class="tb-my-edit-bar">
       <div>
-        <h4 style="margin:0 0 4px">🧾 ${escHtml(label)} · <span class="st st-${escHtml(st)}">${escHtml(st)}</span></h4>
-        <div class="hint">${locked ? 'Approved/Paid বিল শুধু দেখা যাবে — এডিট লক' : 'নিচে এডিট করুন, তারপর সংরক্ষণ চাপুন'}</div>
+        <h4 style="margin:0 0 4px">🧾 ${escHtml(label)} · <span class="st st-${escHtml(st)}">${escHtml(st)}</span>
+          <span class="hint" style="font-weight:600"> · মেকানিক এডিট পেজ</span>
+        </h4>
+        <div class="hint">Bill ID: ${escHtml(String(b.id||''))}</div>
+        <div class="hint">${locked ? (st==='Paid'?'Paid বিল লক — শুধু দেখা যাবে':'Approved/Paid বিল শুধু দেখা যাবে — এডিট লক') : 'নিচে সব রো ও কলাম এডিট করুন (অ্যাডমিনের মতো), তারপর সংরক্ষণ চাপুন'}</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${locked ? '' : '<button type="button" class="btn btn-primary btn-sm" id="tbMySaveEditBtn">💾 সংরক্ষণ</button>'}
-        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('tbMyBillView').innerHTML='';tbMyEditingId=null;">বন্ধ</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="tbMyCloseEditBtn">বন্ধ</button>
       </div>
     </div>
     <div id="tbMyEditStatus" class="hint-ok" style="display:none;margin-bottom:8px"></div>
     <div class="tb-paper" id="tbMyEditPaper" ${locked?'style="pointer-events:none;opacity:.92"':''}>
-      ${tableWrap}
+      <div class="tb-edit-scroll" id="tbMyEditScroll">${tableWrap}</div>
       <div class="tb-sig">বিল প্রস্তুতকারীর স্বাক্ষর <input type="text" id="tbMyEditSignature" value="${escHtml(b.signature||'')}" ${locked?'readonly':''}></div>
     </div>
   </div>`;
-  // bind row calc / add blank on edit body
+
   const body = document.getElementById('tbMyEditBody');
   if(body && !locked){
+    try{ if(typeof tbEnsureAllRowsEditable==='function') tbEnsureAllRowsEditable(body); }catch(e){}
     body.addEventListener('input', function(e){
       const t=e.target;
       const tr=t&&t.closest&&t.closest('tr[data-row-index]');
@@ -7929,13 +8222,13 @@ function viewMyTourBill(idx){
       if(field==='col1' && typeof tbAutosizeTextarea==='function') tbAutosizeTextarea(t);
       const filled=Array.from(tr.querySelectorAll('[data-field]')).some(x=>String(x.value||'').trim()!=='');
       tr.classList.toggle('tb-row-filled', filled);
-      if(tr===body.lastElementChild && filled && typeof tbAddBlankRowIfNeeded==='function'){
-        // add blank into this body only
-        const rows = Array.from(body.querySelectorAll('tr[data-row-index]'));
-        const last = rows[rows.length-1];
+      if(tr===body.lastElementChild && filled){
+        const rows2 = Array.from(body.querySelectorAll('tr[data-row-index]'));
+        const last = rows2[rows2.length-1];
         const hasData = Array.from(last.querySelectorAll('[data-field]')).some(input=>String(input.value||'').trim()!=='');
         if(hasData){
-          body.insertAdjacentHTML('beforeend', tbRowHTML(tbBlankRow(rows.length+1)));
+          body.insertAdjacentHTML('beforeend', tbRowHTML(tbBlankRow(rows2.length+1)));
+          try{ if(typeof tbEnsureAllRowsEditable==='function') tbEnsureAllRowsEditable(body); }catch(err){}
         }
       }
     });
@@ -7944,16 +8237,29 @@ function viewMyTourBill(idx){
       const ta=tr.querySelector('textarea[data-field="col1"]');
       if(ta && typeof tbAutosizeTextarea==='function') tbAutosizeTextarea(ta);
     });
-    // ensure one blank row at end for adding
-    const rows = Array.from(body.querySelectorAll('tr[data-row-index]'));
-    if(rows.length){
-      const last = rows[rows.length-1];
+    const rows2 = Array.from(body.querySelectorAll('tr[data-row-index]'));
+    if(rows2.length){
+      const last = rows2[rows2.length-1];
       const hasData = Array.from(last.querySelectorAll('[data-field]')).some(input=>String(input.value||'').trim()!=='');
-      if(hasData) body.insertAdjacentHTML('beforeend', tbRowHTML(tbBlankRow(rows.length+1)));
+      if(hasData) body.insertAdjacentHTML('beforeend', tbRowHTML(tbBlankRow(rows2.length+1)));
     }
+    try{ if(typeof tbEnsureAllRowsEditable==='function') tbEnsureAllRowsEditable(body); }catch(e){}
+    setTimeout(function(){ try{ tbEnsureAllRowsEditable(body); tbAutosizeAllTextareas(body);}catch(e){} }, 50);
+    setTimeout(function(){ try{ tbAutosizeAllTextareas(body); tbEnsureAllRowsEditable(body);}catch(e){} }, 250);
   }
+  // sticky 2nd header row top = first header row height
+  try{
+    const sc = document.getElementById('tbMyEditScroll');
+    const th1 = sc && sc.querySelector('.tb-table thead tr:first-child th');
+    if(sc && th1){
+      const h = Math.ceil(th1.getBoundingClientRect().height || 42);
+      sc.style.setProperty('--tb-edit-head1-h', h + 'px');
+    }
+  }catch(e){}
   const saveBtn = document.getElementById('tbMySaveEditBtn');
   if(saveBtn) saveBtn.onclick = function(){ saveMyTourBillEdit(idx); };
+  const closeBtn = document.getElementById('tbMyCloseEditBtn');
+  if(closeBtn) closeBtn.onclick = function(){ viewEl.innerHTML=''; tbMyEditingId=null; };
   try{ viewEl.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){}
 }
 async function saveMyTourBillEdit(idx){
@@ -8032,11 +8338,53 @@ function printMyTourBill(idx){
     signature
   }, 'My Tour Bill');
 }
+async function deleteMyTourBill(idx){
+  const b = tbMyBillsCache[idx];
+  if(!b || !b.id){ alert('বিল পাওয়া যায়নি'); return; }
+  const st = String(b.status||'Pending');
+  if(st==='Approved' || st==='Paid'){ alert('Approved/Paid বিল মুছা যায় না।'); return; }
+  const ymd = (typeof tbBillDateYmd==='function') ? tbBillDateYmd(b) : (b.billDateYmd||'');
+  const label = b.billDate || ((typeof tbYmdToLabel==='function') ? tbYmdToLabel(ymd) : ymd) || b.id;
+  if(!confirm('এই ট্যুরবিল মুছে ফেলবেন?\n\nতারিখ: '+label+'\nস্ট্যাটাস: '+st)) return;
+  try{
+    if(!fbAuth.currentUser){ alert('Cloud সাইন-ইন নেই — লগআউট করে আবার লগইন করুন'); return; }
+    const u = tbCurrentUser();
+    const mid = String(u&&u.id||'');
+    const phone = String(u&&u.phone||'');
+    const bid = String(b.mechanicId||'');
+    const bph = String(b.mechanicPhone||'');
+    if(!((mid && bid===mid) || (phone && (bph===phone || bid===phone)))){
+      alert('এই বিল আপনার নয় — মুছা যাবে না'); return;
+    }
+    const copy = Object.assign({}, b, {
+      deletedAt: new Date().toISOString(),
+      deletedBy: mid || phone || 'mechanic',
+      deletedByRole: 'mechanic',
+      previousStatus: st
+    });
+    delete copy.id;
+    try{ await tourBillsRecycleRef(b.id).set(copy); }catch(eArch){ console.warn(eArch); }
+    await tourBillsRef(b.id).remove();
+    if(tbMyEditingId && String(tbMyEditingId)===String(b.id)){
+      tbMyEditingId = null;
+      const v = document.getElementById('tbMyBillView');
+      if(v) v.innerHTML = '';
+    }
+    alert('ট্যুরবিল মুছে ফেলা হয়েছে');
+    await loadMyTourBills();
+  }catch(err){
+    const code = String((err&&(err.code||err.message))||err||'');
+    alert(/permission/i.test(code) ? ('ডিলিট অনুমতি নেই\n'+code) : ('মুছা যায়নি: '+code));
+  }
+}
 window.viewMyTourBill = viewMyTourBill;
 window.printMyTourBill = printMyTourBill;
 window.loadMyTourBills = loadMyTourBills;
 window.tbToggleMyBillsPanel = tbToggleMyBillsPanel;
 window.saveMyTourBillEdit = saveMyTourBillEdit;
+window.deleteMyTourBill = deleteMyTourBill;
+window.tbAutosizeAllTextareas = tbAutosizeAllTextareas;
+window.tbEnsureAllRowsEditable = tbEnsureAllRowsEditable;
 
 function bindTourBillEvents(){
   const body=document.getElementById('tbBody');
@@ -8059,17 +8407,29 @@ function bindTourBillEvents(){
       if(field==='col1') tbAutosizeTextarea(t);
       const filled=Array.from(tr.querySelectorAll('[data-field]')).some(x=>String(x.value||'').trim()!=='');
       tr.classList.toggle('tb-row-filled',filled);
-      if(tr===body.lastElementChild && filled) tbAddBlankRowIfNeeded();
+      if(tr===body.lastElementChild && filled){
+        tbAddBlankRowIfNeeded();
+        try{ tbEnsureAllRowsEditable(body); }catch(e){}
+      }
       // দৈনিক যোগফল লাইভ আপডেট
       clearTimeout(window._tbDaySumT);
       window._tbDaySumT = setTimeout(function(){ try{tbUpdateDaySummary();}catch(e){} try{tbMeasureStickyHeader();}catch(e){} }, 120);
     });
-    // প্রাথমিক অটোসাইজ + মোট
+    // প্রাথমিক অটোসাইজ + মোট — সব রো এডিটযোগ্য
+    try{ tbEnsureAllRowsEditable(body); }catch(e){}
     body.querySelectorAll('tr[data-row-index]').forEach(tr=>{
       tbRecalcRow(tr);
       const ta=tr.querySelector('textarea[data-field="col1"]');
       if(ta) tbAutosizeTextarea(ta);
     });
+    function _tbRefreshRows(){
+      try{ tbEnsureAllRowsEditable(body); }catch(e){}
+      try{ tbAutosizeAllTextareas(body); }catch(e){}
+      try{ tbMeasureStickyHeader(); }catch(e){}
+    }
+    setTimeout(_tbRefreshRows, 40);
+    setTimeout(_tbRefreshRows, 250);
+    setTimeout(_tbRefreshRows, 700);
     // প্রাথমিক দৈনিক সারাংশ
     try{ tbUpdateDaySummary(); }catch(e){}
   }
@@ -8892,10 +9252,13 @@ function viewMechanicTourBills(mechanicId){
         <button type="button" class="btn btn-ghost btn-sm" id="tbRangeAll">সব তারিখ</button>
         <span class="hint" id="tbRangeHint">${payload ? (payload.billCount+' টি জমা · '+dayCount+' দিন') : 'কোনো ডেটা নেই'}</span>
       </div>
+      <div id="tbAdminDayBills" style="margin:12px 0"></div>
+      <div id="tbAdminEditHost" style="margin-top:12px"></div>
       <div id="tbCombinedPreview">${tbCombinedPreviewHTML(payload)}</div>
     </div>`);
     const main=document.querySelector('.admin-home-main');
     if(main){ main.style.maxWidth='100%'; main.style.width='100%'; }
+    try{ tbAdminRenderDayBillList(mid); }catch(e){ console.warn(e); }
     const back=document.getElementById('tbViewBack');
     if(back) back.onclick=()=>{ tbAdminViewMechanicId=''; adminTab='tourBills'; go('adminDashboard'); };
     const apply=()=>{
@@ -8938,12 +9301,13 @@ function viewTourBill(id){
       alert('Tour Bill পাওয়া যায়নি। Refresh করে আবার চেষ্টা করুন।');
       return;
     }
-    // মেকানিক ভিউতে নিয়ে যাই (একই আইডির সব দিন)
+    // মেকানিক ভিউ + সরাসরি সেই বিলের এডিট পেজ (মেকানিক এডিট রোলের মতো)
     const mid = String(b.mechanicId || b.mechanicPhone || b.mechanicName || '');
     if(mid){
       const ymd = tbBillDateYmd(b);
       if(ymd){ tbAdminRangeFrom = ymd; tbAdminRangeTo = ymd; }
       viewMechanicTourBills(mid);
+      setTimeout(function(){ try{ adminEditTourBill(billId); }catch(e){} }, 80);
       return;
     }
     const when=escHtml(tbFormatDate(b.createdAt||b.submittedAtIso));
@@ -8979,6 +9343,221 @@ function viewTourBill(id){
     alert('VIEW খোলা যায়নি: '+(err&&err.message?err.message:err));
   }
 }
+
+/** অ্যাডমিন: মেকানিকের দিনভিত্তিক বিল লিস্ট — মেকানিক এডিট পেজের মতো খোলা যায় */
+function tbAdminRenderDayBillList(mechanicId){
+  const box = document.getElementById('tbAdminDayBills');
+  if(!box) return;
+  const mid = String(mechanicId||'');
+  const bills = tbMechanicBillsInRange(mid, tbAdminRangeFrom||'', tbAdminRangeTo||'');
+  if(!bills.length){
+    box.innerHTML = '<div class="empty">এই রেঞ্জে এডিট করার মতো আলাদা জমা নেই</div>';
+    return;
+  }
+  box.innerHTML = `<div class="card" style="margin:0;border:1px solid var(--line);padding:12px">
+    <h4 style="margin:0 0 8px">✏️ দিনভিত্তিক বিল · মেকানিক এডিট পেজ</h4>
+    <p class="hint" style="margin:0 0 10px">নিচের <b>এডিট</b> চাপলে মেকানিকের মতোই একই এডিট টেবিল খুলবে — রো এডিট করে সংরক্ষণ করা যাবে।</p>
+    <div class="tb-mybills-list">${bills.map(b=>{
+      const ymd = (typeof tbBillDateYmd==='function') ? tbBillDateYmd(b) : (b.billDateYmd||'');
+      const label = b.billDate || ((typeof tbYmdToLabel==='function') ? tbYmdToLabel(ymd) : ymd) || '—';
+      const st = String(b.status||'Pending');
+      const total = Number(b.total||0).toLocaleString('en-US',{maximumFractionDigits:2});
+      const when = (typeof tbFormatDate==='function') ? tbFormatDate(b.submittedAtIso||b.createdAt) : String(b.submittedAtIso||b.createdAt||'').slice(0,16);
+      const locked = (st==='Paid');
+      return `<div class="tb-mybills-item">
+        <div class="meta">
+          <b>${escHtml(label)}</b>
+          <span class="st st-${escHtml(st)}">${escHtml(st)}</span>
+          <div class="hint">জমা: ${escHtml(when)} · ৳${escHtml(total)} · ID: ${escHtml(String(b.id||'').slice(0,12))}</div>
+        </div>
+        <div class="tb-my-actions">
+          <button type="button" class="btn btn-ghost btn-sm tb-btn-edit-view" data-bid="${escHtml(String(b.id))}" onclick="adminEditTourBill(this.getAttribute('data-bid'))">✏️ এডিট / দেখুন</button>
+          ${locked?'':'<button type="button" class="btn btn-ghost btn-sm" data-bid="'+escHtml(String(b.id))+'" onclick="tbPrintAdminBill(this.getAttribute(\'data-bid\'))">🖨️</button>'}
+        </div>
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+/** অ্যাডমিন → মেকানিকের একই এডিট পেজ (editable rows) */
+function adminEditTourBill(billId){
+  const id = String(billId||'');
+  const b = (tbAdminBills||[]).find(x=>String(x.id)===id);
+  const host = document.getElementById('tbAdminEditHost');
+  if(!b){
+    alert('Tour Bill পাওয়া যায়নি। Refresh করে আবার চেষ্টা করুন।');
+    return;
+  }
+  if(!host){
+    // full page fallback
+    const app=document.getElementById('app');
+    if(app) app.innerHTML='';
+    adminTab='tourBills';
+    adminShell(`<div class="card tb-admin-card tb-admin-fullview">
+      <div class="card-head" style="flex-wrap:wrap;gap:10px">
+        <div><h3 style="margin:0">✏️ Tour Bill এডিট</h3>
+          <div class="hint">${escHtml(b.mechanicName||'')} · ${escHtml(b.mechanicPhone||'')} · ${escHtml(String(b.status||'Pending'))}</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="tbAdminEditBack">⬅️ Back</button>
+      </div>
+      <div id="tbAdminEditHost"></div>
+    </div>`);
+    const back=document.getElementById('tbAdminEditBack');
+    if(back) back.onclick=()=>{
+      const mid=String(b.mechanicId||b.mechanicPhone||'');
+      if(mid) viewMechanicTourBills(mid);
+      else { adminTab='tourBills'; go('adminDashboard'); }
+    };
+  }
+  const host2 = document.getElementById('tbAdminEditHost');
+  if(!host2) return;
+
+  let rows = tbNormalizeRows(b.rows||[]);
+  if(!rows.length) rows = [tbBlankRow(1)];
+  const tableWrap = tbTableHTML(rows, false).replace('id="tbBody"', 'id="tbAdminEditBody"');
+  const ymd = (typeof tbBillDateYmd==='function') ? tbBillDateYmd(b) : (b.billDateYmd||'');
+  const label = b.billDate || ((typeof tbYmdToLabel==='function') ? tbYmdToLabel(ymd) : ymd) || '';
+  const st = String(b.status||'Pending');
+  // Paid লক; বাকি স্ট্যাটাস অ্যাডমিন এডিট করতে পারবে (মেকানিক ফর্মের মতো)
+  const locked = (st === 'Paid');
+
+  host2.innerHTML = `<div class="card" style="margin:0;border:2px solid #ea580c;background:var(--card)">
+    <div class="tb-my-edit-bar">
+      <div>
+        <h4 style="margin:0 0 4px">🧾 ${escHtml(label)} · <span class="st st-${escHtml(st)}">${escHtml(st)}</span>
+          <span class="hint" style="font-weight:600"> · মেকানিক এডিট পেজ</span>
+        </h4>
+        <div class="hint">${escHtml(b.mechanicName||'')} · ${escHtml(b.mechanicPhone||'')} · Bill ID: ${escHtml(String(b.id||''))}</div>
+        <div class="hint">${locked ? 'Paid বিল লক — শুধু দেখা যাবে' : 'নিচে রো এডিট করুন (মেকানিকের মতো), তারপর সংরক্ষণ চাপুন'}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${locked ? '' : '<button type="button" class="btn btn-primary btn-sm" id="tbAdminSaveEditBtn">💾 সংরক্ষণ</button>'}
+        <button type="button" class="btn btn-ghost btn-sm" id="tbAdminCloseEditBtn">বন্ধ</button>
+      </div>
+    </div>
+    <div id="tbAdminEditStatus" class="hint-ok" style="display:none;margin-bottom:8px"></div>
+    <div class="tb-paper" id="tbAdminEditPaper" ${locked?'style="pointer-events:none;opacity:.92"':''}>
+      <div class="tb-edit-scroll" id="tbAdminEditScroll">${tableWrap}</div>
+      <div class="tb-sig">বিল প্রস্তুতকারীর স্বাক্ষর <input type="text" id="tbAdminEditSignature" value="${escHtml(b.signature||'')}" ${locked?'readonly':''}></div>
+    </div>
+  </div>`;
+
+  const body = document.getElementById('tbAdminEditBody');
+  if(body && !locked){
+    body.addEventListener('input', function(e){
+      const t=e.target;
+      const tr=t&&t.closest&&t.closest('tr[data-row-index]');
+      if(!tr) return;
+      const field=t.getAttribute('data-field');
+      if(field==='total'){ t.dataset.manual = String(t.value||'').trim() ? '1' : '0'; }
+      if(['taka','foodMorning','foodNoon','foodNight','stay'].includes(field)){
+        try{ if(typeof tbRecalcRow==='function') tbRecalcRow(tr); }catch(err){}
+      }
+      if(field==='col1' && typeof tbAutosizeTextarea==='function') tbAutosizeTextarea(t);
+      const filled=Array.from(tr.querySelectorAll('[data-field]')).some(x=>String(x.value||'').trim()!=='');
+      tr.classList.toggle('tb-row-filled', filled);
+      if(tr===body.lastElementChild && filled){
+        const rows2 = Array.from(body.querySelectorAll('tr[data-row-index]'));
+        const last = rows2[rows2.length-1];
+        const hasData = Array.from(last.querySelectorAll('[data-field]')).some(input=>String(input.value||'').trim()!=='');
+        if(hasData) body.insertAdjacentHTML('beforeend', tbRowHTML(tbBlankRow(rows2.length+1)));
+      }
+    });
+    body.querySelectorAll('tr[data-row-index]').forEach(tr=>{
+      try{ if(typeof tbRecalcRow==='function') tbRecalcRow(tr); }catch(e){}
+      const ta=tr.querySelector('textarea[data-field="col1"]');
+      if(ta && typeof tbAutosizeTextarea==='function') tbAutosizeTextarea(ta);
+    });
+    const rows2 = Array.from(body.querySelectorAll('tr[data-row-index]'));
+    if(rows2.length){
+      const last = rows2[rows2.length-1];
+      const hasData = Array.from(last.querySelectorAll('[data-field]')).some(input=>String(input.value||'').trim()!=='');
+      if(hasData) body.insertAdjacentHTML('beforeend', tbRowHTML(tbBlankRow(rows2.length+1)));
+    }
+    try{ if(typeof tbEnsureAllRowsEditable==='function') tbEnsureAllRowsEditable(body); }catch(e){}
+    setTimeout(function(){ try{ tbAutosizeAllTextareas(body); tbEnsureAllRowsEditable(body);}catch(e){} }, 50);
+    setTimeout(function(){ try{ tbAutosizeAllTextareas(body);}catch(e){} }, 250);
+  }
+  try{
+    const sc = document.getElementById('tbAdminEditScroll');
+    const th1 = sc && sc.querySelector('.tb-table thead tr:first-child th');
+    if(sc && th1){
+      const h = Math.ceil(th1.getBoundingClientRect().height || 42);
+      sc.style.setProperty('--tb-edit-head1-h', h + 'px');
+    }
+  }catch(e){}
+  const saveBtn = document.getElementById('tbAdminSaveEditBtn');
+  if(saveBtn) saveBtn.onclick = function(){ adminSaveTourBillEdit(id); };
+  const closeBtn = document.getElementById('tbAdminCloseEditBtn');
+  if(closeBtn) closeBtn.onclick = function(){ host2.innerHTML=''; };
+  try{ host2.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){}
+}
+
+async function adminSaveTourBillEdit(billId){
+  const id = String(billId||'');
+  const b = (tbAdminBills||[]).find(x=>String(x.id)===id);
+  if(!b || !b.id){ alert('বিল পাওয়া যায়নি'); return; }
+  const st = String(b.status||'Pending');
+  if(st==='Paid'){
+    alert('Paid বিল আর এডিট করা যায় না।');
+    return;
+  }
+  const rows = tbCollectRowsFromBody('tbAdminEditBody');
+  if(!rows.length){ alert('কমপক্ষে একটি ভর্তি রো রাখুন'); return; }
+  const signature = String((document.getElementById('tbAdminEditSignature')||{}).value||'').trim();
+  const total = rows.reduce((sum,r)=>sum+(typeof tbParseAmt==='function'?tbParseAmt(r.total):Number(r.total)||0),0);
+  let billDate = b.billDate || '';
+  let billDateYmd = b.billDateYmd || '';
+  for(const r of rows){
+    const k = (typeof tbExtractDateKey==='function') ? tbExtractDateKey(r.col1) : '';
+    if(k){ billDate = k; break; }
+  }
+  if(billDate && typeof tbParseDateKeyToYmd==='function'){
+    billDateYmd = tbParseDateKeyToYmd(billDate) || billDateYmd;
+  }
+  const btn = document.getElementById('tbAdminSaveEditBtn');
+  if(btn){ btn.disabled = true; btn.textContent = 'সেভ হচ্ছে...'; }
+  try{
+    if(!fbAuth.currentUser) throw new Error('AUTH_REQUIRED');
+    const patch = {
+      rows,
+      signature,
+      total,
+      billDate: billDate || b.billDate || '',
+      billDateYmd: billDateYmd || b.billDateYmd || '',
+      updatedAt: new Date().toISOString(),
+      editedAt: new Date().toISOString(),
+      editedByRole: 'admin',
+      status: st === 'Rejected' ? 'Pending' : st
+    };
+    await tourBillsRef(b.id).update(patch);
+    Object.assign(b, patch);
+    const stEl = document.getElementById('tbAdminEditStatus');
+    if(stEl){ stEl.style.display='block'; stEl.textContent = '✅ সংরক্ষণ হয়েছে · ৳'+Number(total).toLocaleString('en-US',{maximumFractionDigits:2}); }
+    try{ toast('✅ ট্যুরবিল আপডেট হয়েছে'); }catch(e){}
+    // refresh combined preview + day list
+    try{
+      const mid = String(b.mechanicId || b.mechanicPhone || '');
+      const payload = tbCombinedBillPayload(mid, tbAdminRangeFrom, tbAdminRangeTo);
+      const prev = document.getElementById('tbCombinedPreview');
+      if(prev) prev.innerHTML = tbCombinedPreviewHTML(payload);
+      tbAdminRenderDayBillList(mid);
+    }catch(e){}
+    // reopen editor with fresh data
+    try{ adminEditTourBill(id); }catch(e){}
+  }catch(err){
+    const code = String((err&&(err.code||err.message))||'');
+    if(/AUTH_REQUIRED/i.test(code)) alert('লগইন সেশন শেষ — আবার লগইন করুন');
+    else if(/permission/i.test(code+' '+String(err&&err.message||''))) alert('সেভ অনুমতি নেই — Firebase Rules চেক করুন');
+    else alert('সেভ ব্যর্থ: '+(err&&err.message?err.message:code));
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '💾 সংরক্ষণ'; }
+  }
+}
+
+window.adminEditTourBill = adminEditTourBill;
+window.adminSaveTourBillEdit = adminSaveTourBillEdit;
+window.tbAdminRenderDayBillList = tbAdminRenderDayBillList;
 window.viewTourBill = viewTourBill;
 window.viewMechanicTourBills = viewMechanicTourBills;
 window.tbPrintAdminBill = tbPrintAdminBill;
