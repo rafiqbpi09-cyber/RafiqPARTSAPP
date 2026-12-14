@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-14-no-preload-screen.28';
+window.APP_VERSION = '2026-12-14-all-roles-power-logout.39';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -1676,7 +1676,7 @@ window.APP_VERSION = '2026-12-14-no-preload-screen.28';
     }
   }
   @media(max-width:400px){
-    .admin-tb-actions .admin-tb-icon[title="নোটিফিকেশন"]{display:none;}
+    /* নোটিফিকেশন সব রোলে দেখাবে — মোবাইলেও */
     .admin-kpi-row{gap:8px;}
     .admin-tb-search{width:84px;max-width:84px;}
     .admin-mod-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:12px 8px !important;}
@@ -5740,6 +5740,43 @@ function showSavedToast(msg){
   clearTimeout(_saveToastTimer);
   _saveToastTimer = setTimeout(()=>{ box.classList.remove('show'); }, 2200);
 }
+// সব রোল/মডিউলে সফল অ্যাকশনের floating toast — toast() কলও একই পথে যাবে
+window.showSavedToast = showSavedToast;
+window.toast = function(msg, bad){
+  if(bad){ try{ alert(String(msg||'')); }catch(e){} return; }
+  try{ showSavedToast(String(msg||'✅ সেভ হয়েছে')); }catch(e){ try{ alert(String(msg||'')); }catch(e2){} }
+};
+/* ================= Power / Logout icon (all roles) ================= */
+function powerIconSVG(size, stroke){
+  size = size || 22; stroke = stroke || '#fff';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2v10" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/><path d="M6.7 5.8a8 8 0 1 0 10.6 0" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+}
+function powerIconBadgeHTML(iconSize){
+  iconSize = iconSize || 18;
+  const box = iconSize + 14;
+  return `<span class="power-off-badge" style="display:inline-flex;width:${box}px;height:${box}px;border-radius:50%;align-items:center;justify-content:center;background:#111;box-shadow:0 0 10px rgba(255,255,255,.28);flex-shrink:0">${powerIconSVG(iconSize,'#fff')}</span>`;
+}
+function doAppLogout(goTo){
+  try{ if(typeof fbAuth!=='undefined' && fbAuth.signOut) fbAuth.signOut(); }catch(e){}
+  DB.session={role:null,user:null};
+  go(goTo||'landing');
+}
+function logoutBtnTopbarHTML(id, goTo){
+  id = id || 'logout';
+  const dest = goTo || 'landing';
+  const label = (typeof t==='function'?t('logout'):'লগআউট');
+  return `<button type="button" class="btn btn-ghost btn-sm logout-power-btn" id="${id}" title="${label}" style="color:#fff;border-color:rgba(255,255,255,.35);display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-weight:700">${powerIconBadgeHTML(14)}<span>${label}</span></button>`;
+}
+function logoutBtnBlockHTML(goTo){
+  const dest = goTo || 'landing';
+  return `<button type="button" class="btn btn-block logout-power-block" style="margin-top:6px;background:#dc2626;color:#fff;border:2px solid #b91c1c;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 14px;border-radius:12px;box-shadow:0 4px 14px rgba(220,38,38,.35)" onclick="if(confirm('লগআউট করবেন?')){closeModal();doAppLogout('${dest}');}">${powerIconBadgeHTML(18)}<span>লগআউট</span></button>`;
+}
+function powerNavIconHTML(){
+  // bottom-nav compact power icon (red)
+  return `<span style="display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;background:#111">${powerIconSVG(16,'#fff')}</span>`;
+}
+window.powerIconSVG=powerIconSVG;window.powerIconBadgeHTML=powerIconBadgeHTML;window.doAppLogout=doAppLogout;window.logoutBtnTopbarHTML=logoutBtnTopbarHTML;window.logoutBtnBlockHTML=logoutBtnBlockHTML;
+
 // Bottom navigation bar (Dealer/PE/Admin) — items: [{key,icon,label,onclick}]
 function bottomNavHTML(items, activeKey){
   return `<div class="bottom-nav">${items.map(it=>`<button type="button" class="bottom-nav-item ${activeKey===it.key?'active':''}${it.cls?' '+it.cls:''}" onclick="${it.onclick}"><span class="bn-icon">${it.icon}</span><span>${it.label}</span></button>`).join('')}</div>`;
@@ -5765,6 +5802,7 @@ function showDealerMoreMenu(){
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='profile';go('dealerPortal')">👤 আমার প্রোফাইল</button>
       <button class="btn btn-ghost btn-block theme-toggle" onclick="closeModal();toggleTheme()">${typeof themeBtnLabel==='function'?themeBtnLabel():'🌙'}</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal()">বাতিল</button>
+      ${logoutBtnBlockHTML('landing')}
     </div>`);
 }
 // Left sidebar (desktop) with METAL branding — Admin Panel only
@@ -5866,6 +5904,7 @@ function showAdminMoreMenu(){
       <button class="btn btn-ghost btn-block" onclick="closeModal();try{if(window.DLG&&DLG._t&&DLG._t.LG){DLG._t.LG.ui.view='perm';}}catch(e){};adminTab='dealerLedger';go('adminDashboard')">🔑 Ledger অনুমতি</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='settings';go('adminDashboard')">🔧 সেটিংস</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal()">বাতিল</button>
+      ${logoutBtnBlockHTML('landing')}
     </div>`);
 }
 function peBottomNavHTML(){
@@ -5875,7 +5914,7 @@ function peBottomNavHTML(){
     {key:'requisitions',icon:'📝',label:'রিকুইজিশন',onclick:"peTab='requisitions';go('peDashboard')"},
     {key:'dealerLedger',icon:'📒',label:'দেনা-পাওনা',onclick:"peTab='dealerLedger';go('peDashboard')"},
     {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
-    {key:'logout',icon:'🚪',label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){DB.session={role:null,user:null};go('landing');}"}
+    {key:'logout',icon:powerNavIconHTML(),label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){doAppLogout('landing');}"}
   ], peTab);
 }
 
@@ -7481,7 +7520,7 @@ const MTR = (function(){
               try{ localStorage.removeItem(LS_PERM_DISMISS); }catch(e){}
               stopPermNag();
               hidePermissionGuide();
-              try{ alert('✅ নোটিফিকেশন চালু হয়েছে। সন্ধ্যায় টুর বিল রিমাইন্ডার আসবে।'); }catch(e){}
+              try{ showSavedToast('✅ নোটিফিকেশন চালু হয়েছে'); }catch(e){}
             } else {
               // Allow হয়নি — ন্যাগ চালিয়ে যাবে
               showPermissionGuide('denied');
@@ -8085,7 +8124,7 @@ function saveTourBillDraft(){
     if(hint) hint.textContent = ok
       ? ('✅ ড্রাফট সেভ হয়েছে · '+new Date(nowIso).toLocaleString('bn-BD')+' — পরে এখান থেকে আবার চালিয়ে যেতে পারবেন')
       : '⚠️ ড্রাফট সেভ ব্যর্থ (ডিভাইস স্টোরেজ পূর্ণ হতে পারে)';
-    try{ toast(ok?'✅ ড্রাফট সেভ হয়েছে':'⚠️ ড্রাফট সেভ হয়নি'); }catch(e){}
+    try{ showSavedToast(ok?'✅ ড্রাফট সেভ হয়েছে':'⚠️ ড্রাফট সেভ হয়নি'); }catch(e){ try{ toast(ok?'✅ ড্রাফট সেভ হয়েছে':'⚠️ ড্রাফট সেভ হয়নি'); }catch(e2){} }
   }finally{
     tbSaveBusy=false; tbSetSavingState(false, 'draft');
   }
@@ -8147,7 +8186,7 @@ async function saveTourBill(){
     tbRows=[tbBlankRow(1)];
     tbDraftId = crypto.randomUUID ? crypto.randomUUID() : ('tb-' + Date.now() + '-' + Math.random().toString(36).slice(2));
     mechanicTab='tourbill'; go('mechanicDashboard');
-    try{ toast('✅ এডমিনে জমা হয়েছে · টপ পেজ অটো আপডেট'); }catch(e){}
+    try{ showSavedToast('✅ এডমিনে জমা হয়েছে'); }catch(e){ try{ toast('✅ এডমিনে জমা হয়েছে'); }catch(e2){ alert('✅ এডমিনে জমা হয়েছে'); } }
   }catch(err){
     const code = (err && (err.code||err.message)) ? String(err.code||err.message) : '';
     if(code==='AUTH_REQUIRED' || /AUTH_REQUIRED/i.test(code)) alert('আপনার লগইন সেশন শেষ হয়েছে। আবার লগইন করুন।');
@@ -8425,7 +8464,7 @@ async function saveMyTourBillEdit(idx){
     }catch(e){ console.warn('top auto-fill after edit', e); }
     const stEl = document.getElementById('tbMyEditStatus');
     if(stEl){ stEl.style.display='block'; stEl.textContent = '✅ সংরক্ষণ হয়েছে · ৳'+Number(total).toLocaleString('en-US',{maximumFractionDigits:2}); }
-    try{ toast('✅ ট্যুরবিল আপডেট হয়েছে'); }catch(e){}
+    try{ showSavedToast('✅ ট্যুরবিল আপডেট হয়েছে'); }catch(e){}
     // refresh list totals
     try{ loadMyTourBills().then(()=>{ /* keep editor open with fresh data */ const i2 = tbMyBillsCache.findIndex(x=>String(x.id)===String(b.id)); if(i2>=0) viewMyTourBill(i2); }); }catch(e){}
   }catch(err){
@@ -8487,7 +8526,7 @@ async function deleteMyTourBill(idx){
       const v = document.getElementById('tbMyBillView');
       if(v) v.innerHTML = '';
     }
-    alert('ট্যুরবিল মুছে ফেলা হয়েছে');
+    try{ showSavedToast('🗑️ Delete successful'); }catch(e){ alert('🗑️ Delete successful'); }
     await loadMyTourBills();
   }catch(err){
     const code = String((err&&(err.code||err.message))||err||'');
@@ -8931,7 +8970,7 @@ async function ttsSyncFromDaily(){
       }
     });
     ttsUpdateFooterSums();
-    try{ toast('✅ দৈনিক Tour Bill থেকে টপ পেজ আপডেট হয়েছে'); }catch(e){}
+    try{ showSavedToast('✅ টপ পেজ আপডেট হয়েছে'); }catch(e){}
   }catch(e){
     alert('দৈনিক বিল থেকে সিঙ্ক হয়নি: '+(e&&e.message?e.message:e));
   }
@@ -8953,7 +8992,7 @@ async function ttsSaveDraft(){
       updatedAt:new Date().toISOString()
     });
     await tourBillTopsRef(id).set(Object.assign({}, payload, {id}));
-    try{ toast('💾 টপ পেজ ড্রাফট সেভ হয়েছে'); }catch(e){}
+    try{ showSavedToast('✅ টপ পেজ ড্রাফট সেভ হয়েছে'); }catch(e){}
   }catch(err){
     const msg=String(err&&(err.message||err.code)||err);
     if(/permission/i.test(msg)) alert('টপ পেজ সেভ অনুমতি নেই। Firebase Rules-এ tourBillTops path যোগ করুন (auth != null)।');
@@ -8985,8 +9024,7 @@ async function ttsSendAdmin(){
     await tourBillTopsRef(id).set(payload);
     // Send Admin-এর সময়ও দৈনিক বিল থেকে ১–৩১ অটো-ফিল
     try{ await ttsAutoFillTopFromDaily(u, ym); }catch(e){ console.warn(e); }
-    try{ toast('✅ এডমিনে টপ পেজ জমা হয়েছে'); }catch(e){}
-    alert('সফলভাবে এডমিনে জমা হয়েছে।');
+    try{ showSavedToast('✅ এডমিনে জমা হয়েছে'); }catch(e){ try{ toast('✅ এডমিনে জমা হয়েছে'); }catch(e2){ alert('✅ এডমিনে জমা হয়েছে'); } }
   }catch(err){
     const msg=String(err&&(err.message||err.code)||err);
     if(/permission/i.test(msg)) alert('জমা অনুমতি নেই। Firebase Rules-এ tourBillTops path-এ authenticated read/write দিন।');
@@ -9663,7 +9701,7 @@ async function adminSaveTourBillEdit(billId){
     Object.assign(b, patch);
     const stEl = document.getElementById('tbAdminEditStatus');
     if(stEl){ stEl.style.display='block'; stEl.textContent = '✅ সংরক্ষণ হয়েছে · ৳'+Number(total).toLocaleString('en-US',{maximumFractionDigits:2}); }
-    try{ toast('✅ ট্যুরবিল আপডেট হয়েছে'); }catch(e){}
+    try{ showSavedToast('✅ ট্যুরবিল আপডেট হয়েছে'); }catch(e){}
     // refresh combined preview + day list
     try{
       const mid = String(b.mechanicId || b.mechanicPhone || '');
@@ -9729,7 +9767,7 @@ async function tbResetBillsToRecycle(mechanicId, fromYmd, toYmd){
     }
     const idSet = new Set(bills.map(b=>String(b.id)));
     tbAdminBills = tbAdminBills.filter(b=>!idSet.has(String(b.id)));
-    try{ toast('♻️ Recycling-এ পাঠানো হয়েছে'); }catch(e){}
+    try{ showSavedToast('✅ Recycling-এ পাঠানো হয়েছে'); }catch(e){}
     alert('রিসেট সম্পন্ন। '+bills.length+' টি বিল Recycling Tour Bill-এ আছে।');
     tbAdminViewMechanicId = '';
     adminTab = 'tourBills';
@@ -9910,7 +9948,7 @@ async function tbRestoreFromRecycle(mechanicId){
       await tourBillsRef(id).set(copy);
       await tourBillsRecycleRef(id).remove();
     }
-    try{ toast('✅ Restore হয়েছে'); }catch(e){}
+    try{ showSavedToast('✅ Restore হয়েছে'); }catch(e){}
     alert('Restore সম্পন্ন।');
     await loadTourBillsAdmin();
     adminTab='tourBills';
@@ -10221,7 +10259,7 @@ async function viewTourBillTop(id){
       if(!mid||!ym){ alert('মেকানিক/মাস পাওয়া যায়নি'); return; }
       await ttsAutoFillTopFromDaily({id:mid, name:t.mechanicName, phone:t.mechanicPhone, territory:t.territory}, ym);
       await viewTourBillTop(id);
-      try{ toast('✅ দৈনিক Tour Bill থেকে তারিখ সারি পূরণ হয়েছে'); }catch(e){}
+      try{ showSavedToast('✅ তারিখ সারি পূরণ হয়েছে'); }catch(e){}
     }catch(err){
       alert('সিঙ্ক ব্যর্থ: '+(err&&err.message?err.message:err));
     }
@@ -10292,7 +10330,7 @@ function openPartsCatalogForm(id=''){
     else DB.catalogs.push({id:'CAT-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),model,driveLink,createdAt:now.toISOString(),createdAtDisplay:now.toLocaleDateString('en-GB'),updatedAt:now.toISOString(),updatedAtDisplay:now.toLocaleDateString('en-GB'),updatedBy:by});
     if(!await saveDB(['catalogs'])){alert('Catalog Firebase-এ সেভ হয়নি। আবার চেষ্টা করুন।');return;} closeModal(); showSavedToast(existing?'✅ Catalog updated':'✅ Catalog added'); go('partsCatalog');
   };
-  if(existing)document.getElementById('catDeleteBtn').onclick=async()=>{if(!confirm(`"${existing.model}" Catalog delete করবেন?`))return;DB.catalogs=DB.catalogs.filter(c=>String(c.id)!==String(existing.id));if(!await saveDB(['catalogs'])){alert('Catalog delete Firebase-এ সেভ হয়নি।');return;}closeModal();showSavedToast('🗑️ Catalog deleted');go('partsCatalog');};
+  if(existing)document.getElementById('catDeleteBtn').onclick=async()=>{if(!confirm(`"${existing.model}" Catalog delete করবেন?`))return;DB.catalogs=DB.catalogs.filter(c=>String(c.id)!==String(existing.id));if(!await saveDB(['catalogs'])){alert('Catalog delete Firebase-এ সেভ হয়নি।');return;}closeModal();showSavedToast('🗑️ Delete successful');go('partsCatalog');};
 }
 function editPartsCatalog(id){openPartsCatalogForm(id);}
 function openPartsCatalogPdf(id){
@@ -10377,7 +10415,7 @@ ROUTES.mechanicDashboard = function(){
         <span style="color:#fff">${adminNoticeBellHTML()}</span>
         ${themeBtnHTML()}
         <span class="pill">${escHtml(u?u.name:'')}</span>
-        <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" id="mechLogout">${t('logout')}</button>
+        ${logoutBtnTopbarHTML('mechLogout','dealerLogin')}
       </div>
     </div>
     <div class="wrap has-bottom-nav${mechanicTab==='tourbill'?' tb-page':''}" id="mechMainWrap">
@@ -10395,10 +10433,10 @@ ROUTES.mechanicDashboard = function(){
       {key:'tourtop',icon:'📋',label:'Top Page',onclick:"mechanicTab='tourtop';go('mechanicDashboard')"},
       {key:'profile',icon:'👤',label:'My Profile',onclick:"mechanicTab='profile';go('mechanicDashboard')"},
       {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
-      {key:'logout',icon:'🚪',label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){DB.session={role:null,user:null};go('dealerLogin');}"}
+      {key:'logout',icon:powerNavIconHTML(),label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){doAppLogout('dealerLogin');}"}
     ], mechanicTab)}
   </div>`));
-  document.getElementById('mechLogout').onclick = ()=>{ try{ if(window.MTR) MTR.stop(); }catch(e){} DB.session = {role:null, user:null}; go('dealerLogin'); };
+  document.getElementById('mechLogout').onclick = ()=>{ try{ if(window.MTR) MTR.stop(); }catch(e){} if(confirm('লগআউট করবেন?')) doAppLogout('dealerLogin'); };
   if(mechanicTab === 'search'){
     document.getElementById('mechSearch').addEventListener('input', ()=>{ clearTimeout(window._mechSearchTimer); window._mechSearchTimer = setTimeout(renderMechanicSearch, 180); });
     document.getElementById('mechSearchBtn').onclick = renderMechanicSearch;
@@ -10863,7 +10901,7 @@ function dealerTopbar(sub='ডিলার পোর্টাল', hideBrand=fal
     <div class="topbar-right dealer-top-actions">
       <span style="color:#fff;display:inline-flex;align-items:center;line-height:1">${adminNoticeBellHTML()}</span>
       ${themeBtnHTML()}
-      <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" id="dealerLogout">${t('logout')}</button>
+      ${logoutBtnTopbarHTML('dealerLogout','landing')}
     </div>
     <div class="dealer-name-row"><span class="pill dealer-name-pill">${escHtml(u?u.name:'')}</span></div>
   </div>`;
@@ -10989,7 +11027,7 @@ function openDealerShopPartModal(part=null){
       DB.dealerShopParts.push(np);
       if(stock>0)addStockHistory(np,0,stock,0,stock,'Opening Stock','');
     }
-    await saveDB(); closeModal(); go('dealerPortal');
+    await saveDB(); try{ showSavedToast('✅ সেভ হয়েছে'); }catch(e){} closeModal(); go('dealerPortal');
   };
 }
 function editDealerShopPart(id){const p=dealerShopParts().find(x=>Number(x.id)===Number(id));if(p)openDealerShopPartModal(p);}
@@ -10998,7 +11036,9 @@ async function deleteDealerShopPart(id){
   if(Number(p.currentStock||0)!==0){alert('Stock 0 না হলে Part delete করা যাবে না।');return;}
   if(!confirm(`"${p.name}" মুছে ফেলবেন?`))return;
   DB.dealerShopParts=DB.dealerShopParts.filter(x=>Number(x.id)!==Number(id));
-  await saveDB();go('dealerPortal');
+  await saveDB();
+  try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
+  go('dealerPortal');
 }
 function wireDealerShopParts(){
   document.getElementById('addShopPart').onclick=()=>openDealerShopPartModal();
@@ -11058,7 +11098,7 @@ async function confirmDealerPriceSync(){
   pendingDealerPriceSync=null;
   await saveDB();
   closeModal();
-  alert(`✅ ${n}টি পার্টের Selling Price আপডেট হয়েছে`);
+  try{ showSavedToast('✅ '+n+'টি পার্টের Selling Price আপডেট হয়েছে'); }catch(e){ alert('✅ '+n+'টি পার্টের Selling Price আপডেট হয়েছে'); }
   dealerManageTab='shopParts'; go('dealerPortal');
 }
 /* ---- Dealer Stock Upload via Excel ----
@@ -11170,7 +11210,7 @@ async function confirmDealerStockUpload(){
   pendingStockUpload=null;
   await saveDB();
   closeModal();
-  alert(`✅ Upload সম্পন্ন হয়েছে!\n🆕 নতুন Part: ${created}টি\n♻️ Update হয়েছে: ${updated}টি`);
+  try{ showSavedToast('✅ Upload সম্পন্ন · নতুন '+created+' · আপডেট '+updated); }catch(e){ alert('✅ Upload সম্পন্ন · নতুন '+created+' · আপডেট '+updated); }
   dealerManageTab='shopParts'; go('dealerPortal');
 }
 function addStockHistory(part,prev,inQty,outQty,current,reason,memoNumber){
@@ -11200,7 +11240,7 @@ function adjustDealerStock(id){
     if(Number(pf.currentStock||0)!==Number(p.currentStock||0)){alert(`⚠️ এই Part-এর Stock এখন ${Number(pf.currentStock||0)} (আপনি দেখছিলেন ${Number(p.currentStock||0)}) — অন্য ডিভাইস/ট্যাব থেকে বদলেছে। নতুন মান দেখে আবার Adjust করুন।`);closeModal();go('dealerPortal');return;}
     const prev=Number(pf.currentStock||0);let next=prev,stockIn=0,stockOut=0;
     if(type==='in'){next=prev+q;stockIn=q;}else if(type==='out'){if(q>prev){alert('Stock-এর চেয়ে বেশি কমানো যাবে না।');return;}next=prev-q;stockOut=q;}else{next=q;stockIn=Math.max(0,q-prev);stockOut=Math.max(0,prev-q);}
-    pf.currentStock=next;addStockHistory(pf,prev,stockIn,stockOut,next,reason,'');await saveDB();closeModal();go('dealerPortal');
+    pf.currentStock=next;addStockHistory(pf,prev,stockIn,stockOut,next,reason,'');await saveDB();try{ showSavedToast('✅ স্টক আপডেট হয়েছে'); }catch(e){}closeModal();go('dealerPortal');
   };
 }
 function stockHistoryHTML(){
@@ -11644,7 +11684,10 @@ function continueDealerMemoDraft(id){
 function deleteDealerMemoDraft(id){
   const d=draftListForDealer().find(x=>String(x.id)===String(id));if(!d)return;
   if(!confirm(`Draft ${d.memoNo} delete করবেন?`))return;
-  DB.dealerMemoDrafts=DB.dealerMemoDrafts.filter(x=>String(x.id)!==String(id));saveDB();dealerManageTab='memoDrafts';go('dealerPortal');
+  DB.dealerMemoDrafts=DB.dealerMemoDrafts.filter(x=>String(x.id)!==String(id));
+  saveDB();
+  try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
+  dealerManageTab='memoDrafts';go('dealerPortal');
 }
 function showSavedMemoActions(memo){
   openModal(`<h3>✅ Memo Saved</h3><p style="margin:0">Memo No: <b class="mono">${escHtml(memo.memoNo)}</b><br>Grand Total: <b>৳${money(memo.grandTotal)}</b></p>
@@ -11786,7 +11829,7 @@ function dealerPortalRender(){
   else if(dealerManageTab==='profile')content=dealerProfileHTML();
   else content=dealerPortalSearchHTML();
   document.getElementById('app').appendChild(el(`<div class="portal-soft-bg">${dealerTopbar('ডিলার পোর্টাল', dealerManageTab==='memo')}<div class="wrap has-bottom-nav">${dealerDashboardCards()}${dealerNavHTML()}${content}</div>${dealerBottomNavHTML()}</div><div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>`));
-  document.getElementById('dealerLogout').onclick=()=>{DB.session={role:null,user:null};go('landing');};
+  document.getElementById('dealerLogout').onclick=()=>{if(confirm('লগআউট করবেন?')) doAppLogout('landing');};
   document.getElementById('modalBg').addEventListener('click',ev=>{if(ev.target.id==='modalBg')closeModal();});
   if(dealerManageTab==='memo'){ const ed=window._memoDraftForWire||null; window._memoDraftForWire=null; wireMemoPage(ed); }
   if(dealerManageTab==='memoSearch')wireMemoSearch();
@@ -11817,7 +11860,7 @@ ROUTES.dealerSearch = function(){
              <button class="btn btn-ghost btn-sm" onclick="go('dealerRequisition')" style="color:#fff;border-color:rgba(255,255,255,.3)">📝 রিকুইজিশন</button>
           ${themeBtnHTML()}
           <span class="pill">${DB.session.user.name}</span>
-          <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" id="logout">${t('logout')}</button>
+          ${logoutBtnTopbarHTML('logout','landing')}
         </div>
       </div>
       <div class="wrap">
@@ -11833,7 +11876,7 @@ ROUTES.dealerSearch = function(){
       </div>
     </div>
   `));
-  document.getElementById('logout').onclick = ()=>{ DB.session={role:null,user:null}; go('landing'); };
+  document.getElementById('logout').onclick = ()=>{ if(confirm('লগআউট করবেন?')) doAppLogout('landing'); };
   const input = document.getElementById('q');
   const PAGE = 10;
   let currentPage = 1;
@@ -12013,7 +12056,7 @@ ROUTES.dealerRequisition = function(){
           <button class="btn btn-ghost btn-sm" onclick="go('dealerPortal')" style="color:#fff;border-color:rgba(255,255,255,.3)">🧾 Dealer Management</button>
           <button class="btn btn-ghost btn-sm" onclick="go('dealerSearch')" style="color:#fff;border-color:rgba(255,255,255,.3)">⬅️ সার্চে ফিরুন</button>
           <span class="pill">${DB.session.user.name}</span>
-          <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" id="logout">${t('logout')}</button>
+          ${logoutBtnTopbarHTML('logout','landing')}
         </div>
       </div>
       <div class="wrap">
@@ -12052,7 +12095,7 @@ ROUTES.dealerRequisition = function(){
     </div>
     <div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
   `));
-  document.getElementById('logout').onclick = ()=>{ DB.session={role:null,user:null}; go('landing'); };
+  document.getElementById('logout').onclick = ()=>{ if(confirm('লগআউট করবেন?')) doAppLogout('landing'); };
   document.getElementById('myReqHistory').onclick = ()=>{
     const mine = DB.requisitions.filter(r=> r.dealerId === DB.session.user.id);
     if(!mine.length){
@@ -12219,7 +12262,7 @@ ROUTES.dealerRequisition = function(){
     saveDB().then(()=>{
       saveBtn.textContent = '💾 ড্রাফট সেভ করুন';
       refreshDraftButton();
-      alert('✅ ড্রাফট সেভ হয়েছে — পরে যেকোনো সময় "ড্রাফট খুলুন" চেপে চালিয়ে যেতে পারবেন।');
+      try{ showSavedToast('✅ ড্রাফট সেভ হয়েছে'); }catch(e){ alert('✅ ড্রাফট সেভ হয়েছে'); }
     });
   };
 
@@ -12299,6 +12342,7 @@ ROUTES.dealerRequisition = function(){
       submitBtn.textContent = '✅ জমা দেওয়া হয়েছে';
       const loadBtn = document.getElementById('reqLoadDraft');
       if(loadBtn) loadBtn.style.display = 'none';
+      try{ showSavedToast('✅ এডমিনে জমা হয়েছে'); }catch(e){}
       openModal(`
         <h3>✅ সফলভাবে জমা হয়েছে</h3>
         <p style="margin:0 0 6px">রিকুইজিশন নম্বর: <span class="mono" style="font-weight:700">${reqNo}</span></p>
@@ -12373,7 +12417,7 @@ function adminShell(innerHTML){
             <input type="search" placeholder="মডিউল, রিপোর্ট বা কিছু খুঁজুন..." autocomplete="off">
           </div>
           <div class="admin-tb-actions">
-            <button type="button" class="admin-tb-icon" title="নোটিফিকেশন" onclick="alert('নোটিফিকেশন')"><span>🔔</span></button>
+            ${adminNoticeBellHTML({admin:true})}
             <button type="button" class="admin-tb-icon theme-toggle" title="Theme" aria-label="Theme" onclick="toggleTheme()">${isDarkTheme()?'☀️':'🌙'}</button>
             <button type="button" class="admin-tb-icon" title="ফুলস্ক্রিন" onclick="(function(){const d=document.documentElement;if(!document.fullscreenElement){d.requestFullscreen&&d.requestFullscreen()}else{document.exitFullscreen&&document.exitFullscreen()}})()">⛶</button>
             <button type="button" class="admin-tb-user" id="logout" title="লগআউট">
@@ -12390,9 +12434,10 @@ function adminShell(innerHTML){
     ${adminBottomNavHTML()}
     <div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
   `));
-  document.getElementById('logout').onclick = ()=>{ DB.session={role:null,user:null}; go('landing'); };
+  document.getElementById('logout').onclick = ()=>{ if(confirm('লগআউট করবেন?')) doAppLogout('landing'); };
   document.getElementById('modalBg').addEventListener('click', (ev)=>{ if(ev.target.id==='modalBg') closeModal(); });
   if(typeof initAdminSidebarState === 'function') initAdminSidebarState();
+  try{ ensureAdminNoticeWatcher(); }catch(e){}
 }
 /* ================= Admin Price/Parts-Update Notification ================= */
 /* Admin যখন কোনো পার্টসের দাম/তথ্য আপডেট করেন, সব লগ-ইন করা Dealer/Mechanic/Parts
@@ -12472,8 +12517,13 @@ function updateAdminNoticeBadge(){
     else el.style.display='none';
   });
 }
-function adminNoticeBellHTML(){
-  return `<button type="button" id="adminNoticeBell" onclick="reopenLastAdminNotice()" title="নোটিফিকেশন" style="position:relative;background:none;border:none;font-size:19px;cursor:pointer;padding:4px 8px;line-height:1;">🔔<span class="admin-notice-badge" style="display:none;position:absolute;top:-3px;right:0;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#e11d48;border:1.5px solid #fff;color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;line-height:1;"></span></button>`;
+function adminNoticeBellHTML(opts){
+  opts = opts || {};
+  const badge = `<span class="admin-notice-badge" style="display:none;position:absolute;top:-3px;right:0;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#e11d48;border:1.5px solid #fff;color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;line-height:1;"></span>`;
+  if(opts.admin){
+    return `<button type="button" class="admin-tb-icon" id="adminNoticeBell" onclick="reopenLastAdminNotice()" title="নোটিফিকেশন" style="position:relative"><span>🔔</span>${badge}</button>`;
+  }
+  return `<button type="button" id="adminNoticeBell" onclick="reopenLastAdminNotice()" title="নোটিফিকেশন" style="position:relative;background:none;border:none;font-size:19px;cursor:pointer;padding:4px 8px;line-height:1;">🔔${badge}</button>`;
 }
 let adminNoticeRepeatTimer = null;
 function showNextQueuedNotice(){
@@ -12495,18 +12545,25 @@ function showAdminNoticePopup(noticeId, notice){
     updateAdminNoticeBadge();
     closeModal();
     if(adminNoticeRepeatTimer){ clearInterval(adminNoticeRepeatTimer); adminNoticeRepeatTimer=null; }
-    if(adminNoticeQueue.length) showNextQueuedNotice(); // পরেরটা থাকলে সাথে সাথেই দেখানো হবে
+    // Recalculate-এর মতো: OK চাপলে floating toast
+    try{ showSavedToast('✅ নোটিফিকেশন দেখা হয়েছে'); }catch(e){}
+    if(adminNoticeQueue.length){
+      setTimeout(()=>showNextQueuedNotice(), 400); // পরেরটা থাকলে সামান্য দেরিতে দেখাও
+    }
   };
 }
 function reopenLastAdminNotice(){
-  if(!adminNoticeQueue.length){ alert('✅ কোনো নতুন নোটিফিকেশন নেই — সব দেখা হয়ে গেছে।'); return; }
+  if(!adminNoticeQueue.length){
+    try{ showSavedToast('✅ কোনো নতুন নোটিফিকেশন নেই'); }catch(e){ alert('✅ কোনো নতুন নোটিফিকেশন নেই — সব দেখা হয়ে গেছে।'); }
+    return;
+  }
   showNextQueuedNotice();
 }
 let adminNoticeWatcherAttached = false;
 function ensureAdminNoticeWatcher(){
   if(adminNoticeWatcherAttached) return;
   const role = DB.session && DB.session.role;
-  if(!role || role==='admin') return; // Admin নিজের করা পরিবর্তনের নোটিফিকেশন নিজে দেখবে না
+  if(!role) return; // লগইন না থাকলে নোটিফিকেশন লাগবে না — সব রোল (Admin/Dealer/Mechanic/PE/Exclusive) পাবে
   adminNoticeWatcherAttached = true;
   // এই ডিভাইসে এই ফিচার একদম প্রথমবার চালু হলে, পুরনো (ফিচার চালুর আগের) সব নোটিস একসাথে চাপিয়ে
   // না দিয়ে, "এখন থেকে"-কে ভিত্তি ধরা হয় — শুধু এখন থেকে যা আসবে সেটাই দেখানো হবে
@@ -13251,7 +13308,7 @@ ROUTES.adminDashboard = function(){
             <input type="search" id="adminTopSearch" placeholder="মডিউল, রিপোর্ট বা কিছু খুঁজুন..." autocomplete="off" oninput="if(window.adminTopSearchFilter)adminTopSearchFilter(this.value)">
           </div>
           <div class="admin-tb-actions">
-            <button type="button" class="admin-tb-icon" title="নোটিফিকেশন" onclick="alert('নোটিফিকেশন')"><span>🔔</span>${(DB.requisitions||[]).length?`<span class="dot">${Math.min(99,(DB.requisitions||[]).length)}</span>`:''}</button>
+            ${adminNoticeBellHTML({admin:true})}
             <button type="button" class="admin-tb-icon theme-toggle" title="Theme" aria-label="Theme" onclick="toggleTheme()">${isDarkTheme()?'☀️':'🌙'}</button>
             <button type="button" class="admin-tb-icon" title="ফুলস্ক্রিন" onclick="(function(){const d=document.documentElement;if(!document.fullscreenElement){d.requestFullscreen&&d.requestFullscreen()}else{document.exitFullscreen&&document.exitFullscreen()}})()">⛶</button>
             <button type="button" class="admin-tb-user" id="logoutHome" title="লগআউট">
@@ -13321,8 +13378,9 @@ ROUTES.adminDashboard = function(){
 ${adminBottomNavHTML()}
     `));
     const logoutHome = document.getElementById('logoutHome');
-    if(logoutHome) logoutHome.onclick = ()=>{ DB.session={role:null,user:null}; go('landing'); };
+    if(logoutHome) logoutHome.onclick = ()=>{ if(confirm('লগআউট করবেন?')) doAppLogout('landing'); };
     if(typeof initAdminSidebarState === 'function') initAdminSidebarState();
+    try{ ensureAdminNoticeWatcher(); }catch(e){}
     try{ refreshAdminDueKpi(); }catch(e){}
     return;
   }
@@ -13682,6 +13740,7 @@ function deletePart(id){
     syncPush('deletePart', {id});
     logHistory(`পার্টস ডিলিট: ${p.name} (${p.partNo})`);
     saveDB();
+    try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
     go('adminDashboard');
   }
 }
@@ -13735,7 +13794,7 @@ function handleExcelUpload(e){
       if(newItems.length) syncPush('bulkAddParts', {items:newItems});
       logHistory(`এক্সেল আপলোড: ${added}টি পার্টস যোগ হয়েছে`);
       saveDB();
-      alert(`✅ সফলভাবে ${added}টি পার্টস যোগ হয়েছে!\n\nটোটাল পার্টস: ${DB.parts.length}টি`);
+      try{ showSavedToast('✅ '+added+'টি পার্টস যোগ হয়েছে · মোট '+DB.parts.length); }catch(e){ alert('✅ '+added+'টি পার্টস যোগ হয়েছে'); }
       go('adminDashboard');
     }catch(err){
       console.error('Excel upload error:', err);
@@ -14242,6 +14301,7 @@ async function deleteUser(id){
     await releasePhoneNumber(u.phone);
     syncPush('deleteUser', {id, softDelete:true, phone:u.phone});
     await saveDB();
+    try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
     go('adminDashboard');
   }
 }
@@ -14582,6 +14642,7 @@ async function deletePe(id){
     await releasePhoneNumber(p.phone);
     logHistory(`Parts Engineer ডিলিট করা হয়েছে: ${p.name}`);
     await saveDB();
+    try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
     go('adminDashboard');
   }
 }
@@ -14956,6 +15017,7 @@ function wireVehicleRowButtons(){
       DB.vehicleCompat = DB.vehicleCompat.filter(v=>v.id!==id);
       logHistory('Vehicle Model Database থেকে ১টি রেকর্ড ডিলিট হয়েছে');
       saveDB();
+      try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
       go('adminDashboard');
     };
   });
@@ -15142,7 +15204,7 @@ async function confirmVehicleUpload(mode){
     closeModal();
     pendingVehicleUpload=null;
     if(statusEl) statusEl.textContent=`✅ সম্পন্ন: Excel ${uploadedRows} row | Unique Part ${total} | Model Mapping ${totalMappings}`;
-    alert(`✅ Vehicle Model Database upload completed!\n\nExcel data rows: ${uploadedRows}\nUnique Parts: ${total}\nModel Mappings: ${totalMappings}\nনতুন যোগ: ${added}\nআপডেট: ${updated}`);
+    try{ showSavedToast('✅ Vehicle Model upload · নতুন '+added+' · আপডেট '+updated+' · মোট '+total); }catch(e){ alert('✅ Vehicle Model upload completed'); }
     go('adminDashboard');
   }catch(err){
     console.error(err);
@@ -15457,7 +15519,7 @@ function wireSettingsTab(){
       try{ if(window.MTR) MTR.cacheSettings(n); }catch(e){}
       try{ await saveDB(['settings']); }catch(e){ console.warn(e); }
       const ok=document.getElementById('mtrSaveOk'); if(ok){ ok.style.display='block'; setTimeout(()=>ok.style.display='none',2500); }
-      try{ toast('✅ Tour Reminder settings সেভ'); }catch(e){}
+      try{ showSavedToast('✅ Tour Reminder settings সেভ হয়েছে'); }catch(e){}
     };
   }
   const mtrTest = document.getElementById('mtrTestBtn');
@@ -16057,7 +16119,7 @@ function handleBatteryExcelUpload(e){
         st.innerHTML=`<div style="color:var(--ok);font-weight:700">✅ ${count}টি Battery Record আপলোড ও সেভ হয়েছে — সব Dealer/Parts Engineer-এর কাছে এখন এই নতুন ডেটা দেখাবে।</div>`;
         document.getElementById('bwResults').innerHTML='';
         document.getElementById('bwSearchInput').value='';
-        alert(`✅ ${count}টি ব্যাটারি রেকর্ড আপলোড হয়েছে। এখন সার্চ করুন।`);
+        try{ showSavedToast('✅ '+count+'টি ব্যাটারি রেকর্ড আপলোড হয়েছে'); }catch(e){ alert('✅ '+count+'টি ব্যাটারি রেকর্ড আপলোড হয়েছে'); }
       });
     }catch(err){
       alert('❌ ফাইল পড়া যায়নি: '+err.message);
@@ -16100,7 +16162,9 @@ function handleBatteryExcelUpload(e){
        "reversals":{ ".write": "auth != null" },
        "permissions": { ".write": "auth != null" },
        "parties": { ".write": "auth != null" },
-       "messages": { ".write": "auth != null" }
+       "messages": { ".write": "auth != null" },
+       "peHidden": { ".write": "auth != null" },
+       "dueHidden": { ".write": "auth != null" }
      }
    Tour Bill-এর জন্য আলাদা path (আগের rules-এর সাথে যোগ):
      "tourBills": { ".read": "auth != null", ".write": "auth != null" }
@@ -16217,7 +16281,7 @@ const SUMMARY_KEYS = ['opening','receivable','payable','deposit','payment','retu
 const SUMMARY_LABELS = {opening:'Opening',receivable:'পাওনা',payable:'দেনা',deposit:'জমা',payment:'প্রদান',return:'ফেরত',adjustment:'সমন্বয়'};
 
 const LG = {
-  vouchers:[], summaries:{}, perms:{}, audit:[], messages:{}, parties:{}, peHidden:{}, msgBusy:false, msgCtx:null,
+  vouchers:[], summaries:{}, perms:{}, audit:[], messages:{}, parties:{}, peHidden:{}, dueHidden:{}, msgBusy:false, msgCtx:null,
   loaded:false, loading:false, error:null, saving:false, opId:null,
   ui:{view:'due', dealerId:'', from:'', to:'', type:'', q:'', dueQ:'', dueOnly:true, auditQ:'', msgQ:'', msgStatus:'', msgDealer:'', msgLang:'bn', peScope:false}
 };
@@ -16447,8 +16511,17 @@ function isHiddenForPe(partyId, peId){
   }catch(e){}
   return false;
 }
+/** Due List থেকে স্থায়ীভাবে সরানো অ্যাকাউন্ট (রিফ্রেশের পরেও) */
+function isDueHidden(partyId){
+  try{
+    const map=LG.dueHidden||{};
+    const k=String(partyId);
+    if(map[k]===true || (map[k] && map[k].hidden)) return true;
+  }catch(e){}
+  return false;
+}
 function ledgerDealers(){
-  const a=actor(); let list=allPartyList();
+  const a=actor(); let list=allPartyList().filter(p=>p && !isDueHidden(p.id));
   if(a && a.role==='partsEngineer'){
     // ইঞ্জিনিয়ার: শুধু নিজের অধীন (peId মিল) + নিজে তৈরি পার্টি — এডমিন হিসাব সম্পূর্ণ বাদ
     list=list.filter(p=>{
@@ -16528,7 +16601,7 @@ async function loadAll(){
     }
     const mi=jobs.length;
     jobs.push(withTimeout(R('messages').once('value'),20000), withTimeout(R('parties').once('value'),20000));
-    // PE-specific hide list (রিফ্রেশের পরও ডিউ লিস্ট থেকে সরানো থাকে)
+    // PE-specific hide list + global dueHidden (রিফ্রেশের পরও ডিউ লিস্ট থেকে সরানো থাকে)
     let peHiddenJob=-1;
     if(a.role==='partsEngineer'){
       peHiddenJob=jobs.length;
@@ -16537,6 +16610,8 @@ async function loadAll(){
       peHiddenJob=jobs.length;
       jobs.push(withTimeout(R('peHidden').once('value'),15000));
     }
+    const dueHiddenJob=jobs.length;
+    jobs.push(withTimeout(R('dueHidden').once('value'),15000));
     const res=await Promise.all(jobs);
     LG.vouchers=snapList(res[0]).filter(v=>v && v.voucherNo && v.dealerId!=null && Number.isFinite(v.effectPaisa));
     LG.summaries=(res[1]&&res[1].val&&res[1].val())||{};
@@ -16558,6 +16633,14 @@ async function loadAll(){
         LG.peHidden=hv||{};
       }
     }
+    // global dueHidden load (admin/PE delete from Due List)
+    LG.dueHidden={};
+    try{
+      if(res[dueHiddenJob]){
+        const dh=(res[dueHiddenJob].val&&res[dueHiddenJob].val())||{};
+        LG.dueHidden=dh||{};
+      }
+    }catch(e){ LG.dueHidden={}; }
     LG.loaded=true;
   }catch(e){
     LG.error=friendlyError(e); throw e;
@@ -17267,71 +17350,105 @@ async function deleteDueAccount(id){
   if(!confirm(`"${name}" (ID ${id}) ডিউ লিস্ট থেকে সরাতে চান?\n\n• Due List থেকে পুরোপুরি মুছে যাবে\n• লেজার/স্টেটমেন্টের সব লেনদেন ডেটা থাকবে\n• এডমিন ও ইঞ্জিনিয়ার হিসাব আলাদা থাকবে`)) return;
   try{
     const at=new Date().toISOString();
+    const byId = a && a.id != null ? String(a.id) : '';
+    const byRole = a && a.role ? String(a.role) : '';
 
-    // —— Parts Engineer: গ্লোবাল ইউজার ডিলিট নয় — শুধু নিজের Due List থেকে হাইড (Firebase-এ সেভ) ——
+    // ★ স্থায়ী হাইড (রিফ্রেশেও থাকবে) — Firebase dealerLedger/dueHidden/{id}
+    LG.dueHidden = LG.dueHidden || {};
+    LG.dueHidden[id] = {hidden:true, at:at, name:name, by:byId, byRole:byRole};
+    let dueHiddenSaved = false;
+    try{
+      await withTimeout(R('dueHidden/'+id).set({hidden:true, at:at, name:name, by:byId, byRole:byRole}), 15000);
+      dueHiddenSaved = true;
+    }catch(eHide){
+      console.warn('dueHidden save failed', eHide);
+    }
+
+    // —— Parts Engineer: গ্লোবাল ইউজার ডিলিট নয় — নিজের Due List + dueHidden ——
     if(a && a.role==='partsEngineer'){
       LG.peHidden = LG.peHidden || {};
       LG.peHidden[id] = {hidden:true, at:at, name:name};
       try{
-        await withTimeout(R('peHidden/'+a.id+'/'+id).set({hidden:true, at:at, name:name, by:a.id}));
-      }catch(e){ /* offline: local peHidden still applies this session */ }
-      // PE-তৈরি লেজার পার্টি হলে hideFromDue মার্ক (voucher মুছবে না)
+        await withTimeout(R('peHidden/'+a.id+'/'+id).set({hidden:true, at:at, name:name, by:a.id}), 15000);
+      }catch(e){ console.warn('peHidden save failed', e); }
       if(LG.parties && LG.parties[id] && String(LG.parties[id].createdById)===String(a.id)){
         const p=LG.parties[id];
         p.hideFromDue=true; p.deletedAt=at;
-        try{ await withTimeout(R('parties/'+id).update({hideFromDue:true, deletedAt:at})); }catch(e){}
+        try{ await withTimeout(R('parties/'+id).update({hideFromDue:true, deletedAt:at}), 15000); }catch(e){}
+      }
+      if(!dueHiddenSaved){
+        alert('⚠️ ক্লাউডে হাইড সেভ হয়নি — রিফ্রেশ করলে আবার দেখা যেতে পারে। ইন্টারনেট/Firebase Rules চেক করুন।');
       }
       closeModal();
       try{ renderDueResults(); }catch(e){}
       try{ if(typeof render==='function') render(); }catch(e){}
-      try{ if(typeof toast==='function') toast('✅ ইঞ্জিনিয়ার ডিউ লিস্ট থেকে সরানো হয়েছে'); else alert('✅ ইঞ্জিনিয়ার ডিউ লিস্ট থেকে সরানো হয়েছে'); }catch(e){}
+      try{ showSavedToast(dueHiddenSaved ? '🗑️ Delete successful' : '⚠️ লোকাল থেকে সরানো (ক্লাউড সেভ ব্যর্থ)'); }catch(e){}
       return;
     }
 
-    // —— Admin ——
-    // peScope ভিউতে: শুধু সেই PE লিস্ট থেকে হাইড (গ্লোবাল ইউজার মুছবে না) — অন্যথায় সফট-ডিলিট
-    if(a && a.role==='admin' && LG.ui.peScope){
-      // কোন PE-এর অধীন জানার চেষ্টা
+    // —— Admin → PE Due List scope ——
+    if(a && a.role==='admin' && LG.ui && LG.ui.peScope){
       let peKey='admin';
       if(info && info.peId!=null && String(info.peId)!=='') peKey=String(info.peId);
       else if(info && info.createdByRole==='partsEngineer' && info.createdById) peKey=String(info.createdById);
       LG.peHidden = LG.peHidden || {};
       if(!LG.peHidden[peKey] || typeof LG.peHidden[peKey]!=='object') LG.peHidden[peKey]={};
       LG.peHidden[peKey][id]={hidden:true, at:at, name:name};
-      try{ await withTimeout(R('peHidden/'+peKey+'/'+id).set({hidden:true, at:at, name:name, by:'admin'})); }catch(e){}
+      try{ await withTimeout(R('peHidden/'+peKey+'/'+id).set({hidden:true, at:at, name:name, by:'admin'}), 15000); }catch(e){ console.warn(e); }
       if(LG.parties && LG.parties[id]){
         const p=LG.parties[id];
         p.hideFromDue=true; p.deletedAt=at;
-        try{ await withTimeout(R('parties/'+id).update({hideFromDue:true, deletedAt:at})); }catch(e){}
+        try{ await withTimeout(R('parties/'+id).update({hideFromDue:true, deletedAt:at}), 15000); }catch(e){}
+      }
+      if(!dueHiddenSaved){
+        alert('⚠️ ক্লাউডে হাইড সেভ হয়নি — রিফ্রেশ করলে আবার দেখা যেতে পারে। ইন্টারনেট/Firebase Rules চেক করুন।');
       }
       closeModal();
       try{ renderDueResults(); }catch(e){}
       try{ if(typeof render==='function') render(); }catch(e){}
-      try{ if(typeof toast==='function') toast('✅ PE ডিউ লিস্ট থেকে সরানো হয়েছে (লেজার ডেটা আছে)'); else alert('✅ PE ডিউ লিস্ট থেকে সরানো হয়েছে'); }catch(e){}
+      try{ showSavedToast(dueHiddenSaved ? '🗑️ Delete successful' : '⚠️ লোকাল থেকে সরানো (ক্লাউড সেভ ব্যর্থ)'); }catch(e){}
       return;
     }
 
-    // Admin নিজস্ব হিসাব: সফট-ডিলিট ইউজার / পার্টি হাইড
+    // —— Admin নিজস্ব হিসাব: সফট-ডিলিট ইউজার / পার্টি হাইড + dueHidden ——
     const u=(DB.users||[]).find(x=>x && String(x.id)===id && !isDeletedAccount(x));
+    let userSaved = true;
     if(u){
       u.deleted=true; u.isDeleted=true; u.status='deleted'; u.active=false; u.pending=false;
       u.hideFromDue=true; u.deletedAt=at;
       try{ if(typeof releasePhoneNumber==='function') await releasePhoneNumber(u.phone); }catch(e){}
       try{ if(typeof syncPush==='function') syncPush('deleteUser',{id,softDelete:true,phone:u.phone,hideFromDue:true}); }catch(e){}
-      try{ await saveDB(['users']); }catch(e){ try{ await saveDB(); }catch(e2){} }
+      try{
+        const ok = await saveDB(['users']);
+        if(ok===false) userSaved = false;
+      }catch(e){
+        userSaved = false;
+        try{ const ok2 = await saveDB(); if(ok2===false) userSaved = false; else userSaved = true; }catch(e2){ userSaved = false; }
+      }
     } else if(LG.parties && LG.parties[id]){
       const p=LG.parties[id];
       p.deleted=true; p.isDeleted=true; p.hideFromDue=true; p.deletedAt=at;
-      try{ await withTimeout(R('parties/'+id).update({deleted:true,isDeleted:true,hideFromDue:true,deletedAt:at})); }catch(e){}
+      try{ await withTimeout(R('parties/'+id).update({deleted:true,isDeleted:true,hideFromDue:true,deletedAt:at}), 15000); }catch(e){ console.warn('party hide failed', e); }
     }
+
+    // dueHidden না থাকলে রিফ্রেশে ফিরে আসার ঝুঁকি — ইউজারকে জানানো
+    if(!dueHiddenSaved && !userSaved){
+      alert('❌ ডিলিট ক্লাউডে সেভ হয়নি। ইন্টারনেট/পারমিশন চেক করে আবার চেষ্টা করুন — নইলে রিফ্রেশে অ্যাকাউন্ট ফিরে আসবে।');
+      return;
+    }
+    if(!dueHiddenSaved){
+      alert('⚠️ dueHidden ক্লাউডে সেভ হয়নি। Firebase Rules-এ dealerLedger/dueHidden লিখার অনুমতি দিন — নইলে রিফ্রেশে ফিরে আসতে পারে।');
+    }
+
     closeModal();
     try{ renderDueResults(); }catch(e){}
     try{ if(typeof render==='function') render(); }catch(e){}
-    try{ if(typeof toast==='function') toast('✅ ডিউ লিস্ট থেকে সরানো হয়েছে (লেজার ডেটা আছে)'); else alert('✅ ডিউ লিস্ট থেকে সরানো হয়েছে (লেজার ডেটা আছে)'); }catch(e){}
+    try{ showSavedToast(dueHiddenSaved ? '🗑️ Delete successful' : '⚠️ লোকাল থেকে সরানো (ক্লাউড সেভ আংশিক)'); }catch(e){}
   }catch(e){
     alert('❌ ডিলিট ব্যর্থ: '+(e&&e.message?e.message:e));
   }
 }
+
 function renderDueResults(){
   const box=$('dlgDueResults'); if(!box) return;
   const rows=dueRows();
@@ -17530,7 +17647,7 @@ function entryDraftSave(){
       return;
     }
     localStorage.setItem(entryDraftStorageKey(), JSON.stringify(payload));
-    try{ toast('💾 ড্রাফট সেভ হয়েছে — পরে আবার খুলে চালিয়ে যেতে পারবেন'); }catch(e){ alert('ড্রাফট সেভ হয়েছে'); }
+    try{ showSavedToast('✅ ড্রাফট সেভ হয়েছে'); }catch(e){}
     const hint=$('dlgEntryDraftHint');
     if(hint){
       const when=payload.savedAt ? new Date(payload.savedAt).toLocaleString('bn-BD') : '';
@@ -17602,7 +17719,7 @@ function entryDraftLoadIntoForm(){
   if(!draft){ alert('কোনো সেভ করা ড্রাফট নেই।'); return; }
   if(!confirm('সেভ করা ড্রাফট লোড করবেন? ফর্মে এখন যা আছে তা বদলে যাবে।')) return;
   if(entryDraftApply(draft)){
-    try{ toast('📥 ড্রাফট লোড হয়েছে'); }catch(e){}
+    try{ showSavedToast('✅ ড্রাফট লোড হয়েছে'); }catch(e){}
   } else {
     alert('ড্রাফট লোড করা যায়নি।');
   }
@@ -17614,7 +17731,7 @@ function entryDraftDiscard(){
   entryDraftClear();
   const hint=$('dlgEntryDraftHint');
   if(hint){ hint.style.display='none'; hint.textContent=''; }
-  try{ toast('🗑️ ড্রাফট মুছে দেওয়া হয়েছে'); }catch(e){}
+  try{ showSavedToast('🗑️ Delete successful'); }catch(e){ try{ toast('🗑️ Delete successful'); }catch(e2){} }
 }
 
 function openEntry(dealerId, prefill){
@@ -21261,7 +21378,7 @@ function xdDeleteCustomer(id){
   data.parties = (data.parties||[]).filter(x=>String(x.id)!==String(id));
   xdAudit(data,'PARTY_DELETE', (p.kind||'')+': '+p.name);
   xdSave(data);
-  try{ showSavedToast('🗑️ ডিলিট হয়েছে — '+p.name); }catch(e){}
+  try{ showSavedToast('🗑️ Delete successful — '+p.name); }catch(e){}
   XD.tab='customers';
   xdPaint();
 }
@@ -21636,6 +21753,7 @@ function exclusiveDealerBodyHTML(){
 ROUTES.exclusiveDealerPortal=function(){
   if(!requireRole(['exclusiveDealer'],'landing')) return;
   const u=DB.session.user;
+  try{ ensureAdminNoticeWatcher(); }catch(e){}
   const app=document.getElementById('app');
   app.appendChild(el(`<div class="portal-soft-bg">
     <div class="topbar">
@@ -21644,9 +21762,10 @@ ROUTES.exclusiveDealerPortal=function(){
         <div><div class="brand-name">${escHtml((DB.session.user&&(DB.session.user.businessName||DB.session.user.name))||'এম এস যশোর মটরস')}</div><div class="brand-sub">Exclusive Dealer · Accounting</div></div>
       </div>
       <div class="topbar-right">
+        <span style="color:#fff;display:inline-flex;align-items:center;line-height:1">${adminNoticeBellHTML()}</span>
         ${themeBtnHTML()}
         <span class="pill">${escHtml(u?u.name:'')}</span>
-        <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" id="xdLogout">লগআউট</button>
+        ${logoutBtnTopbarHTML('xdLogout','landing')}
       </div>
     </div>
     <div class="wrap has-bottom-nav" id="xdMainWrap">
@@ -21654,7 +21773,7 @@ ROUTES.exclusiveDealerPortal=function(){
     </div>
     <div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
   </div>`));
-  document.getElementById('xdLogout').onclick=()=>{DB.session={role:null,user:null};go('landing');};
+  document.getElementById('xdLogout').onclick=()=>{if(confirm('লগআউট করবেন?')) doAppLogout('landing');};
   const bg=document.getElementById('modalBg'); if(bg) bg.addEventListener('click',ev=>{if(ev.target.id==='modalBg')closeModal();});
   // Event delegation — মোবাইলে inline onclick ব্যর্থ হলেও লাইভ কাজ করবে
   const wrap=document.getElementById('xdMainWrap');
