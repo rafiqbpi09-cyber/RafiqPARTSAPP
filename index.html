@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-14-users-dealer-mech-split.27';
+window.APP_VERSION = '2026-12-14-no-preload-screen.28';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -15880,12 +15880,13 @@ function renderQsResults(q){
 }
 
 /* ================= INIT ================= */
+/* লগইন পেজ সাথে সাথে দেখান — "ডেটা লোড হচ্ছে" স্ক্রিন নেই; ডেটা ব্যাকগ্রাউন্ডে লোড */
+splashShown = true;
+try{ render(); }catch(e){}
 if(SYNC_ON){
-  document.getElementById('app').innerHTML = `<div class="dl-screen"><div><div class="dl-loading-text">Google Sheet থেকে ডেটা লোড হচ্ছে</div><div class="dl-dots"><span></span><span></span><span></span><span></span><span></span></div></div></div>`;
-  loadFromSheet().then(()=>{ normalizeLoadedAccountPhones(); splashShown = true; showSplash(render); backfillPhoneRegistry(); });
+  loadFromSheet().then(()=>{ normalizeLoadedAccountPhones(); backfillPhoneRegistry(); }).catch(()=>{});
 } else {
-  document.getElementById('app').innerHTML = `<div class="dl-screen"><div><div class="dl-loading-text">ডেটা লোড হচ্ছে</div><div class="dl-dots"><span></span><span></span><span></span><span></span><span></span></div></div></div>`;
-  loadDB().then(()=>{ normalizeLoadedAccountPhones(); ensureCores(); splashShown = true; showSplash(render); migrateOldMemosToIndex(); backfillPhoneRegistry(); });
+  loadDB().then(()=>{ normalizeLoadedAccountPhones(); ensureCores(); migrateOldMemosToIndex(); backfillPhoneRegistry(); }).catch(()=>{});
 }
 
 /* ================= MOBILE SCROLL / KEYBOARD FIX =================
