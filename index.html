@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-13-mech-tb-edit-borders.25';
+window.APP_VERSION = '2026-12-14-mech-tb-edit-header-grid.26';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -207,7 +207,8 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-borders.25';
   #tbMyEditPaper .tb-table{
     min-width: 980px;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table{
+  /* write-mode table styles ONLY inside write-scroll — not inside আমার ট্যুরবিল এডিট */
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table{
     min-width: 980px;
   }
   #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-head-title{
@@ -220,26 +221,26 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-borders.25';
     border-bottom: 1px solid #dbe3ee;
     box-shadow: 0 2px 8px rgba(15,23,42,.08);
   }
-  /* Uniform 1px grid — no double borders, no thick/thin mix */
-  #tourBillPrintArea.tb-write-mode .tb-table{
+  /* Uniform 1px grid — only for new-write table (not my-edit nested table) */
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table{
     border-collapse: separate !important;
     border-spacing: 0 !important;
     border: none !important;
     outline: 1px solid #111;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table th,
-  #tourBillPrintArea.tb-write-mode .tb-table td{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table th,
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table td{
     border: none !important;
     /* only right + bottom = every internal line exactly 1px */
     border-right: 1px solid #111 !important;
     border-bottom: 1px solid #111 !important;
     box-shadow: none !important;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table thead tr:first-child th{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table thead tr:first-child th{
     border-top: 1px solid #111 !important;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table th:first-child,
-  #tourBillPrintArea.tb-write-mode .tb-table td:first-child{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table th:first-child,
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table td:first-child{
     border-left: 1px solid #111 !important;
   }
   /* sticky headers — same 1px lines, no extra box-shadow borders */
@@ -338,8 +339,7 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-borders.25';
   #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table thead th{
     pointer-events:none;
   }
-  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody td,
-  #tourBillPrintArea.tb-write-mode .tb-table tbody td{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody td{
     height:auto !important;
     max-height:none !important;
     overflow:visible !important;
@@ -347,13 +347,11 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-borders.25';
     pointer-events:auto !important;
   }
   #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody input,
-  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody textarea,
-  #tourBillPrintArea.tb-write-mode .tb-table tbody input,
-  #tourBillPrintArea.tb-write-mode .tb-table tbody textarea{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table tbody textarea{
     pointer-events:auto !important;
     z-index:6 !important;
   }
-  #tourBillPrintArea.tb-write-mode .tb-table td textarea{
+  #tourBillPrintArea.tb-write-mode .tb-write-scroll .tb-table td textarea{
     max-height:none !important;
   }
   #tbMyBillView .tb-table td,
@@ -462,6 +460,68 @@ window.APP_VERSION = '2026-12-13-mech-tb-edit-borders.25';
     z-index: 55;
   }
   .tb-edit-scroll .tb-table thead th[rowspan]{
+    z-index: 57;
+  }
+  /* Mechanic my-edit is nested under #tourBillPrintArea.tb-write-mode — force same grid as admin */
+  #tourBillPrintArea #tbMyBillView .tb-table,
+  #tourBillPrintArea #tbMyEditPaper .tb-table,
+  #tourBillPrintArea .tb-edit-scroll .tb-table{
+    min-width:1100px !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    border: none !important;
+    outline: 1px solid #111 !important;
+    background: #fff !important;
+    table-layout: fixed !important;
+  }
+  #tourBillPrintArea #tbMyBillView .tb-table th,
+  #tourBillPrintArea #tbMyBillView .tb-table td,
+  #tourBillPrintArea #tbMyEditPaper .tb-table th,
+  #tourBillPrintArea #tbMyEditPaper .tb-table td,
+  #tourBillPrintArea .tb-edit-scroll .tb-table th,
+  #tourBillPrintArea .tb-edit-scroll .tb-table td{
+    border: none !important;
+    border-right: 1px solid #111 !important;
+    border-bottom: 1px solid #111 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #111 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+    height: auto !important;
+  }
+  #tourBillPrintArea #tbMyBillView .tb-table thead tr:first-child th,
+  #tourBillPrintArea #tbMyEditPaper .tb-table thead tr:first-child th,
+  #tourBillPrintArea .tb-edit-scroll .tb-table thead tr:first-child th{
+    border-top: 1px solid #111 !important;
+  }
+  #tourBillPrintArea #tbMyBillView .tb-table th:first-child,
+  #tourBillPrintArea #tbMyBillView .tb-table td:first-child,
+  #tourBillPrintArea #tbMyEditPaper .tb-table th:first-child,
+  #tourBillPrintArea #tbMyEditPaper .tb-table td:first-child,
+  #tourBillPrintArea .tb-edit-scroll .tb-table th:first-child,
+  #tourBillPrintArea .tb-edit-scroll .tb-table td:first-child{
+    border-left: 1px solid #111 !important;
+  }
+  #tourBillPrintArea .tb-edit-scroll .tb-table thead th{
+    position: sticky !important;
+    background: #fff !important;
+    background-clip: padding-box !important;
+    z-index: 55;
+    pointer-events: none;
+    height: auto !important;
+    min-height: 36px !important;
+  }
+  #tourBillPrintArea .tb-edit-scroll .tb-table thead tr:first-child th{
+    top: 0 !important;
+    z-index: 56;
+  }
+  #tourBillPrintArea .tb-edit-scroll .tb-table thead tr:last-child th{
+    top: var(--tb-edit-head1-h, 42px) !important;
+    z-index: 55;
+  }
+  #tourBillPrintArea .tb-edit-scroll .tb-table thead th[rowspan]{
     z-index: 57;
   }
   #tbMyBillView .tb-table td,
@@ -8291,14 +8351,27 @@ function viewMyTourBill(idx){
     setTimeout(function(){ try{ tbEnsureAllRowsEditable(body); tbAutosizeAllTextareas(body);}catch(e){} }, 50);
     setTimeout(function(){ try{ tbAutosizeAllTextareas(body); tbEnsureAllRowsEditable(body);}catch(e){} }, 250);
   }
-  // sticky 2nd header row top = first header row height
+  // sticky 2nd header row top = first header row height (non-rowspan sample, like write-mode)
   try{
     const sc = document.getElementById('tbMyEditScroll');
-    const th1 = sc && sc.querySelector('.tb-table thead tr:first-child th');
-    if(sc && th1){
-      const h = Math.ceil(th1.getBoundingClientRect().height || 42);
-      sc.style.setProperty('--tb-edit-head1-h', h + 'px');
+    const firstRow = sc && sc.querySelector('.tb-table thead tr:first-child');
+    let h = 42;
+    if(firstRow){
+      const sample = firstRow.querySelector('th[colspan]') || firstRow.querySelector('th');
+      if(sample) h = Math.ceil(sample.getBoundingClientRect().height || 42);
     }
+    if(sc) sc.style.setProperty('--tb-edit-head1-h', h + 'px');
+    // re-measure after layout/fonts
+    setTimeout(function(){
+      try{
+        const sc2 = document.getElementById('tbMyEditScroll');
+        const fr = sc2 && sc2.querySelector('.tb-table thead tr:first-child');
+        if(!sc2 || !fr) return;
+        const s = fr.querySelector('th[colspan]') || fr.querySelector('th');
+        const h2 = Math.ceil((s && s.getBoundingClientRect().height) || 42);
+        sc2.style.setProperty('--tb-edit-head1-h', h2 + 'px');
+      }catch(e2){}
+    }, 120);
   }catch(e){}
   const saveBtn = document.getElementById('tbMySaveEditBtn');
   if(saveBtn) saveBtn.onclick = function(){ saveMyTourBillEdit(idx); };
@@ -9524,11 +9597,23 @@ function adminEditTourBill(billId){
   }
   try{
     const sc = document.getElementById('tbAdminEditScroll');
-    const th1 = sc && sc.querySelector('.tb-table thead tr:first-child th');
-    if(sc && th1){
-      const h = Math.ceil(th1.getBoundingClientRect().height || 42);
-      sc.style.setProperty('--tb-edit-head1-h', h + 'px');
+    const firstRow = sc && sc.querySelector('.tb-table thead tr:first-child');
+    let h = 42;
+    if(firstRow){
+      const sample = firstRow.querySelector('th[colspan]') || firstRow.querySelector('th');
+      if(sample) h = Math.ceil(sample.getBoundingClientRect().height || 42);
     }
+    if(sc) sc.style.setProperty('--tb-edit-head1-h', h + 'px');
+    setTimeout(function(){
+      try{
+        const sc2 = document.getElementById('tbAdminEditScroll');
+        const fr = sc2 && sc2.querySelector('.tb-table thead tr:first-child');
+        if(!sc2 || !fr) return;
+        const s = fr.querySelector('th[colspan]') || fr.querySelector('th');
+        const h2 = Math.ceil((s && s.getBoundingClientRect().height) || 42);
+        sc2.style.setProperty('--tb-edit-head1-h', h2 + 'px');
+      }catch(e2){}
+    }, 120);
   }catch(e){}
   const saveBtn = document.getElementById('tbAdminSaveEditBtn');
   if(saveBtn) saveBtn.onclick = function(){ adminSaveTourBillEdit(id); };
