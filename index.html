@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-16-pe-recovery.41';
+window.APP_VERSION = '2026-12-14-red-power-logout.40';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -15942,56 +15942,6 @@ function renderQsResults(q){
   box.innerHTML = html;
 }
 
-
-/* ================= ONE-TIME PARTS ENGINEER RECOVERY (2026-12-15 wipe) ================= */
-async function recoverPartsEngineersIfMissing(){
-  try{
-    const list = Array.isArray(DB.partsEngineers) ? DB.partsEngineers : [];
-    const active = list.filter(p=>p && !(typeof isDeletedAccount==='function' && isDeletedAccount(p)));
-    if(active.length > 0) return false;
-    const recovered = [
-      {id:20,name:"Engr Rafiqul Islam",phone:"01712863183",password:"",region:"Barishal 2",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
-      {id:27,name:"Md Rubel Rana",phone:"01749242479",password:"",region:"Kishoreganj 2",active:true,engineerId:"1492",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
-      {id:21,name:"Engr Enamul Islam",phone:"01709635743",password:"",region:"Noakhali 2",active:true,engineerId:"1212",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
-      {id:22,name:"Engr Alamgir Hossain",phone:"01739595976",password:"",region:"Dinajpur 2",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
-      {id:23,name:"Engr Al Mamun",phone:"",password:"",region:"Mymensingh 2",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত — ফোন দিন",restoredAt:new Date().toISOString()},
-      {id:24,name:"Md Al Amin",phone:"",password:"",region:"Barishal 1",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত — ফোন দিন",restoredAt:new Date().toISOString()},
-      {id:25,name:"Md Anwar Hossain",phone:"",password:"",region:"Jamalpur 1",active:true,engineerId:"1099",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত — ফোন দিন",restoredAt:new Date().toISOString()},
-      {id:26,name:"Engr Tarikul Islam",phone:"01708156984",password:"",region:"Jashore 1",active:true,engineerId:"000",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত (পূর্বে ডিলিট)",restoredAt:new Date().toISOString()},
-      {id:28,name:"Mr Rakib Hasan",phone:"",password:"",region:"Gazipur 1",active:true,engineerId:"1439",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত (পূর্বে ডিলিট) — ফোন দিন",restoredAt:new Date().toISOString()}
-    ];
-    DB.partsEngineers = recovered;
-    try{
-      if(typeof nextPeId !== 'undefined'){
-        const mx = Math.max(29, ...recovered.map(p=>Number(p.id)||0));
-        nextPeId = mx + 1;
-      }
-    }catch(e){}
-    try{
-      if(typeof logHistory === 'function'){
-        logHistory('RECOVERY: Parts Engineer তালিকা স্বয়ংক্রিয় পুনরুদ্ধার ('+recovered.length+' জন) — 2026-12-15 wipe');
-      }
-    }catch(e){}
-    if(typeof remoteLoaded !== 'undefined' && remoteLoaded){
-      const ok = await saveDB(['partsEngineers','history','nextPeId']);
-      console.log('[PE Recovery] save:', ok, 'count:', DB.partsEngineers.length);
-      try{
-        const t=document.createElement('div');
-        t.textContent = ok ? ('✅ Parts Engineer পুনরুদ্ধার: '+recovered.length+' জন') : '⚠️ PE পুনরুদ্ধার লোকাল হয়েছে, Firebase সেভ ব্যর্থ';
-        t.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999999;background:'+(ok?'#1f8a4c':'#c23b3b')+';color:#fff;padding:12px 18px;border-radius:10px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)';
-        document.body.appendChild(t);
-        setTimeout(()=>t.remove(),6000);
-      }catch(e){}
-      return !!ok;
-    }
-    console.log('[PE Recovery] local only');
-    return true;
-  }catch(e){
-    console.error('[PE Recovery] failed:', e);
-    return false;
-  }
-}
-
 /* ================= INIT ================= */
 /* লগইন পেজ সাথে সাথে দেখান — "ডেটা লোড হচ্ছে" স্ক্রিন নেই; ডেটা ব্যাকগ্রাউন্ডে লোড */
 splashShown = true;
@@ -15999,7 +15949,7 @@ try{ render(); }catch(e){}
 if(SYNC_ON){
   loadFromSheet().then(()=>{ normalizeLoadedAccountPhones(); backfillPhoneRegistry(); }).catch(()=>{});
 } else {
-  loadDB().then(async ()=>{ normalizeLoadedAccountPhones(); ensureCores(); migrateOldMemosToIndex(); backfillPhoneRegistry(); try{ await recoverPartsEngineersIfMissing(); }catch(e){ console.error(e); } }).catch(()=>{});
+  loadDB().then(()=>{ normalizeLoadedAccountPhones(); ensureCores(); migrateOldMemosToIndex(); backfillPhoneRegistry(); }).catch(()=>{});
 }
 
 /* ================= MOBILE SCROLL / KEYBOARD FIX =================
