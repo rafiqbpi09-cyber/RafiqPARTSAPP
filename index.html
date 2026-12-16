@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-16-pe-recovery.43';
+window.APP_VERSION = '2026-12-16-notice-dedupe-dlr.49';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -1157,6 +1157,26 @@ window.APP_VERSION = '2026-12-16-pe-recovery.43';
     }
   }
   .pill{background:rgba(255,255,255,.1);padding:6px 12px;border-radius:20px;font-size:12.5px;}
+
+  .admin-notice-badge{
+    display:none;
+    position:absolute;
+    top:-3px;right:0;
+    min-width:16px;height:16px;
+    padding:0 4px;
+    border-radius:9px;
+    background:#e11d48;
+    border:1.5px solid #fff;
+    color:#fff !important;
+    font-size:10px;font-weight:800;
+    align-items:center;justify-content:center;
+    line-height:1;
+    box-sizing:border-box;
+    z-index:5;
+    pointer-events:none;
+  }
+  #adminNoticeBell{position:relative !important;}
+
 
   .wrap{max-width:1100px;margin:0 auto;padding:22px 18px 60px;padding-left:max(18px, env(safe-area-inset-left));padding-right:max(18px, env(safe-area-inset-right));}
 
@@ -4308,6 +4328,11 @@ const FB_URL = 'https://metal-parts-default-rtdb.firebaseio.com';
             "permissions": { ".write": "auth != null" },
             "parties": { ".write": "auth != null" },
             "messages": { ".write": "auth != null" }
+          },
+          "adminNotices": {
+            ".read": "auth != null",
+            ".write": "auth != null",
+            ".indexOn": ["createdAtMs"]
           }
         }
       }
@@ -5110,13 +5135,15 @@ function isDeletedAccount(record){
 }
 function hasExistingUserPhone(phone, excludeId){
   const n=normalizePhoneNumber(phone);
+  if(!n) return false;
   return DB.users.some(u=>u && !isDeletedAccount(u) && normalizePhoneNumber(u.phone)===n &&
-    (excludeId==null || u.id!==excludeId));
+    (excludeId==null || String(u.id)!==String(excludeId)));
 }
 function hasExistingPartsEngineerPhone(phone, excludeId){
   const n=normalizePhoneNumber(phone);
+  if(!n) return false;
   return DB.partsEngineers.some(p=>p && !isDeletedAccount(p) && normalizePhoneNumber(p.phone)===n &&
-    (excludeId==null || p.id!==excludeId));
+    (excludeId==null || String(p.id)!==String(excludeId)));
 }
 function phoneRegistryRef(phone){ return fbDb.ref('phoneRegistry/' + normalizePhoneNumber(phone)); }
 
@@ -5163,6 +5190,7 @@ async function clearStalePhoneClaim(phone){
 async function claimPhoneNumber(phone, meta){
   const n=normalizePhoneNumber(phone);
   if(!isValidPhone11(n)) throw new Error('INVALID_PHONE');
+  const claimOwnerId = meta && (meta.ownerId!=null ? meta.ownerId : meta.uid);
   const result=await phoneRegistryRef(n).transaction(current=>{
     if(current===null){
       return Object.assign({claimedAt:Date.now(),phone:n,state:'active'},meta||{});
@@ -5171,6 +5199,12 @@ async function claimPhoneNumber(phone, meta){
     // registration. A lock whose owner is a genuinely active/pending
     // account is never overwritten, so mobile uniqueness is preserved.
     if(isPhoneLockReclaimable(current)){
+      return Object.assign({claimedAt:Date.now(),phone:n,state:'active'},meta||{});
+    }
+    // Same account re-claiming its own number (e.g. admin edit after phone was cleared
+    // but registry lock remained, or re-saving the same PE/user) must succeed.
+    const curOwner = current.ownerId ?? current.uid ?? null;
+    if(claimOwnerId!=null && curOwner!=null && String(curOwner)===String(claimOwnerId)){
       return Object.assign({claimedAt:Date.now(),phone:n,state:'active'},meta||{});
     }
     return;
@@ -5772,6 +5806,9 @@ function powerIconBadgeHTML(iconSize){
 }
 function doAppLogout(goTo){
   try{ if(typeof fbAuth!=='undefined' && fbAuth.signOut) fbAuth.signOut(); }catch(e){}
+  try{ if(typeof adminNoticeDetachListeners==='function') adminNoticeDetachListeners(); }catch(e){}
+  try{ if(adminNoticePollTimer){ clearInterval(adminNoticePollTimer); adminNoticePollTimer=null; } }catch(e){}
+  try{ adminNoticeWatcherAttached=false; adminNoticeFbRefs=[]; adminNoticeMap={}; adminNoticeQueue=[]; adminNoticeLastAutoShowId=null; stopAdminNoticeRepeat(); }catch(e){}
   DB.session={role:null,user:null};
   go(goTo||'landing');
 }
@@ -11900,6 +11937,9 @@ function dealerPortalRender(){
     document.getElementById('dealerUnifiedSearchBtn').onclick=renderDealerUnifiedSearch;
   }
   try{ DLG.selfHook(); }catch(e){}
+  try{ ensureAdminNoticeWatcher(); updateAdminNoticeBadge(); }catch(e){}
+  setTimeout(function(){ try{ adminNoticePollOnce(); updateAdminNoticeBadge(); }catch(e){} }, 400);
+  setTimeout(function(){ try{ adminNoticePollOnce(); updateAdminNoticeBadge(); }catch(e){} }, 2000);
 }
 ROUTES.dealerPortal=function(){dealerPortalRender();};
 
@@ -12504,22 +12544,30 @@ function adminShell(innerHTML){
    ফিরে আসবে। OK করা হয়ে গেলে ওই নির্দিষ্ট আপডেটের জন্য আর দেখাবে না (localStorage-এ
    মনে রাখা হয়, per-device)। */
 function pushAdminNotice(message, details){
-  try{
-    // fbDb.push() async ব্যর্থ হতে পারে (permission-denied ইত্যাদি) — শুধু try/catch দিয়ে এটা
-    // ধরা পড়ে না (push() সিঙ্ক্রোনাসলি থ্রো করে না), তাই .catch() দিয়ে স্পষ্টভাবে এরর ধরে Admin-কে
-    // জানানো হচ্ছে — নইলে নোটিফিকেশন চুপচাপ পাঠানো ব্যর্থ হলেও Admin কিছুই বুঝতে পারতেন না।
-    fbDb.ref('adminNotices').push({
-      message: message,
-      details: details || '',
-      createdAtMs: Date.now()
-    }).catch(err=>{
-      console.error('adminNotice push failed:', err);
-      alert('⚠️ নোটিফিকেশন পাঠানো যায়নি (Dealer/Mechanic/Engineer-রা এই আপডেটের পপআপ পাবেন না)।\n\nকারণ: ' + (err && err.message ? err.message : err));
-    });
-  }catch(e){
-    console.error('adminNotice push failed:', e);
-    alert('⚠️ নোটিফিকেশন পাঠানো যায়নি।\n\nকারণ: ' + (e && e.message ? e.message : e));
-  }
+  const createdAtMs = Date.now();
+  const id = 'n' + createdAtMs;
+  const payload = {
+    id: id,
+    message: message,
+    details: details || '',
+    createdAtMs: createdAtMs
+  };
+  const errors = [];
+  const done = function(label, err){
+    if(err){ console.error('adminNotice '+label+' failed:', err); errors.push(label+': '+(err && err.message ? err.message : err)); }
+  };
+  // একই id দিয়ে সব চ্যানেলে set — push() নয় (নইলে আলাদা key → ডুপ্লিকেট নোটিস)
+  try{ fbDb.ref('adminNotices/'+id).set(payload).catch(function(err){ done('adminNotices', err); }); }catch(e){ done('adminNotices', e); }
+  try{ fbDb.ref('_meta/adminNoticeBroadcast').set(payload).catch(function(err){ done('_meta', err); }); }catch(e){ done('_meta', e); }
+  try{ fbDb.ref('appdata/noticeBroadcast').set(payload).catch(function(err){ done('appdata', err); }); }catch(e){ done('appdata', e); }
+  try{ localStorage.setItem('bn_broadcast', JSON.stringify(payload)); }catch(e){}
+  // same-tab immediate ingest (storage event same-tab-এ ফায়ার হয় না)
+  try{ adminNoticeIngest(id, payload); }catch(e){}
+  setTimeout(function(){
+    if(errors.length >= 3){
+      try{ alert('⚠️ নোটিফিকেশন পাঠানো যায়নি।\n\n' + errors.join('\n')); }catch(e){}
+    }
+  }, 2500);
 }
 // ব্রাউজারের autoplay নীতির কারণে নতুন তৈরি করা প্রতিটা AudioContext শুরুতে "suspended"
 // অবস্থায় থাকে — ইউজার পেজে অন্তত একবার ক্লিক/টাচ না করলে শব্দ বাজে না। তাই একটাই শেয়ার্ড
@@ -12562,32 +12610,80 @@ function playNoticeSound(){
 // প্রতিটা আলাদাভাবে OK না করা পর্যন্ত সংখ্যাটা কমবে না, আর প্রতি ২ মিনিটে চলতি (সামনের) পপআপটা
 // আবার দেখানো হবে যতক্ষণ না OK করা হয়।
 let adminNoticeQueue = []; // এখনো না-দেখা নোটিসের তালিকা, পুরনো→নতুন ক্রমে: [{id, notice}, ...]
+function adminNoticeSeenKey(){
+  try{
+    const role = (DB.session && DB.session.role) || 'guest';
+    const u = DB.session && DB.session.user;
+    const who = (u && (u.phone || u.id || u.engineerId || u.name)) || (fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) || 'anon';
+    return 'bn_lastSeenMs_' + String(role) + '_' + String(who);
+  }catch(e){ return 'bn_lastSeenMs_guest'; }
+}
 function lastSeenNoticeMs(){
-  try{ return Number(localStorage.getItem('bn_lastSeenMs')||0); }catch(e){ return 0; }
+  try{
+    const k = adminNoticeSeenKey();
+    const v = localStorage.getItem(k);
+    if(v != null) return Number(v||0);
+    // legacy single key → migrate once
+    const legacy = localStorage.getItem('bn_lastSeenMs');
+    if(legacy != null){ localStorage.setItem(k, legacy); return Number(legacy||0); }
+    return 0;
+  }catch(e){ return 0; }
 }
 function setLastSeenNoticeMs(ms){
-  try{ localStorage.setItem('bn_lastSeenMs', String(ms)); }catch(e){}
+  try{ localStorage.setItem(adminNoticeSeenKey(), String(ms)); }catch(e){}
+}
+function adminNoticeBadgeCountText(){
+  const n = adminNoticeQueue.length;
+  if(n<=0) return '';
+  return n>99 ? '99+' : String(n);
 }
 function updateAdminNoticeBadge(){
   const n = adminNoticeQueue.length;
+  const txt = adminNoticeBadgeCountText();
   document.querySelectorAll('.admin-notice-badge').forEach(el=>{
-    if(n>0){ el.style.display='flex'; el.textContent = n>99?'99+':String(n); }
-    else el.style.display='none';
+    if(n>0){
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.textContent = txt;
+      el.setAttribute('aria-label', n + ' new notifications');
+    } else {
+      el.style.display = 'none';
+      el.textContent = '';
+      el.removeAttribute('aria-label');
+    }
+  });
+  document.querySelectorAll('#adminNoticeBell').forEach(btn=>{
+    try{ btn.setAttribute('data-notice-count', String(n)); }catch(e){}
   });
 }
 function adminNoticeBellHTML(opts){
   opts = opts || {};
-  const badge = `<span class="admin-notice-badge" style="display:none;position:absolute;top:-3px;right:0;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#e11d48;border:1.5px solid #fff;color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;line-height:1;"></span>`;
+  const n = adminNoticeQueue.length;
+  const txt = adminNoticeBadgeCountText();
+  const badgeDisp = n>0 ? 'flex' : 'none';
+  const badge = `<span class="admin-notice-badge" style="display:${badgeDisp};position:absolute;top:-3px;right:0;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#e11d48;border:1.5px solid #fff;color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;line-height:1;box-sizing:border-box;z-index:2;">${txt}</span>`;
   if(opts.admin){
-    return `<button type="button" class="admin-tb-icon" id="adminNoticeBell" onclick="reopenLastAdminNotice()" title="নোটিফিকেশন" style="position:relative"><span>🔔</span>${badge}</button>`;
+    return `<button type="button" class="admin-tb-icon" id="adminNoticeBell" onclick="reopenLastAdminNotice()" title="নোটিফিকেশন" data-notice-count="${n}" style="position:relative"><span>🔔</span>${badge}</button>`;
   }
-  return `<button type="button" id="adminNoticeBell" onclick="reopenLastAdminNotice()" title="নোটিফিকেশন" style="position:relative;background:none;border:none;font-size:19px;cursor:pointer;padding:4px 8px;line-height:1;">🔔${badge}</button>`;
+  return `<button type="button" id="adminNoticeBell" onclick="reopenLastAdminNotice()" title="নোটিফিকেশন" data-notice-count="${n}" style="position:relative;background:none;border:none;font-size:19px;cursor:pointer;padding:4px 8px;line-height:1;">🔔${badge}</button>`;
 }
 let adminNoticeRepeatTimer = null;
-function showNextQueuedNotice(){
+function stopAdminNoticeRepeat(){
   if(adminNoticeRepeatTimer){ clearInterval(adminNoticeRepeatTimer); adminNoticeRepeatTimer=null; }
+}
+function startAdminNoticeRepeat(){
+  stopAdminNoticeRepeat();
   if(!adminNoticeQueue.length) return;
+  adminNoticeRepeatTimer = setInterval(function(){
+    if(!adminNoticeQueue.length){ stopAdminNoticeRepeat(); return; }
+    showAdminNoticePopup(adminNoticeQueue[0].id, adminNoticeQueue[0].notice);
+  }, 120000);
+}
+function showNextQueuedNotice(){
+  if(!adminNoticeQueue.length){ stopAdminNoticeRepeat(); return; }
   showAdminNoticePopup(adminNoticeQueue[0].id, adminNoticeQueue[0].notice);
+  startAdminNoticeRepeat();
 }
 function showAdminNoticePopup(noticeId, notice){
   playNoticeSound();
@@ -12597,16 +12693,20 @@ function showAdminNoticePopup(noticeId, notice){
     ${adminNoticeQueue.length>1?`<div class="hint" style="margin-bottom:10px">আরও ${adminNoticeQueue.length-1}টি নতুন আপডেট বাকি আছে</div>`:''}
     <div class="modal-actions"><button class="btn btn-primary" id="adminNoticeOk" style="width:100%">✅ বুঝেছি (OK)</button></div>`);
   const btn=document.getElementById('adminNoticeOk');
-  if(btn) btn.onclick=()=>{
-    setLastSeenNoticeMs(Number(notice.createdAtMs||Date.now()));
-    adminNoticeQueue = adminNoticeQueue.filter(x=>x.id!==noticeId);
+  if(btn) btn.onclick=function(){
+    const ts = Number(notice.createdAtMs||Date.now());
+    const prev = lastSeenNoticeMs();
+    if(ts > prev) setLastSeenNoticeMs(ts);
+    adminNoticeQueue = adminNoticeQueue.filter(function(x){ return x.id!==noticeId; });
+    if(!adminNoticeQueue.length){
+      setLastSeenNoticeMs(Math.max(ts, lastSeenNoticeMs()));
+    }
     updateAdminNoticeBadge();
     closeModal();
-    if(adminNoticeRepeatTimer){ clearInterval(adminNoticeRepeatTimer); adminNoticeRepeatTimer=null; }
-    // Recalculate-এর মতো: OK চাপলে floating toast
+    stopAdminNoticeRepeat();
     try{ showSavedToast('✅ নোটিফিকেশন দেখা হয়েছে'); }catch(e){}
     if(adminNoticeQueue.length){
-      setTimeout(()=>showNextQueuedNotice(), 400); // পরেরটা থাকলে সামান্য দেরিতে দেখাও
+      setTimeout(function(){ showNextQueuedNotice(); }, 400);
     }
   };
 }
@@ -12618,34 +12718,185 @@ function reopenLastAdminNotice(){
   showNextQueuedNotice();
 }
 let adminNoticeWatcherAttached = false;
-function ensureAdminNoticeWatcher(){
-  if(adminNoticeWatcherAttached) return;
-  const role = DB.session && DB.session.role;
-  if(!role) return; // লগইন না থাকলে নোটিফিকেশন লাগবে না — সব রোল (Admin/Dealer/Mechanic/PE/Exclusive) পাবে
-  adminNoticeWatcherAttached = true;
-  // এই ডিভাইসে এই ফিচার একদম প্রথমবার চালু হলে, পুরনো (ফিচার চালুর আগের) সব নোটিস একসাথে চাপিয়ে
-  // না দিয়ে, "এখন থেকে"-কে ভিত্তি ধরা হয় — শুধু এখন থেকে যা আসবে সেটাই দেখানো হবে
-  let firstRunEver=false;
-  try{ firstRunEver = localStorage.getItem('bn_lastSeenMs')===null; }catch(e){}
-  if(firstRunEver) setLastSeenNoticeMs(Date.now());
-  fbDb.ref('adminNotices').orderByChild('createdAtMs').limitToLast(50).on('value', snap=>{
-    const val=snap.val();
-    if(!val) return;
-    const seenMs=lastSeenNoticeMs();
-    adminNoticeQueue = Object.keys(val).map(id=>({id, notice:val[id]}))
-      .filter(x=>Number(x.notice.createdAtMs||0) > seenMs)
-      .sort((a,b)=>Number(a.notice.createdAtMs||0)-Number(b.notice.createdAtMs||0));
-    updateAdminNoticeBadge();
-    if(adminNoticeQueue.length && !adminNoticeRepeatTimer){
-      showNextQueuedNotice(); // app খোলা অবস্থায় নতুন নোটিস এলে, বা app খোলার সাথে সাথেই — তৎক্ষণাৎ দেখানো
-      adminNoticeRepeatTimer=setInterval(()=>{
-        if(!adminNoticeQueue.length){ clearInterval(adminNoticeRepeatTimer); adminNoticeRepeatTimer=null; return; }
-        showNextQueuedNotice();
-      }, 120000); // ২ মিনিট
+let adminNoticeFbRefs = [];
+let adminNoticeMap = {};
+let adminNoticeLastAutoShowId = null;
+let adminNoticePollTimer = null;
+let adminNoticeStorageHooked = false;
+let adminNoticeAuthHooked = false;
+
+function adminNoticeRebuildQueue(opts){
+  opts = opts || {};
+  const seenMs = lastSeenNoticeMs();
+  const prevLen = adminNoticeQueue.length;
+  const prevFirst = adminNoticeQueue[0] && adminNoticeQueue[0].id;
+  adminNoticeQueue = Object.keys(adminNoticeMap).map(function(id){ return {id:id, notice:adminNoticeMap[id]}; })
+    .filter(function(x){ return x.notice && Number(x.notice.createdAtMs||0) > seenMs; })
+    .sort(function(a,b){ return Number(a.notice.createdAtMs||0)-Number(b.notice.createdAtMs||0); });
+  updateAdminNoticeBadge();
+  if(!adminNoticeQueue.length){
+    stopAdminNoticeRepeat();
+    adminNoticeLastAutoShowId = null;
+    return;
+  }
+  const firstId = adminNoticeQueue[0].id;
+  const isNew = opts.forceShow || (firstId !== prevFirst) || (adminNoticeQueue.length > prevLen);
+  const modalOpen = !!(document.getElementById('modalBg') && document.getElementById('modalBg').classList.contains('show'));
+  if(isNew && !modalOpen && adminNoticeLastAutoShowId !== firstId){
+    adminNoticeLastAutoShowId = firstId;
+    showNextQueuedNotice();
+  } else if(adminNoticeQueue.length){
+    startAdminNoticeRepeat();
+  }
+}
+function adminNoticeIngest(id, notice){
+  if(!notice) return;
+  const ts = Number(notice.createdAtMs||0);
+  if(!ts) return;
+  const msg = String(notice.message||'');
+  // canonical id — সব চ্যানেল থেকে একই নোটিস একবার
+  const canon = String(notice.id || id || ('n'+ts));
+  // same timestamp+message already stored under another key?
+  for(const k of Object.keys(adminNoticeMap)){
+    const p = adminNoticeMap[k];
+    if(!p) continue;
+    if(String(p.id||k) === canon) {
+      if(Number(p.createdAtMs||0) >= ts) return;
+      break;
     }
-  }, err=>{
-    console.error('adminNotices listener failed:', err);
+    if(Number(p.createdAtMs||0) === ts && String(p.message||'') === msg) return;
+    if(Math.abs(Number(p.createdAtMs||0) - ts) < 3000 && String(p.message||'') === msg) return;
+  }
+  const prev = adminNoticeMap[canon];
+  if(prev && Number(prev.createdAtMs||0) >= ts) return;
+  adminNoticeMap[canon] = Object.assign({}, notice, {id: canon, createdAtMs: ts});
+  adminNoticeRebuildQueue({forceShow:true});
+}
+function adminNoticeIngestTree(val){
+  if(!val) return;
+  if(val.createdAtMs && (val.message!=null || val.details!=null || val.id)){
+    const id = val.id || ('n'+val.createdAtMs);
+    adminNoticeIngest(id, val);
+    return;
+  }
+  Object.keys(val).forEach(function(id){
+    const n = val[id];
+    if(n && n.createdAtMs) adminNoticeIngest(n.id || id, n);
   });
+}
+function adminNoticeDetachListeners(){
+  try{
+    adminNoticeFbRefs.forEach(function(r){ try{ if(r && r.off) r.off(); }catch(e){} });
+  }catch(e){}
+  adminNoticeFbRefs = [];
+}
+function adminNoticeAttachListeners(){
+  adminNoticeDetachListeners();
+  const onVal = function(label){
+    return function(snap){
+      try{ adminNoticeIngestTree(snap.val()); }
+      catch(e){ console.error('ingest '+label, e); }
+    };
+  };
+  const onErr = function(label){ return function(err){ console.error('adminNotices listener failed ('+label+'):', err); }; };
+  // 1) Public read (auth না থাকলেও Dealer/PE পাবে)
+  try{
+    const r0 = fbDb.ref('appdata/noticeBroadcast');
+    r0.on('value', onVal('appdata'), onErr('appdata'));
+    adminNoticeFbRefs.push(r0);
+  }catch(e){ console.error('appdata notice attach failed', e); }
+  // 2) _meta broadcast
+  try{
+    const r2 = fbDb.ref('_meta/adminNoticeBroadcast');
+    r2.on('value', onVal('_meta'), onErr('_meta'));
+    adminNoticeFbRefs.push(r2);
+  }catch(e){ console.error('meta notice attach failed', e); }
+  // 3) adminNotices list
+  try{
+    const r3 = fbDb.ref('adminNotices').orderByChild('createdAtMs').limitToLast(30);
+    r3.on('value', onVal('adminNotices'), onErr('adminNotices'));
+    adminNoticeFbRefs.push(r3);
+  }catch(e){
+    // orderBy fail হলে plain ref
+    try{
+      const r4 = fbDb.ref('adminNotices').limitToLast(30);
+      r4.on('value', onVal('adminNotices-plain'), onErr('adminNotices-plain'));
+      adminNoticeFbRefs.push(r4);
+    }catch(e2){ console.error('adminNotices attach failed', e2); }
+  }
+}
+async function adminNoticePollOnce(){
+  const tryUrl = async function(url){
+    try{
+      const res = await fetch(url, {cache:'no-store'});
+      if(!res.ok) return;
+      const val = await res.json();
+      if(val) adminNoticeIngestTree(val);
+    }catch(e){}
+  };
+  // Public paths first (Dealer/PE auth fail হলেও)
+  await tryUrl(FB_URL + '/appdata/noticeBroadcast.json');
+  await tryUrl(FB_URL + '/_meta/adminNoticeBroadcast.json');
+  try{
+    if(fbAuth && fbAuth.currentUser){
+      const token = await fbAuth.currentUser.getIdToken();
+      const q = 'auth=' + encodeURIComponent(token);
+      await tryUrl(FB_URL + '/adminNotices.json?' + q + '&orderBy=%22createdAtMs%22&limitToLast=20');
+      await tryUrl(FB_URL + '/_meta/adminNoticeBroadcast.json?' + q);
+      await tryUrl(FB_URL + '/appdata/noticeBroadcast.json?' + q);
+    }
+  }catch(e){}
+}
+function ensureAdminNoticeWatcher(){
+  const role = DB.session && DB.session.role;
+  if(!role) return;
+  try{ updateAdminNoticeBadge(); }catch(e){}
+
+  // first-run per user: don't flood with old notices
+  try{
+    if(localStorage.getItem(adminNoticeSeenKey()) === null){
+      setLastSeenNoticeMs(Date.now());
+    }
+  }catch(e){}
+
+  if(!adminNoticeStorageHooked){
+    adminNoticeStorageHooked = true;
+    try{
+      window.addEventListener('storage', function(ev){
+        if(ev.key !== 'bn_broadcast' || !ev.newValue) return;
+        try{
+          const n = JSON.parse(ev.newValue);
+          if(n && n.createdAtMs) adminNoticeIngest(n.id || ('n'+n.createdAtMs), n);
+        }catch(e){}
+      });
+    }catch(e){}
+  }
+
+  // Always (re)attach listeners — auth change / portal re-entry safe
+  try{ adminNoticeAttachListeners(); }catch(e){ console.error(e); }
+  adminNoticeWatcherAttached = true;
+
+  if(!adminNoticeAuthHooked && fbAuth && fbAuth.onAuthStateChanged){
+    adminNoticeAuthHooked = true;
+    fbAuth.onAuthStateChanged(function(u){
+      // auth এলে listeners আবার attach (permission-denied থেকে recover)
+      try{ adminNoticeAttachListeners(); }catch(e){}
+      try{ adminNoticePollOnce(); }catch(e){}
+    });
+  }
+
+  // Poll fallback every 20s (appdata public + authed adminNotices)
+  if(!adminNoticePollTimer){
+    try{ adminNoticePollOnce(); }catch(e){}
+    adminNoticePollTimer = setInterval(function(){ adminNoticePollOnce(); }, 8000);
+    try{
+      document.addEventListener('visibilitychange', function(){
+        if(document.visibilityState === 'visible'){
+          try{ adminNoticePollOnce(); updateAdminNoticeBadge(); }catch(e){}
+        }
+      });
+    }catch(e){}
+  }
 }
 function ensureAppModal(){
   let bg = document.getElementById('modalBg');
@@ -12738,8 +12989,14 @@ ROUTES.peDashboard = function(){
   else if(peTab === 'dealerLedger'){ peShell(DLG.tabHTML()); DLG.wire(); }
   else if(peTab === 'dashboard'){ peShell(peDashboardStatsHTML()); }
   else if(peTab === 'users'){ peShell(peUsersListHTML()); wirePeUsersTab(); }
-  else { peShell(peHomeMenuHTML(), {hero:true}); try{ DLG.peHook(); }catch(e){} return; }
+  else { peShell(peHomeMenuHTML(), {hero:true}); try{ DLG.peHook(); }catch(e){}
+  try{ ensureAdminNoticeWatcher(); updateAdminNoticeBadge(); }catch(e){}
+  setTimeout(function(){ try{ adminNoticePollOnce(); updateAdminNoticeBadge(); }catch(e){} }, 400);
+  return; }
   try{ DLG.peHook(); }catch(e){}
+  try{ ensureAdminNoticeWatcher(); updateAdminNoticeBadge(); }catch(e){}
+  setTimeout(function(){ try{ adminNoticePollOnce(); updateAdminNoticeBadge(); }catch(e){} }, 400);
+  setTimeout(function(){ try{ adminNoticePollOnce(); updateAdminNoticeBadge(); }catch(e){} }, 2000);
 };
 function peProfileHTML(){
   const pe = DB.session.user;
@@ -14485,7 +14742,7 @@ function openUserModal(user){
     } else if(role === 'mechanic'){
       if(!territory){ errBox.style.display='block'; errBox.textContent='দয়া করে মেকানিকের টেরিটরি লিখুন'; return; }
     }
-    const phoneChanged = !isEdit || (user && user.phone !== phone);
+    const phoneChanged = !isEdit || (user && normalizePhoneNumber(user.phone||'') !== phone);
     if(phoneChanged){
       if(hasExistingUserPhone(phone, isEdit ? user.id : null)){ errBox.style.display='block'; errBox.textContent='এই মোবাইল নম্বর দিয়ে আগেই একটি অ্যাকাউন্ট আছে'; return; }
       if(hasExistingPartsEngineerPhone(phone)){ errBox.style.display='block'; errBox.textContent='এই মোবাইল নম্বরটি ইতিমধ্যে একটি Parts Engineer অ্যাকাউন্টে ব্যবহৃত আছে'; return; }
@@ -14494,8 +14751,9 @@ function openUserModal(user){
     saveBtn.disabled = true;
     let phoneClaimed = false;
     if(phoneChanged){
-      // Database-level (Firebase) atomic লক
-      phoneClaimed = await claimPhoneNumber(phone, {role, name});
+      // Database-level (Firebase) atomic লক — ownerId দিলে একই ইউজার নিজের পুরনো লক পুনরায় নিতে পারে
+      const userOwnerId = isEdit ? user.id : nextUserId;
+      phoneClaimed = await claimPhoneNumber(phone, {role, name, ownerId: userOwnerId});
       if(!phoneClaimed){
         saveBtn.disabled = false;
         errBox.style.display='block'; errBox.textContent='এই মোবাইল নম্বর দিয়ে আগেই রেজিস্ট্রেশন করা আছে';
@@ -14656,7 +14914,7 @@ function openPeModal(pe){
     if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('সঠিক ইমেইল ঠিকানা দিন'); return; }
     if(!isValidPhone11(phone)) { alert('মোবাইল নম্বর অবশ্যই ঠিক ১১ সংখ্যার হতে হবে'); return; }
     if(!region) { alert('অনুগ্রহ করে তালিকা থেকে একটি বৈধ Region নির্বাচন করুন।'); return; }
-    const phoneChanged = !isEdit || (pe && pe.phone !== phone);
+    const phoneChanged = !isEdit || (pe && normalizePhoneNumber(pe.phone||'') !== phone);
     if(phoneChanged){
       if(hasExistingPartsEngineerPhone(phone, isEdit ? pe.id : null)){ alert('এই মোবাইল নম্বর দিয়ে আগেই একটি Parts Engineer অ্যাকাউন্ট আছে'); return; }
       if(hasExistingUserPhone(phone)){ alert('এই মোবাইল নম্বরটি ইতিমধ্যে একটি ডিলার/মেকানিক অ্যাকাউন্টে ব্যবহৃত আছে'); return; }
@@ -14665,8 +14923,9 @@ function openPeModal(pe){
     saveBtn.disabled = true;
     let phoneClaimed = false;
     if(phoneChanged){
-      // Database-level (Firebase) atomic লক
-      phoneClaimed = await claimPhoneNumber(phone, {role:'partsEngineer', name});
+      // Database-level (Firebase) atomic লক — ownerId দিলে একই PE নিজের পুরনো লক পুনরায় নিতে পারে
+      const peOwnerId = isEdit ? pe.id : nextPeId;
+      phoneClaimed = await claimPhoneNumber(phone, {role:'partsEngineer', name, ownerId: peOwnerId});
       if(!phoneClaimed){
         saveBtn.disabled = false;
         alert('এই মোবাইল নম্বর দিয়ে আগেই রেজিস্ট্রেশন করা আছে');
