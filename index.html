@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-14-red-power-logout.40';
+window.APP_VERSION = '2026-12-16-pe-recovery.43';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -5642,15 +5642,29 @@ const SMS_GATEWAY_READY = !!SMS_GATEWAY_CONFIG.apiUrl;
 
 function generateOTP(){ return String(Math.floor(100000 + Math.random()*900000)); }
 
-async function sendAdminOTPEmail(email, otp){
+async function sendRecoveryOTPEmail(email, otp, opts){
   if(!EMAILJS_READY || !window.emailjs){ throw new Error('EmailJS কনফিগার করা হয়নি'); }
-  // ডিফল্ট EmailJS 'Contact Us' টেমপ্লেটেও যেন OTP দেখা যায়, তাই {{message}}/{{name}}/{{title}}-ও পাঠানো হচ্ছে
-  // (নিজের টেমপ্লেটে {{otp_code}} বসালে সেটাও আগের মতো কাজ করবে)
-  const otpText = 'আপনার অ্যাডমিন পাসওয়ার্ড রিকভারি OTP: ' + otp + ' (১০ মিনিট বৈধ। কাউকে জানাবেন না)';
+  opts = opts || {};
+  const title = opts.title || 'Password recovery OTP';
+  const label = opts.label || 'পাসওয়ার্ড রিকভারি';
+  const otpText = 'আপনার ' + label + ' OTP: ' + otp + ' (১০ মিনিট বৈধ। কাউকে জানাবেন না)';
   await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
     to_email: email, otp_code: otp,
-    message: otpText, name: 'SaBiHa Soft', from_name: 'SaBiHa Soft', title: 'Admin password recovery OTP', subject: 'Admin password recovery OTP: ' + otp, email: email
+    message: otpText, name: 'SaBiHa Soft', from_name: 'SaBiHa Soft',
+    title: title, subject: title + ': ' + otp, email: email
   }, { publicKey: EMAILJS_CONFIG.publicKey });
+}
+async function sendAdminOTPEmail(email, otp){
+  return sendRecoveryOTPEmail(email, otp, {
+    title: 'Admin password recovery OTP',
+    label: 'অ্যাডমিন পাসওয়ার্ড রিকভারি'
+  });
+}
+async function sendEngineerOTPEmail(email, otp){
+  return sendRecoveryOTPEmail(email, otp, {
+    title: 'Parts Engineer password recovery OTP',
+    label: 'Parts Engineer পাসওয়ার্ড রিকভারি'
+  });
 }
 
 async function sendDealerSMSOTP(phone, otp){
@@ -5934,7 +5948,7 @@ function slLinksHTML(role){
     return `<button id="slAdminForgot">${t('forgotPassword')}</button><button id="slAdminQuick">🔍 কুইক সার্চ (শুধু পার্টস)</button>`;
   }
   if(role === 'engineer'){
-    return `<button id="slPeToReg">নতুন Parts Engineer? Registration করুন</button>`;
+    return `<button id="slPeForgot">${t('forgotPassword')}</button><button id="slPeToReg">নতুন Parts Engineer? Registration করুন</button>`;
   }
   return `<button id="slDealerForgot">${t('forgotPassword')}</button><button id="slDealerToReg">${t('newUserRegister')}</button>`;
 }
@@ -6141,6 +6155,8 @@ function slWireLinks(role){
     document.getElementById('slAdminForgot').onclick = ()=> go('adminForgotPassword');
     document.getElementById('slAdminQuick').onclick = ()=> openQuickSearchGate();
   } else if(role === 'engineer'){
+    const peForgot = document.getElementById('slPeForgot');
+    if(peForgot) peForgot.onclick = ()=> go('dealerForgotPassword');
     document.getElementById('slPeToReg').onclick = ()=> go('peRegister');
   } else {
     document.getElementById('slDealerForgot').onclick = ()=> go('dealerForgotPassword');
@@ -10493,6 +10509,7 @@ ROUTES.peLogin = function(){
           <div class="field"><label>মোবাইল নম্বর / Engineer ID</label><input type="text" id="phone" placeholder="01XXXXXXXXX অথবা Engineer ID"></div>
           <div class="field"><label>${t('password')}</label><input type="password" id="pw" placeholder="••••••••"></div>
           <button class="btn btn-primary btn-block" id="submit">${t('login')}</button>
+          <div class="switch-row"><button class="link-btn" id="peForgot" style="color:var(--amber-dark);font-size:13px;">${t('forgotPassword')}</button></div>
           <div class="switch-row"><button class="link-btn" id="toPeReg">নতুন Parts Engineer? এখানে Registration করুন</button></div>
           <div class="switch-row"><button class="link-btn" id="back">${t('backToHome')}</button></div>
         </div>
@@ -10501,6 +10518,8 @@ ROUTES.peLogin = function(){
   `));
   document.getElementById('back').onclick = ()=> go('landing');
   document.getElementById('toPeReg').onclick = ()=> go('peRegister');
+  const peForgotBtn = document.getElementById('peForgot');
+  if(peForgotBtn) peForgotBtn.onclick = ()=> go('dealerForgotPassword');
   document.getElementById('submit').onclick = async ()=>{
     const identifier = document.getElementById('phone').value.trim();
     const pw = document.getElementById('pw').value;
@@ -10550,6 +10569,7 @@ ROUTES.peRegister = function(){
           <div class="field"><label>Full Name</label><input type="text" id="peName" placeholder="আপনার পূর্ণ নাম"></div>
           <div class="field"><label>Employee ID / Engineer ID</label><input type="text" id="peEngineerId" placeholder="যেমন: ENG-1024"></div>
           <div class="field"><label>মোবাইল নম্বর</label><input type="text" id="pePhone" placeholder="01XXXXXXXXX" maxlength="11" inputmode="numeric"></div>
+          <div class="field"><label>ইমেইল <span style="color:#e53e3e">*</span></label><input type="email" id="peEmail" placeholder="name@example.com" autocomplete="email"><div class="hint">পাসওয়ার্ড ভুলে গেলে এই ইমেইলে OTP পাঠানো হবে</div></div>
           <div class="field"><label>Region</label>
             <select id="peRegion">
               <option value="">— একটি Region নির্বাচন করুন —</option>
@@ -10572,12 +10592,14 @@ ROUTES.peRegister = function(){
     const name = document.getElementById('peName').value.trim();
     const engineerId = document.getElementById('peEngineerId').value.trim();
     const phone = normalizePhoneNumber(document.getElementById('pePhone').value.trim());
+    const email = (document.getElementById('peEmail').value||'').trim().toLowerCase();
     const region = document.getElementById('peRegion').value;
     const pw = document.getElementById('pePw').value;
     const pw2 = document.getElementById('pePw2').value;
     const accessCode = document.getElementById('peAccessCode').value.trim();
     const e = document.getElementById('err');
-    if(!name || !engineerId || !phone || !region || !pw || !pw2 || !accessCode){ e.style.display='block'; e.textContent='সব ঘর পূরণ করুন'; return; }
+    if(!name || !engineerId || !phone || !email || !region || !pw || !pw2 || !accessCode){ e.style.display='block'; e.textContent='সব ঘর পূরণ করুন'; return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ e.style.display='block'; e.textContent='সঠিক ইমেইল ঠিকানা দিন'; return; }
     if(!isValidPhone11(phone)){ e.style.display='block'; e.textContent='মোবাইল নম্বর অবশ্যই ঠিক ১১ সংখ্যার হতে হবে'; return; }
     if(pw !== pw2){ e.style.display='block'; e.textContent='পাসওয়ার্ড দুটো মিলছে না'; return; }
     if(!region){ e.style.display='block'; e.textContent='অনুগ্রহ করে তালিকা থেকে একটি বৈধ Region নির্বাচন করুন।'; return; }
@@ -10589,7 +10611,7 @@ ROUTES.peRegister = function(){
     }
     if(hasExistingPartsEngineerPhone(phone)){ e.style.display='block'; e.textContent='এই মোবাইল নম্বর দিয়ে আগেই একটি Parts Engineer অ্যাকাউন্ট আছে।'; return; }
     const now = new Date();
-    const newPe = {id: nextPeId++, name, phone, password: pwMake(pw), region, active:true, engineerId, source:'self', registeredAt: now.toISOString(), registeredAtDisplay: now.toLocaleString('bn-BD')};
+    const newPe = {id: nextPeId++, name, phone, email, password: pwMake(pw), region, active:true, engineerId, source:'self', registeredAt: now.toISOString(), registeredAtDisplay: now.toLocaleString('bn-BD')};
     const btn = document.getElementById('submit');
     if(btn.disabled) return;
     btn.disabled = true; btn.textContent = 'রেজিস্ট্রেশন হচ্ছে...';
@@ -10641,8 +10663,10 @@ ROUTES.dealerForgotPassword = function(){
   const app = document.getElementById('app');
   let step = 1;
   let targetUser = null;
+  let targetKind = 'user'; // 'user' (dealer/mechanic) | 'partsEngineer'
   let currentOTP = null;
   let otpExpiry = 0;
+  const loginBack = ()=> go(targetKind === 'partsEngineer' ? 'peLogin' : 'dealerLogin');
   const shell = (icon, title, sub, body) => `
     <div class="center-screen">
       <div class="gate">
@@ -10650,48 +10674,77 @@ ROUTES.dealerForgotPassword = function(){
         <div class="gate-body">${body}</div>
       </div>
     </div>`;
+  function findAccountByPhone(rawPhone){
+    const n = normalizePhoneNumber(rawPhone);
+    if(!n) return null;
+    // Dealer / Mechanic / Exclusive Dealer
+    const u = (DB.users||[]).find(x=>x && !isDeletedAccount(x) && normalizePhoneNumber(x.phone)===n);
+    if(u) return {record:u, kind:'user'};
+    // Parts Engineer
+    const pe = (DB.partsEngineers||[]).find(x=>x && !isDeletedAccount(x) && normalizePhoneNumber(x.phone)===n);
+    if(pe) return {record:pe, kind:'partsEngineer'};
+    return null;
+  }
   function paint(){
     app.innerHTML = '';
     if(step===1){
       app.appendChild(el(shell('📱','পাসওয়ার্ড ভুলে গেছেন?','আপনার মোবাইল নম্বর দিন', `
         <div class="err" id="err" style="display:none;"></div>
-        <div class="field"><label>মোবাইল নম্বর</label><input type="text" id="phone" placeholder="01XXXXXXXXX"></div>
+        <div class="field"><label>মোবাইল নম্বর</label><input type="text" id="phone" placeholder="01XXXXXXXXX" inputmode="tel"></div>
         <button class="btn btn-primary btn-block" id="next">পরবর্তী</button>
         <div class="switch-row"><button class="link-btn" id="back">← লগইনে ফিরে যান</button></div>
       `)));
-      document.getElementById('back').onclick = ()=> go('dealerLogin');
+      document.getElementById('back').onclick = ()=> go('landing');
       document.getElementById('next').onclick = async ()=>{
         const phone = document.getElementById('phone').value.trim();
         const err = document.getElementById('err');
-        const u = DB.users.find(x=>x.phone===phone);
-        if(!u){ err.style.display='block'; err.textContent='এই নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি'; return; }
-        targetUser = u;
+        if(!phone){ err.style.display='block'; err.textContent='মোবাইল নম্বর দিন'; return; }
+        const found = findAccountByPhone(phone);
+        if(!found){ err.style.display='block'; err.textContent='এই নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি'; return; }
+        targetUser = found.record;
+        targetKind = found.kind;
+        if(targetUser.active === false){
+          err.style.display='block'; err.textContent='আপনার অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে, অ্যাডমিনের সাথে যোগাযোগ করুন।'; return;
+        }
         const btn = document.getElementById('next'); btn.disabled = true; btn.textContent = 'পাঠানো হচ্ছে...';
-        if(SMS_GATEWAY_READY){
-          currentOTP = generateOTP();
-          otpExpiry = Date.now() + 10*60*1000;
-          try{
-            await sendDealerSMSOTP(u.phone, currentOTP);
+        currentOTP = generateOTP();
+        otpExpiry = Date.now() + 10*60*1000;
+        try{
+          if(targetKind === 'partsEngineer'){
+            const peEmail = String(targetUser.email||'').trim();
+            if(!peEmail || !EMAILJS_READY){
+              createResetRequest(targetUser);
+              step = 3; paint();
+              return;
+            }
+            await sendEngineerOTPEmail(peEmail, currentOTP);
             step = 2; paint();
-          }catch(e){
-            createResetRequest(u);
+          } else if(SMS_GATEWAY_READY){
+            await sendDealerSMSOTP(targetUser.phone, currentOTP);
+            step = 2; paint();
+          } else {
+            createResetRequest(targetUser);
             step = 3; paint();
           }
-        } else {
-          createResetRequest(u);
+        }catch(e){
+          console.warn('OTP send failed, fallback to admin request:', e);
+          createResetRequest(targetUser);
           step = 3; paint();
         }
       };
       return;
     }
     if(step===2){
-      app.appendChild(el(shell('✉️','OTP যাচাই করুন','আপনার মোবাইলে পাঠানো কোড দিন', `
+      const otpChannelHint = (targetKind === 'partsEngineer' && targetUser && targetUser.email)
+        ? ('আপনার ইমেইলে ('+String(targetUser.email).replace(/(.{2}).+(@.+)/,'$1***$2')+') পাঠানো কোড দিন')
+        : 'আপনার মোবাইলে পাঠানো কোড দিন';
+      app.appendChild(el(shell('✉️','OTP যাচাই করুন', otpChannelHint, `
         <div class="err" id="err" style="display:none;"></div>
         <div class="field"><label>৬-সংখ্যার OTP</label><input type="text" id="otp" maxlength="6" inputmode="numeric" placeholder="------" style="letter-spacing:8px;text-align:center;font-size:20px;"></div>
         <button class="btn btn-primary btn-block" id="verifyOtp">যাচাই করুন</button>
         <div class="switch-row"><button class="link-btn" id="back">← লগইনে ফিরে যান</button></div>
       `)));
-      document.getElementById('back').onclick = ()=> go('dealerLogin');
+      document.getElementById('back').onclick = loginBack;
       document.getElementById('verifyOtp').onclick = ()=>{
         const entered = document.getElementById('otp').value.trim();
         const err = document.getElementById('err');
@@ -10703,10 +10756,10 @@ ROUTES.dealerForgotPassword = function(){
     }
     if(step===3){
       app.appendChild(el(shell('✅','রিকোয়েস্ট পাঠানো হয়েছে','অ্যাডমিন শীঘ্রই যোগাযোগ করবেন', `
-        <p style="color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:16px;">SMS সার্ভিস এই মুহূর্তে উপলব্ধ নেই, তাই আপনার পাসওয়ার্ড রিসেট রিকোয়েস্টটি সরাসরি Admin-এর কাছে পাঠানো হয়েছে। অ্যাডমিন যাচাই করে নতুন পাসওয়ার্ড আপনাকে জানিয়ে দেবেন।</p>
+        <p style="color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:16px;">${targetKind==='partsEngineer' && !(targetUser && targetUser.email) ? 'আপনার অ্যাকাউন্টে ইমেইল সেট নেই, তাই স্বয়ংক্রিয় OTP পাঠানো যায়নি। পাসওয়ার্ড রিসেট রিকোয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে — অ্যাডমিন শীঘ্রই যোগাযোগ করবেন। প্রোফাইলে ইমেইল যোগ করলে পরবর্তীতে ইমেইলে OTP পাবেন।' : 'SMS/ইমেইল সার্ভিস এই মুহূর্তে উপলব্ধ নেই, তাই আপনার পাসওয়ার্ড রিসেট রিকোয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে। অ্যাডমিন শীঘ্রই আপনার সাথে যোগাযোগ করে নতুন পাসওয়ার্ড দিবেন।'}</p>
         <button class="btn btn-navy btn-block" id="back">লগইনে ফিরে যান</button>
       `)));
-      document.getElementById('back').onclick = ()=> go('dealerLogin');
+      document.getElementById('back').onclick = loginBack;
       return;
     }
     app.appendChild(el(shell('🔒','নতুন পাসওয়ার্ড','যাচাই সম্পন্ন — এখন নতুন পাসওয়ার্ড দিন', `
@@ -10715,21 +10768,25 @@ ROUTES.dealerForgotPassword = function(){
       <div class="field"><label>পুনরায় দিন</label><input type="password" id="np2"></div>
       <button class="btn btn-primary btn-block" id="setPw">পাসওয়ার্ড সেট করুন</button>
     `)));
-    document.getElementById('setPw').onclick = ()=>{
+    document.getElementById('setPw').onclick = async ()=>{
       const np = document.getElementById('np').value;
       const np2 = document.getElementById('np2').value;
       const err = document.getElementById('err');
       if(!np || np.length < 4){ err.style.display='block'; err.textContent='কমপক্ষে ৪ ডিজিট/অক্ষরের পাসওয়ার্ড দিন'; return; }
       if(np !== np2){ err.style.display='block'; err.textContent='দুটো পাসওয়ার্ড মিলছে না'; return; }
       targetUser.password = pwMake(np);
+      try{
+        if(typeof fbEnsureAuth === 'function'){
+          await fbEnsureAuth(targetUser, np, targetKind === 'partsEngineer' ? 'pe' : 'user');
+        }
+      }catch(e){ console.warn('Firebase password sync after reset skipped:', e); }
       saveDB();
       alert('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে ✅ নতুন পাসওয়ার্ড দিয়ে লগইন করুন');
-      go('dealerLogin');
+      loginBack();
     };
   }
   paint();
 };
-
 
 /* ============================================================= */
 /* ============ DEALER STOCK & MEMO MANAGEMENT ================= */
@@ -12691,6 +12748,7 @@ function peProfileHTML(){
     <div class="field"><label>নাম</label><input type="text" id="selfProfName" value="${escHtml(pe.name)}"></div>
     <div class="field"><label>Engineer ID</label><input type="text" id="selfProfEngId" value="${escHtml(pe.engineerId||'')}"></div>
     <div class="field"><label>মোবাইল নম্বর</label><input type="text" value="${escHtml(pe.phone)}" readonly style="background:rgba(255,255,255,0.1);"></div>
+    <div class="field"><label>ইমেইল</label><input type="email" id="selfProfEmail" value="${escHtml(pe.email||'')}" placeholder="name@example.com"><div class="hint">পাসওয়ার্ড ভুলে গেলে এই ইমেইলে OTP পাঠানো হবে</div></div>
     <div class="field"><label>রিজিয়ন</label><input type="text" value="${escHtml(pe.region||'-')}" readonly style="background:rgba(255,255,255,0.1);"></div>
     <div class="err" id="selfProfErr" style="display:none"></div>
     <button class="btn btn-primary" id="selfProfSave">সেভ করুন</button>
@@ -12716,11 +12774,14 @@ function wirePeProfileTab(){
     if(!record) return;
     const name = document.getElementById('selfProfName').value.trim();
     const engineerId = document.getElementById('selfProfEngId').value.trim();
+    const email = (document.getElementById('selfProfEmail').value||'').trim().toLowerCase();
     const errBox = document.getElementById('selfProfErr');
     errBox.style.display = 'none';
     if(!name){ errBox.style.display='block'; errBox.textContent='নাম খালি রাখা যাবে না'; return; }
+    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errBox.style.display='block'; errBox.textContent='সঠিক ইমেইল ঠিকানা দিন'; return; }
     record.name = name;
     record.engineerId = engineerId;
+    record.email = email;
     DB.session.user = record;
     await saveDB();
     showSavedToast('✅ প্রোফাইল আপডেট হয়েছে');
@@ -14571,6 +14632,7 @@ function openPeModal(pe){
     <h3>${isEdit?'Parts Engineer-এর তথ্য পরিবর্তন':'নতুন Parts Engineer যোগ'}</h3>
     <div class="field"><label>নাম</label><input type="text" id="mPeName" value="${pe?pe.name:''}"></div>
     <div class="field"><label>মোবাইল নম্বর</label><input type="text" id="mPePhone" value="${pe?pe.phone:''}"></div>
+    <div class="field"><label>ইমেইল</label><input type="email" id="mPeEmail" value="${pe&&pe.email?escHtml(pe.email):''}" placeholder="name@example.com"><div class="hint">পাসওয়ার্ড রিকভারি OTP এই ইমেইলে যাবে</div></div>
     <div class="field"><label>পাসওয়ার্ড</label><input type="text" id="mPePw" value="${pe && !pwIsHashed(pe.password) ? pe.password : ''}" placeholder="${pe && pwIsHashed(pe.password) ? 'অপরিবর্তিত রাখতে ফাঁকা রাখুন' : ''}"></div>
     <div class="field">
       <label>রিজিয়ন</label>
@@ -14587,9 +14649,11 @@ function openPeModal(pe){
   document.getElementById('savePe').onclick = async ()=>{
     const name = document.getElementById('mPeName').value.trim();
     const phone = normalizePhoneNumber(document.getElementById('mPePhone').value.trim());
+    const email = (document.getElementById('mPeEmail').value||'').trim().toLowerCase();
     const password = pwFromForm(document.getElementById('mPePw').value.trim(), isEdit ? pe : null);
     const region = document.getElementById('mPeRegion').value;
     if(!name || !phone || !password || !region) { alert('সব ঘর পূরণ করুন — নাম, মোবাইল, পাসওয়ার্ড, রিজিয়ন নির্বাচন করুন।'); return; }
+    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('সঠিক ইমেইল ঠিকানা দিন'); return; }
     if(!isValidPhone11(phone)) { alert('মোবাইল নম্বর অবশ্যই ঠিক ১১ সংখ্যার হতে হবে'); return; }
     if(!region) { alert('অনুগ্রহ করে তালিকা থেকে একটি বৈধ Region নির্বাচন করুন।'); return; }
     const phoneChanged = !isEdit || (pe && pe.phone !== phone);
@@ -14611,11 +14675,11 @@ function openPeModal(pe){
     }
     if(isEdit){
       const prevPhone = pe.phone;
-      Object.assign(pe, {name,phone,password,region});
+      Object.assign(pe, {name,phone,email,password,region});
       logHistory(`Parts Engineer আপডেট: ${name} (${region})`);
       if(phoneChanged && prevPhone) releasePhoneNumber(prevPhone);
     } else {
-      const newPe = {id: nextPeId++, name, phone, password, region, active:true};
+      const newPe = {id: nextPeId++, name, phone, email, password, region, active:true};
       DB.partsEngineers.push(newPe);
       logHistory(`নতুন Parts Engineer যোগ: ${name} (${region})`);
     }
@@ -15942,6 +16006,56 @@ function renderQsResults(q){
   box.innerHTML = html;
 }
 
+
+/* ================= ONE-TIME PARTS ENGINEER RECOVERY (2026-12-15 wipe) ================= */
+async function recoverPartsEngineersIfMissing(){
+  try{
+    const list = Array.isArray(DB.partsEngineers) ? DB.partsEngineers : [];
+    const active = list.filter(p=>p && !(typeof isDeletedAccount==='function' && isDeletedAccount(p)));
+    if(active.length > 0) return false;
+    const recovered = [
+      {id:20,name:"Engr Rafiqul Islam",phone:"01712863183",password:"",region:"Barishal 2",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
+      {id:27,name:"Md Rubel Rana",phone:"01749242479",password:"",region:"Kishoreganj 2",active:true,engineerId:"1492",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
+      {id:21,name:"Engr Enamul Islam",phone:"01709635743",password:"",region:"Noakhali 2",active:true,engineerId:"1212",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
+      {id:22,name:"Engr Alamgir Hossain",phone:"01739595976",password:"",region:"Dinajpur 2",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত",restoredAt:new Date().toISOString()},
+      {id:23,name:"Engr Al Mamun",phone:"",password:"",region:"Mymensingh 2",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত — ফোন দিন",restoredAt:new Date().toISOString()},
+      {id:24,name:"Md Al Amin",phone:"",password:"",region:"Barishal 1",active:true,engineerId:"",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত — ফোন দিন",restoredAt:new Date().toISOString()},
+      {id:25,name:"Md Anwar Hossain",phone:"",password:"",region:"Jamalpur 1",active:true,engineerId:"1099",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত — ফোন দিন",restoredAt:new Date().toISOString()},
+      {id:26,name:"Engr Tarikul Islam",phone:"01708156984",password:"",region:"Jashore 1",active:true,engineerId:"000",source:"restored",registeredAtDisplay:"পুনরুদ্ধারকৃত (পূর্বে ডিলিট)",restoredAt:new Date().toISOString()},
+      {id:28,name:"Mr Rakib Hasan",phone:"",password:"",region:"Gazipur 1",active:true,engineerId:"1439",source:"self",registeredAtDisplay:"পুনরুদ্ধারকৃত (পূর্বে ডিলিট) — ফোন দিন",restoredAt:new Date().toISOString()}
+    ];
+    DB.partsEngineers = recovered;
+    try{
+      if(typeof nextPeId !== 'undefined'){
+        const mx = Math.max(29, ...recovered.map(p=>Number(p.id)||0));
+        nextPeId = mx + 1;
+      }
+    }catch(e){}
+    try{
+      if(typeof logHistory === 'function'){
+        logHistory('RECOVERY: Parts Engineer তালিকা স্বয়ংক্রিয় পুনরুদ্ধার ('+recovered.length+' জন) — 2026-12-15 wipe');
+      }
+    }catch(e){}
+    if(typeof remoteLoaded !== 'undefined' && remoteLoaded){
+      const ok = await saveDB(['partsEngineers','history','nextPeId']);
+      console.log('[PE Recovery] save:', ok, 'count:', DB.partsEngineers.length);
+      try{
+        const t=document.createElement('div');
+        t.textContent = ok ? ('✅ Parts Engineer পুনরুদ্ধার: '+recovered.length+' জন') : '⚠️ PE পুনরুদ্ধার লোকাল হয়েছে, Firebase সেভ ব্যর্থ';
+        t.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999999;background:'+(ok?'#1f8a4c':'#c23b3b')+';color:#fff;padding:12px 18px;border-radius:10px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+        document.body.appendChild(t);
+        setTimeout(()=>t.remove(),6000);
+      }catch(e){}
+      return !!ok;
+    }
+    console.log('[PE Recovery] local only');
+    return true;
+  }catch(e){
+    console.error('[PE Recovery] failed:', e);
+    return false;
+  }
+}
+
 /* ================= INIT ================= */
 /* লগইন পেজ সাথে সাথে দেখান — "ডেটা লোড হচ্ছে" স্ক্রিন নেই; ডেটা ব্যাকগ্রাউন্ডে লোড */
 splashShown = true;
@@ -15949,7 +16063,7 @@ try{ render(); }catch(e){}
 if(SYNC_ON){
   loadFromSheet().then(()=>{ normalizeLoadedAccountPhones(); backfillPhoneRegistry(); }).catch(()=>{});
 } else {
-  loadDB().then(()=>{ normalizeLoadedAccountPhones(); ensureCores(); migrateOldMemosToIndex(); backfillPhoneRegistry(); }).catch(()=>{});
+  loadDB().then(async ()=>{ normalizeLoadedAccountPhones(); ensureCores(); migrateOldMemosToIndex(); backfillPhoneRegistry(); try{ await recoverPartsEngineersIfMissing(); }catch(e){ console.error(e); } }).catch(()=>{});
 }
 
 /* ================= MOBILE SCROLL / KEYBOARD FIX =================
