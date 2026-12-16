@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-16-notice-dedupe-dlr.49';
+window.APP_VERSION = '2026-12-16-notice-offline.50';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -12560,6 +12560,7 @@ function pushAdminNotice(message, details){
   try{ fbDb.ref('adminNotices/'+id).set(payload).catch(function(err){ done('adminNotices', err); }); }catch(e){ done('adminNotices', e); }
   try{ fbDb.ref('_meta/adminNoticeBroadcast').set(payload).catch(function(err){ done('_meta', err); }); }catch(e){ done('_meta', e); }
   try{ fbDb.ref('appdata/noticeBroadcast').set(payload).catch(function(err){ done('appdata', err); }); }catch(e){ done('appdata', e); }
+  try{ fbDb.ref('appdata/noticeHistory/'+id).set(payload).catch(function(err){ done('appdata/history', err); }); }catch(e){ done('appdata/history', e); }
   try{ localStorage.setItem('bn_broadcast', JSON.stringify(payload)); }catch(e){}
   // same-tab immediate ingest (storage event same-tab-এ ফায়ার হয় না)
   try{ adminNoticeIngest(id, payload); }catch(e){}
@@ -12805,6 +12806,11 @@ function adminNoticeAttachListeners(){
     r0.on('value', onVal('appdata'), onErr('appdata'));
     adminNoticeFbRefs.push(r0);
   }catch(e){ console.error('appdata notice attach failed', e); }
+  try{
+    const rH = fbDb.ref('appdata/noticeHistory').limitToLast(30);
+    rH.on('value', onVal('appdata/history'), onErr('appdata/history'));
+    adminNoticeFbRefs.push(rH);
+  }catch(e){ console.error('appdata history attach failed', e); }
   // 2) _meta broadcast
   try{
     const r2 = fbDb.ref('_meta/adminNoticeBroadcast');
@@ -12834,8 +12840,9 @@ async function adminNoticePollOnce(){
       if(val) adminNoticeIngestTree(val);
     }catch(e){}
   };
-  // Public paths first (Dealer/PE auth fail হলেও)
+  // Public paths first (Dealer/PE auth fail হলেও) — history = offline-এ একাধিক নোটিস
   await tryUrl(FB_URL + '/appdata/noticeBroadcast.json');
+  await tryUrl(FB_URL + '/appdata/noticeHistory.json');
   await tryUrl(FB_URL + '/_meta/adminNoticeBroadcast.json');
   try{
     if(fbAuth && fbAuth.currentUser){
@@ -12852,10 +12859,17 @@ function ensureAdminNoticeWatcher(){
   if(!role) return;
   try{ updateAdminNoticeBadge(); }catch(e){}
 
-  // first-run per user: don't flood with old notices
+  // first-run per user: শুধুমাত্র একদম নতুন ইউজারের জন্য বেসলাইন।
+  // আগে Date.now() সেট করায় অ্যাপ বন্ধ থাকাকালীন পাঠানো নোটিস লগইনের সময় মিস হত।
+  // এখন বেসলাইন = ৭ দিন আগে → অফলাইন থাকা অবস্থার সাম্প্রতিক নোটিস লগইনে দেখাবে।
   try{
-    if(localStorage.getItem(adminNoticeSeenKey()) === null){
-      setLastSeenNoticeMs(Date.now());
+    if(localStorage.getItem(adminNoticeLastSeenStoreKey()) === null){
+      const legacy = localStorage.getItem('bn_lastSeenMs');
+      if(legacy != null){
+        setLastSeenNoticeMs(Number(legacy||0));
+      } else {
+        setLastSeenNoticeMs(Date.now() - 7*24*60*60*1000);
+      }
     }
   }catch(e){}
 
@@ -12879,22 +12893,32 @@ function ensureAdminNoticeWatcher(){
   if(!adminNoticeAuthHooked && fbAuth && fbAuth.onAuthStateChanged){
     adminNoticeAuthHooked = true;
     fbAuth.onAuthStateChanged(function(u){
-      // auth এলে listeners আবার attach (permission-denied থেকে recover)
       try{ adminNoticeAttachListeners(); }catch(e){}
-      try{ adminNoticePollOnce(); }catch(e){}
+      try{ adminNoticePollOnce().then(function(){ adminNoticeRebuildQueue({forceShow:true}); }); }catch(e){}
     });
   }
 
-  // Poll fallback every 20s (appdata public + authed adminNotices)
+  // সাথে সাথে + পরে আবার poll — অ্যাপ খুলে লগইনের সময় offline নোটিস তুলে আনে
+  function pullAndShow(){
+    try{
+      adminNoticePollOnce().then(function(){
+        try{ adminNoticeRebuildQueue({forceShow:true}); updateAdminNoticeBadge(); }catch(e){}
+      });
+    }catch(e){
+      try{ adminNoticeRebuildQueue({forceShow:true}); updateAdminNoticeBadge(); }catch(e2){}
+    }
+  }
+  pullAndShow();
+  setTimeout(pullAndShow, 800);
+  setTimeout(pullAndShow, 2500);
+
   if(!adminNoticePollTimer){
-    try{ adminNoticePollOnce(); }catch(e){}
-    adminNoticePollTimer = setInterval(function(){ adminNoticePollOnce(); }, 8000);
+    adminNoticePollTimer = setInterval(function(){ pullAndShow(); }, 8000);
     try{
       document.addEventListener('visibilitychange', function(){
-        if(document.visibilityState === 'visible'){
-          try{ adminNoticePollOnce(); updateAdminNoticeBadge(); }catch(e){}
-        }
+        if(document.visibilityState === 'visible') pullAndShow();
       });
+      window.addEventListener('focus', function(){ pullAndShow(); });
     }catch(e){}
   }
 }
