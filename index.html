@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-16-dealer-dash-inside.60';
+window.APP_VERSION = '2026-12-16-notice-seen-fix-bottom.61';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -6182,7 +6182,6 @@ function peBottomNavHTML(){
   return bottomNavHTML([
     {key:'dealers',icon:'🏠',label:'হোম',onclick:"peTab='dealers';go('peDashboard')"},
     {key:'search',icon:'🔍',label:'পার্টস সার্চ',onclick:"peTab='search';go('peDashboard')"},
-    {key:'recentUpdates',icon:'🕒',label:'সাম্প্রতিক',onclick:"peTab='recentUpdates';go('peDashboard')"},
     {key:'requisitions',icon:'📝',label:'রিকুইজিশন',onclick:"peTab='requisitions';go('peDashboard')"},
     {key:'dealerLedger',icon:'📒',label:'দেনা-পাওনা',onclick:"peTab='dealerLedger';go('peDashboard')"},
     {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
@@ -10708,7 +10707,6 @@ ROUTES.mechanicDashboard = function(){
       {key:'tourbill',icon:'🧾',label:'Tour Bill',onclick:"mechanicTab='tourbill';go('mechanicDashboard')"},
       {key:'tourtop',icon:'📋',label:'Top Page',onclick:"mechanicTab='tourtop';go('mechanicDashboard')"},
       {key:'profile',icon:'👤',label:'My Profile',onclick:"mechanicTab='profile';go('mechanicDashboard')"},
-      {key:'recentUpdates',icon:'🕒',label:'সাম্প্রতিক',onclick:"mechanicTab='recentUpdates';go('mechanicDashboard')"},
       {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
       {key:'logout',icon:powerNavIconHTML(),label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){doAppLogout('dealerLogin');}"}
     ], mechanicTab)}
@@ -12878,14 +12876,36 @@ function playNoticeSound(){
 // প্রতিটা আলাদাভাবে OK না করা পর্যন্ত সংখ্যাটা কমবে না, আর প্রতি ২ মিনিটে চলতি (সামনের) পপআপটা
 // আবার দেখানো হবে যতক্ষণ না OK করা হয়।
 let adminNoticeQueue = []; // এখনো না-দেখা নোটিসের তালিকা, পুরনো→নতুন ক্রমে: [{id, notice}, ...]
+function adminNoticeUserWho(){
+  try{
+    const u = DB.session && DB.session.user;
+    const parts = [];
+    if(u){
+      if(u.phone) parts.push('p:'+String(u.phone).replace(/\D/g,''));
+      if(u.id) parts.push('id:'+String(u.id));
+      if(u.engineerId) parts.push('e:'+String(u.engineerId));
+      if(u.dealerId) parts.push('d:'+String(u.dealerId));
+      if(u.uid) parts.push('u:'+String(u.uid));
+      if(u.name) parts.push('n:'+String(u.name));
+    }
+    if(fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) parts.push('fb:'+String(fbAuth.currentUser.uid));
+    if(parts.length) return parts.join('|');
+    return 'anon';
+  }catch(e){ return 'anon'; }
+}
 function adminNoticeSeenKey(){
   try{
     const role = (DB.session && DB.session.role) || 'guest';
-    const u = DB.session && DB.session.user;
-    const who = (u && (u.phone || u.id || u.engineerId || u.name)) || (fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) || 'anon';
-    return 'bn_lastSeenMs_' + String(role) + '_' + String(who);
+    return 'bn_lastSeenMs_' + String(role) + '_' + adminNoticeUserWho();
   }catch(e){ return 'bn_lastSeenMs_guest'; }
 }
+function adminNoticeSeenIdsKey(){
+  try{
+    const role = (DB.session && DB.session.role) || 'guest';
+    return 'bn_seenIds_' + String(role) + '_' + adminNoticeUserWho();
+  }catch(e){ return 'bn_seenIds_guest'; }
+}
+function adminNoticeLastSeenStoreKey(){ return adminNoticeSeenKey(); }
 function lastSeenNoticeMs(){
   try{
     const k = adminNoticeSeenKey();
@@ -12894,11 +12914,63 @@ function lastSeenNoticeMs(){
     // legacy single key → migrate once
     const legacy = localStorage.getItem('bn_lastSeenMs');
     if(legacy != null){ localStorage.setItem(k, legacy); return Number(legacy||0); }
+    // try alternate identity keys for same role (phone vs id mismatch after re-login)
+    try{
+      const role = (DB.session && DB.session.role) || 'guest';
+      const prefix = 'bn_lastSeenMs_' + String(role) + '_';
+      let best = 0;
+      for(let i=0;i<localStorage.length;i++){
+        const key = localStorage.key(i);
+        if(key && key.indexOf(prefix)===0){
+          const n = Number(localStorage.getItem(key)||0);
+          if(n>best) best = n;
+        }
+      }
+      if(best>0){ localStorage.setItem(k, String(best)); return best; }
+    }catch(e2){}
     return 0;
   }catch(e){ return 0; }
 }
 function setLastSeenNoticeMs(ms){
   try{ localStorage.setItem(adminNoticeSeenKey(), String(ms)); }catch(e){}
+}
+function loadSeenNoticeIds(){
+  try{
+    const raw = localStorage.getItem(adminNoticeSeenIdsKey());
+    if(!raw) return {};
+    const arr = JSON.parse(raw);
+    const map = {};
+    if(Array.isArray(arr)) arr.forEach(function(id){ if(id!=null) map[String(id)] = 1; });
+    else if(arr && typeof arr==='object') Object.keys(arr).forEach(function(id){ map[String(id)] = 1; });
+    return map;
+  }catch(e){ return {}; }
+}
+function saveSeenNoticeIds(map){
+  try{
+    const arr = Object.keys(map||{});
+    // cap history to last 200 ids
+    localStorage.setItem(adminNoticeSeenIdsKey(), JSON.stringify(arr.slice(-200)));
+  }catch(e){}
+}
+function markNoticeSeen(noticeId, createdAtMs){
+  try{
+    const map = loadSeenNoticeIds();
+    if(noticeId!=null) map[String(noticeId)] = 1;
+    saveSeenNoticeIds(map);
+    const ts = Number(createdAtMs||0);
+    if(ts > lastSeenNoticeMs()) setLastSeenNoticeMs(ts);
+  }catch(e){}
+}
+function isNoticeAlreadySeen(noticeId, createdAtMs){
+  try{
+    if(noticeId!=null){
+      const map = loadSeenNoticeIds();
+      if(map[String(noticeId)]) return true;
+    }
+    const ts = Number(createdAtMs||0);
+    if(ts && ts <= lastSeenNoticeMs()) return true;
+  }catch(e){}
+  return false;
 }
 function adminNoticeBadgeCountText(){
   const n = adminNoticeQueue.length;
@@ -12963,8 +13035,13 @@ function showAdminNoticePopup(noticeId, notice){
   const btn=document.getElementById('adminNoticeOk');
   if(btn) btn.onclick=function(){
     const ts = Number(notice.createdAtMs||Date.now());
-    const prev = lastSeenNoticeMs();
-    if(ts > prev) setLastSeenNoticeMs(ts);
+    // id + timestamp both persist — logout/login পরেও আবার শো হবে না
+    try{ markNoticeSeen(noticeId, ts); }catch(e){
+      try{
+        const prev = lastSeenNoticeMs();
+        if(ts > prev) setLastSeenNoticeMs(ts);
+      }catch(e2){}
+    }
     adminNoticeQueue = adminNoticeQueue.filter(function(x){ return x.id!==noticeId; });
     if(!adminNoticeQueue.length){
       setLastSeenNoticeMs(Math.max(ts, lastSeenNoticeMs()));
@@ -12999,7 +13076,13 @@ function adminNoticeRebuildQueue(opts){
   const prevLen = adminNoticeQueue.length;
   const prevFirst = adminNoticeQueue[0] && adminNoticeQueue[0].id;
   adminNoticeQueue = Object.keys(adminNoticeMap).map(function(id){ return {id:id, notice:adminNoticeMap[id]}; })
-    .filter(function(x){ return x.notice && Number(x.notice.createdAtMs||0) > seenMs; })
+    .filter(function(x){
+      if(!x.notice) return false;
+      const ts = Number(x.notice.createdAtMs||0);
+      if(ts && ts <= seenMs) return false;
+      try{ if(isNoticeAlreadySeen(x.id, ts) || isNoticeAlreadySeen(x.notice.id, ts)) return false; }catch(e){}
+      return true;
+    })
     .sort(function(a,b){ return Number(a.notice.createdAtMs||0)-Number(b.notice.createdAtMs||0); });
   updateAdminNoticeBadge();
   if(!adminNoticeQueue.length){
