@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-16-notice-offline.50';
+window.APP_VERSION = '2026-12-16-dealer-dash-inside.60';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -155,6 +155,70 @@ window.APP_VERSION = '2026-12-16-notice-offline.50';
     body{background:#fff;}
     .part-card{break-inside:avoid;border:1px solid #ccc !important;}
   }
+  
+  
+  /* Allow recent-updates icon wrap to expand inside fixed icon boxes */
+  .pe-ic:has(.ru-icon-wrap),
+  .bn-icon:has(.ru-icon-wrap),
+  .xd-ic:has(.ru-icon-wrap),
+  .admin-mod-card .ic:has(.ru-icon-wrap),
+  .dealer-stat .ic:has(.ru-icon-wrap){
+    width:auto !important;
+    min-width:52px;
+    padding:0 4px;
+    overflow:visible;
+  }
+  .bn-icon:has(.ru-icon-wrap){min-width:42px;}
+  .xd-ic:has(.ru-icon-wrap){min-width:56px;}
+  .ru-center-ic{font-size:inherit;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
+
+  /* Recent Updates menu: live megaphone + SVG sound waves (no bg) */
+  .ru-icon-wrap{
+    display:inline-flex;align-items:center;justify-content:center;gap:2px;
+    position:relative;line-height:1;
+  }
+  .ru-mike-side{
+    display:inline-flex;align-items:center;position:relative;
+    width:28px;height:28px;flex-shrink:0;
+  }
+  .ru-mike-side img{
+    width:22px;height:22px;object-fit:contain;
+    display:block;background:transparent !important;
+    border:0;box-shadow:none;filter:none;
+  }
+  .ru-mike-side.ru-left img{transform:scaleX(-1);}
+  .ru-waves{
+    position:absolute;top:50%;width:14px;height:22px;
+    overflow:visible;pointer-events:none;
+  }
+  .ru-mike-side.ru-right .ru-waves{left:100%;margin-left:-2px;transform:translateY(-50%);}
+  .ru-mike-side.ru-left .ru-waves{right:100%;margin-right:-2px;transform:translateY(-50%) scaleX(-1);}
+  .ru-waves path{
+    fill:none;stroke:#22d3ee;stroke-width:1.6;stroke-linecap:round;
+    opacity:0;animation:ruWaveLive 1.2s ease-in-out infinite;
+  }
+  .ru-waves path.w1{animation-delay:0s;}
+  .ru-waves path.w2{animation-delay:.2s;}
+  .ru-waves path.w3{animation-delay:.4s;}
+  @keyframes ruWaveLive{
+    0%{opacity:0;stroke-width:1.2;}
+    30%{opacity:1;stroke-width:1.8;}
+    70%{opacity:.55;}
+    100%{opacity:0;stroke-width:1.2;}
+  }
+  /* slightly larger on wider menu cards */
+  .pe-menu-card .ru-icon-wrap .ru-mike-side{width:30px;height:30px;}
+  .pe-menu-card .ru-icon-wrap .ru-mike-side img{width:24px;height:24px;}
+  .admin-mod-card .ru-icon-wrap .ru-mike-side{width:32px;height:32px;}
+  .admin-mod-card .ru-icon-wrap .ru-mike-side img{width:26px;height:26px;}
+  .dealer-stat .ru-icon-wrap .ru-mike-side{width:30px;height:30px;}
+  .dealer-stat .ru-icon-wrap .ru-mike-side img{width:24px;height:24px;}
+  .xd-app-icon .ru-icon-wrap .ru-mike-side{width:26px;height:26px;}
+  .xd-app-icon .ru-icon-wrap .ru-mike-side img{width:20px;height:20px;}
+  .bottom-nav-item .ru-icon-wrap .ru-mike-side{width:22px;height:22px;}
+  .bottom-nav-item .ru-icon-wrap .ru-mike-side img{width:16px;height:16px;}
+  .bottom-nav-item .ru-waves{width:10px;height:16px;}
+
   /* ================= TOUR BILL (Company Original Format) ================= */
   .tb-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
   .tb-table{border-collapse:collapse;width:100%;min-width:1180px;background:#fff;color:#111;table-layout:fixed;}
@@ -4278,7 +4342,9 @@ const DB = {
   batteryWarranty: [],
   batteryWarrantyMeta: null,
   dealerTargets: [],
-  nextMemoNo: 1
+  nextMemoNo: 1,
+  // সাম্প্রতিক পার্টস প্রাইস আপডেট (৩০ দিন ধরে রাখা হয়, তারপর অটো মুছে যায়)
+  priceUpdates: []
 };
 let nextPartId = 14423, nextUserId = 3, nextReqNo = 1, nextPeId = 1;
 
@@ -4656,7 +4722,8 @@ function buildFullPayload(){
     batteryWarranty: DB.batteryWarranty,
     batteryWarrantyMeta: DB.batteryWarrantyMeta,
     dealerTargets: DB.dealerTargets,
-    nextMemoNo: DB.nextMemoNo || 1
+    nextMemoNo: DB.nextMemoNo || 1,
+    priceUpdates: (DB.priceUpdates||[]).slice(0, 5000)
   };
 }
 function markSyncedSnapshot(payload){
@@ -4939,6 +5006,9 @@ async function loadDB(){
     if(saved && saved.users){
       if(Array.isArray(saved.users)) DB.users = saved.users;
       if(Array.isArray(saved.history)) DB.history = saved.history;
+      if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
+      else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
+      try{ if(typeof prunePriceUpdates==='function') prunePriceUpdates(false); }catch(_e){}
       if(saved.settings){
         if(saved.settings.companyName) DB.settings.companyName = saved.settings.companyName;
         if(saved.settings.adminPassword) DB.settings.adminPassword = saved.settings.adminPassword;
@@ -4994,6 +5064,9 @@ async function loadDB(){
     const saved = JSON.parse(raw);
     if(Array.isArray(saved.users)) DB.users = saved.users;
     if(Array.isArray(saved.history)) DB.history = saved.history;
+      if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
+      else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
+      try{ if(typeof prunePriceUpdates==='function') prunePriceUpdates(false); }catch(_e){}
     if(saved.settings){
       if(saved.settings.companyName) DB.settings.companyName = saved.settings.companyName;
       if(saved.settings.adminPassword) DB.settings.adminPassword = saved.settings.adminPassword;
@@ -5100,6 +5173,144 @@ function logHistory(action){
   syncPush('addHistory', entry);
   saveDB();
 }
+
+/* ================= সাম্প্রতিক প্রাইস আপডেট (৩০ দিন) ================= */
+const PRICE_UPDATE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+function prunePriceUpdates(doSave){
+  if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
+  const cutoff = Date.now() - PRICE_UPDATE_RETENTION_MS;
+  const before = DB.priceUpdates.length;
+  DB.priceUpdates = DB.priceUpdates.filter(function(x){
+    const ts = Number(x && x.updatedAtMs) || 0;
+    return ts >= cutoff;
+  });
+  if(doSave && DB.priceUpdates.length !== before){
+    try{ saveDB(['priceUpdates']); }catch(e){}
+  }
+  return DB.priceUpdates;
+}
+function recordPriceUpdates(items){
+  // items: [{partNo, name, oldPrice, newPrice}, ...]
+  if(!items || !items.length) return;
+  if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
+  const now = Date.now();
+  const by = (DB.session && DB.session.user && DB.session.user.name) ? DB.session.user.name : 'মেটাল পার্টস লিমিটেড';
+  const batchId = 'pu' + now;
+  const rows = items.map(function(it){
+    return {
+      id: batchId + '_' + String(it.partNo||'') + '_' + Math.random().toString(36).slice(2,8),
+      batchId: batchId,
+      partNo: String(it.partNo||''),
+      name: String(it.name||''),
+      oldPrice: Number(it.oldPrice)||0,
+      newPrice: Number(it.newPrice)||0,
+      updatedAtMs: now,
+      date: (typeof nowStr==='function' ? nowStr() : new Date().toISOString()),
+      by: by
+    };
+  });
+  // newest first
+  DB.priceUpdates = rows.concat(DB.priceUpdates);
+  prunePriceUpdates(false);
+  try{ saveDB(['priceUpdates']); }catch(e){ try{ saveDB(); }catch(e2){} }
+}
+function recentPriceUpdatesList(){
+  prunePriceUpdates(false);
+  return (DB.priceUpdates||[]).slice().sort(function(a,b){
+    return (Number(b.updatedAtMs)||0) - (Number(a.updatedAtMs)||0);
+  });
+}
+
+function recentUpdatesIconHTML(centerEmoji){
+  centerEmoji = centerEmoji || '🕒';
+  const src = 'data:image/png;base64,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';
+  const waves = `<svg class="ru-waves" viewBox="0 0 16 24" aria-hidden="true">
+      <path class="w1" d="M2 9c2.2 1.6 2.2 4.4 0 6"/>
+      <path class="w2" d="M6 6.5c3.2 2.4 3.2 8.6 0 11"/>
+      <path class="w3" d="M10 4c4.2 3.2 4.2 12.8 0 16"/>
+    </svg>`;
+  return `<span class="ru-icon-wrap" aria-hidden="true">
+    <span class="ru-mike-side ru-left"><img src="${src}" alt="">${waves}</span>
+    <span class="ru-center-ic">${centerEmoji}</span>
+    <span class="ru-mike-side ru-right"><img src="${src}" alt="">${waves}</span>
+  </span>`;
+}
+window.recentUpdatesIconHTML = recentUpdatesIconHTML;
+
+function recentUpdatesTabHTML(opts){
+  opts = opts || {};
+  const list = recentPriceUpdatesList();
+  const showBack = !!opts.showBack;
+  const backOnclick = opts.backOnclick || '';
+  const title = 'সাম্প্রতিক আপডেট';
+  const headNote = list.length
+    ? `<p class="hint" style="margin:0 0 12px">গত ৩০ দিনের পার্টস দাম/তথ্য আপডেট — মোট <b>${list.length}</b>টি। ৩০ দিন পর স্বয়ংক্রিয়ভাবে মুছে যাবে।</p>`
+    : '';
+  const backBtn = showBack
+    ? `<button type="button" class="btn btn-ghost btn-sm" onclick="${backOnclick}">⬅️ Back</button>`
+    : '';
+  const titleHtml = `<h3 style="margin:0;display:inline-flex;align-items:center;gap:8px;">🕒 ${title}</h3>`;
+  if(!list.length){
+    return `<div class="card">
+      <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        ${titleHtml}
+        ${backBtn}
+      </div>
+      <div class="empty">গত ৩০ দিনে কোনো পার্টস প্রাইস আপডেট নেই</div>
+    </div>`;
+  }
+  // Group by date (YYYY-MM-DD) for readability
+  const byDate = {};
+  list.forEach(function(r){
+    const d = String(r.date||'').slice(0,10) || '—';
+    (byDate[d]=byDate[d]||[]).push(r);
+  });
+  const dateKeys = Object.keys(byDate).sort(function(a,b){ return b.localeCompare(a); });
+  let serial = 0;
+  const sections = dateKeys.map(function(d){
+    const rows = byDate[d];
+    const body = rows.map(function(r){
+      serial += 1;
+      return `<tr style="background:white;border:2px solid #ddd;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,0.05);font-size:15px;">
+        <td data-label="সিরিয়াল" style="text-align:center;padding:12px 8px;font-weight:700;">${serial}</td>
+        <td class="mono" data-label="পার্ট নম্বর" style="text-align:left;padding:12px 6px 12px 10px;font-weight:600;">${escHtml(r.partNo||'')}</td>
+        <td data-label="পার্টস নাম" style="text-align:left;padding:12px 10px;">${escHtml(r.name||'')}</td>
+        <td data-label="পূর্ববর্তী মূল্য" style="padding:12px;text-align:right;color:#b45309;font-weight:600;">৳${money(r.oldPrice)}</td>
+        <td data-label="আপডেট পরবর্তী মূল্য" style="padding:12px;text-align:right;color:#1f8a4c;font-weight:800;">৳${money(r.newPrice)}</td>
+      </tr>`;
+    }).join('');
+    return `<div style="margin-bottom:16px">
+      <div style="font-weight:700;margin:0 0 8px;color:var(--muted);font-size:13.5px;">📅 ${escHtml(d)} · ${rows.length}টি</div>
+      <div style="overflow:auto;background:#f8f9fa;border-radius:8px;padding:12px;">
+        <table class="parts-table" style="width:100%;border-collapse:separate;border-spacing:0 8px;min-width:720px;">
+          <thead>
+            <tr style="background:#1f8a4c;color:#fff;font-weight:700;font-size:15px;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+              <th style="text-align:center;padding:14px 8px;border-radius:6px 0 0 6px;color:#fff;font-weight:700;">সিরিয়াল নং</th>
+              <th style="text-align:left;padding:14px 6px 14px 10px;color:#fff;font-weight:700;">পার্ট নম্বর</th>
+              <th style="text-align:left;padding:14px 10px;color:#fff;font-weight:700;">পার্টস নাম</th>
+              <th style="text-align:right;padding:14px 10px;color:#fff;font-weight:700;">পূর্ববর্তী মূল্য</th>
+              <th style="text-align:right;padding:14px 10px;border-radius:0 6px 6px 0;color:#fff;font-weight:700;">আপডেট পরবর্তী মূল্য</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="card">
+    <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      ${titleHtml}
+      ${backBtn}
+    </div>
+    ${headNote}
+    ${sections}
+  </div>`;
+}
+window.recordPriceUpdates = recordPriceUpdates;
+window.prunePriceUpdates = prunePriceUpdates;
+window.recentPriceUpdatesList = recentPriceUpdatesList;
+window.recentUpdatesTabHTML = recentUpdatesTabHTML;
+
 // extract the "core" numeric part-number, ignoring category prefixes (e.g. SPAR.CNHOUS.IMPT.) and
 // short suffix codes appended at the end (m01, m91, k91, c07101 etc.)
 function coreOf(partNo){
@@ -5831,7 +6042,12 @@ window.powerIconSVG=powerIconSVG;window.powerIconBadgeHTML=powerIconBadgeHTML;wi
 
 // Bottom navigation bar (Dealer/PE/Admin) — items: [{key,icon,label,onclick}]
 function bottomNavHTML(items, activeKey){
-  return `<div class="bottom-nav">${items.map(it=>`<button type="button" class="bottom-nav-item ${activeKey===it.key?'active':''}${it.cls?' '+it.cls:''}" onclick="${it.onclick}"><span class="bn-icon">${it.icon}</span><span>${it.label}</span></button>`).join('')}</div>`;
+  return `<div class="bottom-nav">${items.map(it=>{
+    const ic = (it.key==='recentUpdates' && typeof recentUpdatesIconHTML==='function')
+      ? recentUpdatesIconHTML(it.icon||'🕒')
+      : it.icon;
+    return `<button type="button" class="bottom-nav-item ${activeKey===it.key?'active':''}${it.cls?' '+it.cls:''}" onclick="${it.onclick}"><span class="bn-icon">${ic}</span><span>${it.label}</span></button>`;
+  }).join('')}</div>`;
 }
 function dealerBottomNavHTML(){
   return bottomNavHTML([
@@ -5850,6 +6066,7 @@ function showDealerMoreMenu(){
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='shopParts';go('dealerPortal')">🧩 My Shop Parts</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='stockHistory';go('dealerPortal')">↕️ Stock History</button>\n      <button class="btn btn-ghost btn-block" onclick="closeModal();go('vehicleModelDB')">🚗 Vehicle Model DB</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();go('partsCatalog')">📚 Catalogue</button>
+      <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='recentUpdates';go('dealerPortal')">🕒 সাম্প্রতিক আপডেট</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();go('dealerRequisition')">📝 রিকুইজিশন</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='profile';go('dealerPortal')">👤 আমার প্রোফাইল</button>
       <button class="btn btn-ghost btn-block theme-toggle" onclick="closeModal();toggleTheme()">${typeof themeBtnLabel==='function'?themeBtnLabel():'🌙'}</button>
@@ -5917,6 +6134,7 @@ function adminSidebarHTML(activeKey){
     ['dealerLedger','📒','দেনা-পাওনা হিসাব', "try{if(window.DLG&&DLG._t&&DLG._t.LG)DLG._t.LG.ui.peScope=false;}catch(e){};adminTab='dealerLedger';go('adminDashboard')"],
     ['partsEngineers','🧑‍🔧','Parts Engineer', "adminTab='partsEngineers';go('adminDashboard')"],
     ['history','📅','আপডেট হিস্টরি', "adminTab='history';go('adminDashboard')"],
+    ['recentUpdates','🕒','সাম্প্রতিক আপডেট', "adminTab='recentUpdates';go('adminDashboard')"],
     ['catalogue','📚','Catalogue', "go('partsCatalog')"],
     ['settings','🔧','সেটিংস', "adminTab='settings';go('adminDashboard')"]
   ];
@@ -5946,6 +6164,7 @@ function showAdminMoreMenu(){
     <div class="modal-actions" style="flex-direction:column;align-items:stretch;gap:8px;">
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='dashboard';go('adminDashboard')">📊 ড্যাশবোর্ড</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='history';go('adminDashboard')">📅 আপডেট হিস্টোরি</button>
+      <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='recentUpdates';go('adminDashboard')">🕒 সাম্প্রতিক আপডেট</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='requisitions';go('adminDashboard')">📝 রিকুইজিশন হিস্টরি</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='loginActivity';go('adminDashboard')">📶 লগইন অ্যাক্টিভিটি</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='vehicleDb';go('adminDashboard')">🚗 Vehicle Model DB</button>
@@ -5963,6 +6182,7 @@ function peBottomNavHTML(){
   return bottomNavHTML([
     {key:'dealers',icon:'🏠',label:'হোম',onclick:"peTab='dealers';go('peDashboard')"},
     {key:'search',icon:'🔍',label:'পার্টস সার্চ',onclick:"peTab='search';go('peDashboard')"},
+    {key:'recentUpdates',icon:'🕒',label:'সাম্প্রতিক',onclick:"peTab='recentUpdates';go('peDashboard')"},
     {key:'requisitions',icon:'📝',label:'রিকুইজিশন',onclick:"peTab='requisitions';go('peDashboard')"},
     {key:'dealerLedger',icon:'📒',label:'দেনা-পাওনা',onclick:"peTab='dealerLedger';go('peDashboard')"},
     {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
@@ -6905,6 +7125,7 @@ function mechanicSearchHTML(){
     <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='search';go('mechanicDashboard')"><div class="ic" style="background:#dbeafe">🔍</div><div class="l">Parts Search</div><div class="n" style="font-size:15px;font-weight:700">Company list</div></div>
     <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='tourbill';go('mechanicDashboard')"><div class="ic" style="background:#dcfce7">🧾</div><div class="l">Tour Bill</div><div class="n" style="font-size:15px;font-weight:700">Submit & track</div></div>
     <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='tourtop';go('mechanicDashboard')"><div class="ic" style="background:#fef3c7">📋</div><div class="l">Tour Bill Top Page</div><div class="n" style="font-size:15px;font-weight:700">মাসিক টপশীট</div></div>
+    <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='recentUpdates';go('mechanicDashboard')"><div class="ic" style="background:#dcfce7">${typeof recentUpdatesIconHTML==='function'?recentUpdatesIconHTML('🕒'):'🕒'}</div><div class="l">সাম্প্রতিক আপডেট</div><div class="n" style="font-size:15px;font-weight:700">৩০ দিনের প্রাইস</div></div>
   </div>
   <div class="dealer-nav-bar" style="margin-bottom:14px"><div class="dealer-nav-folders" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <button type="button" class="dealer-nav-folder ${typeof mechanicTab!=='undefined'&&mechanicTab==='profile'?'active':''}" onclick="mechanicTab='profile';go('mechanicDashboard')"><span class="icon">👤</span><span class="lbl">My Profile</span></button>
@@ -10459,6 +10680,7 @@ ROUTES.mechanicDashboard = function(){
   if(mechanicTab === 'profile') content = mechanicProfileHTML();
   else if(mechanicTab === 'tourbill') content = mechanicTourBillHTML();
   else if(mechanicTab === 'tourtop') content = '<div class="empty">টপ পেজ লোড হচ্ছে...</div>';
+  else if(mechanicTab === 'recentUpdates') content = recentUpdatesTabHTML();
   app.appendChild(el(`<div class="portal-soft-bg mechanic-portal">
     <div class="topbar">
       <div class="topbar-brand">
@@ -10486,6 +10708,7 @@ ROUTES.mechanicDashboard = function(){
       {key:'tourbill',icon:'🧾',label:'Tour Bill',onclick:"mechanicTab='tourbill';go('mechanicDashboard')"},
       {key:'tourtop',icon:'📋',label:'Top Page',onclick:"mechanicTab='tourtop';go('mechanicDashboard')"},
       {key:'profile',icon:'👤',label:'My Profile',onclick:"mechanicTab='profile';go('mechanicDashboard')"},
+      {key:'recentUpdates',icon:'🕒',label:'সাম্প্রতিক',onclick:"mechanicTab='recentUpdates';go('mechanicDashboard')"},
       {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
       {key:'logout',icon:powerNavIconHTML(),label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){doAppLogout('dealerLogin');}"}
     ], mechanicTab)}
@@ -10939,6 +11162,7 @@ function dealerNavGroups(){
       ['vehicleDb','🚗','Vehicle Model DB'],
       ['catalogue','📚','Catalogue'],
       ['battery','🔋','Battery Warranty Check'],
+      ['recentUpdates','🕒','সাম্প্রতিক আপডেট'],
       ['target','🎯','Target vs Achievement']
     ]},
     {title:'My Profile', icon:'👤', items:[
@@ -11003,16 +11227,36 @@ function dealerTopbar(sub='ডিলার পোর্টাল', hideBrand=fal
 }
 function dealerDashboardCards(){
   const s=dealerSummary();
-  return `<div class="dealer-stat-grid">
-    <div class="dealer-stat"><div class="ic" style="background:#dbeafe">📦</div><div class="l">Total My Shop Parts</div><div class="n">${s.shopParts}</div></div>
-    <div class="dealer-stat"><div class="ic" style="background:#dcfce7">📋</div><div class="l">Total Stock Items</div><div class="n">${s.stockItems}</div></div>
-    <div class="dealer-stat clickable" onclick="showLowStockList()"><div class="ic" style="background:#fef3c7">⚠️</div><div class="l">Low Stock Items</div><div class="n">${s.low}</div><div class="sub warn">চাপলে তালিকা</div></div>
-    <div class="dealer-stat clickable" onclick="showOutOfStockList()"><div class="ic" style="background:#fee2e2">❌</div><div class="l">Out of Stock</div><div class="n">${s.outOfStock}</div><div class="sub danger">চাপলে তালিকা</div></div>
-    <div class="dealer-stat"><div class="ic" style="background:#e0e7ff">📅</div><div class="l">Today's Memo</div><div class="n">${s.todayMemo}</div></div>
-    <div class="dealer-stat"><div class="ic" style="background:#fef9c3">৳</div><div class="l">Today's Sales</div><div class="n">৳${money(s.todaySales)}</div></div>
-    <div class="dealer-stat full accent-green"><div class="ic" style="background:#dcfce7">💰</div><div class="body"><div class="l">Total Stock Value</div><div class="n">৳${money(s.stockValue)}</div></div></div>
+  return `<div class="card" style="margin-bottom:14px">
+    <div class="card-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <h3 style="margin:0;font-size:16px;font-weight:800">📊 Dashboard</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="dealerManageTab='search';go('dealerPortal')">⬅️ Back</button>
+    </div>
+    <div class="dealer-stat-grid" style="margin-bottom:0">
+      <div class="dealer-stat"><div class="ic" style="background:#dbeafe">📦</div><div class="l">Total My Shop Parts</div><div class="n">${s.shopParts}</div></div>
+      <div class="dealer-stat"><div class="ic" style="background:#dcfce7">📋</div><div class="l">Total Stock Items</div><div class="n">${s.stockItems}</div></div>
+      <div class="dealer-stat clickable" onclick="showLowStockList()"><div class="ic" style="background:#fef3c7">⚠️</div><div class="l">Low Stock Items</div><div class="n">${s.low}</div><div class="sub warn">চাপলে তালিকা</div></div>
+      <div class="dealer-stat clickable" onclick="showOutOfStockList()"><div class="ic" style="background:#fee2e2">❌</div><div class="l">Out of Stock</div><div class="n">${s.outOfStock}</div><div class="sub danger">চাপলে তালিকা</div></div>
+      <div class="dealer-stat"><div class="ic" style="background:#e0e7ff">📅</div><div class="l">Today's Memo</div><div class="n">${s.todayMemo}</div></div>
+      <div class="dealer-stat"><div class="ic" style="background:#fef9c3">৳</div><div class="l">Today's Sales</div><div class="n">৳${money(s.todaySales)}</div></div>
+      <div class="dealer-stat full accent-green"><div class="ic" style="background:#dcfce7">💰</div><div class="body"><div class="l">Total Stock Value</div><div class="n">৳${money(s.stockValue)}</div></div></div>
+    </div>
   </div>`;
 }
+function dealerHomeMenuHTML(){
+  // Engineer (PE) হোমের মতো মেনু কার্ড — Dashboard + সাম্প্রতিক আপডেট
+  return `<div class="pe-menu-grid" style="margin:0 0 14px">
+    <button type="button" class="pe-menu-card" onclick="dealerManageTab='dashboard';go('dealerPortal')">
+      <span class="pe-ic">📊</span>
+      <span class="pe-lbl">Dashboard</span>
+    </button>
+    <button type="button" class="pe-menu-card" onclick="dealerManageTab='recentUpdates';go('dealerPortal')">
+      <span class="pe-ic">${typeof recentUpdatesIconHTML==='function'?recentUpdatesIconHTML('🕒'):'🕒'}</span>
+      <span class="pe-lbl">সাম্প্রতিক আপডেট</span>
+    </button>
+  </div>`;
+}
+
 function dealerPortalSearchHTML(){
   return `<div class="search-hero">
     <h2>🔍 Search by part number / part name</h2>
@@ -11922,8 +12166,10 @@ function dealerPortalRender(){
   else if(dealerManageTab==='battery')content=batteryWarrantyHTML();
   else if(dealerManageTab==='target')content=dealerTargetViewHTML();
   else if(dealerManageTab==='profile')content=dealerProfileHTML();
+  else if(dealerManageTab==='dashboard')content=dealerDashboardCards();
+  else if(dealerManageTab==='recentUpdates')content=recentUpdatesTabHTML({showBack:true, backOnclick:"dealerManageTab='search';go('dealerPortal')"});
   else content=dealerPortalSearchHTML();
-  document.getElementById('app').appendChild(el(`<div class="portal-soft-bg">${dealerTopbar('ডিলার পোর্টাল', dealerManageTab==='memo')}<div class="wrap has-bottom-nav">${dealerDashboardCards()}${dealerNavHTML()}${content}</div>${dealerBottomNavHTML()}</div><div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>`));
+  document.getElementById('app').appendChild(el(`<div class="portal-soft-bg">${dealerTopbar('ডিলার পোর্টাল', dealerManageTab==='memo')}<div class="wrap has-bottom-nav">${(dealerManageTab==='search')?dealerHomeMenuHTML():''}${dealerNavHTML()}${content}</div>${dealerBottomNavHTML()}</div><div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>`));
   document.getElementById('dealerLogout').onclick=()=>{if(confirm('লগআউট করবেন?')) doAppLogout('landing');};
   document.getElementById('modalBg').addEventListener('click',ev=>{if(ev.target.id==='modalBg')closeModal();});
   if(dealerManageTab==='memo'){ const ed=window._memoDraftForWire||null; window._memoDraftForWire=null; wireMemoPage(ed); }
@@ -12570,6 +12816,27 @@ function pushAdminNotice(message, details){
     }
   }, 2500);
 }
+
+function buildPartsPriceUpdateNotice(items){
+  // items: [{partNo, name, oldPrice, newPrice}, ...]
+  const list = Array.isArray(items) ? items : [];
+  const n = list.length;
+  const message = 'মেটাল পার্টস লিমিটেড — ' + n + ' টি পার্টস এর দাম/তথ্য আপডেট করেছেন';
+  // খুব বড় লিস্ট (হাজার+) Firebase/localStorage সীমায় সমস্যা হতে পারে — প্রথম 300টি বিস্তারিত + বাকি সংক্ষেপ
+  const MAX_DETAIL = 300;
+  const shown = list.slice(0, MAX_DETAIL);
+  let details = shown.map(function(it, i){
+    return (i+1) + '. Part Number: ' + String(it.partNo||'') +
+      '\n   পার্টস এর নাম: ' + String(it.name||'') +
+      '\n   পূর্বের দাম: ৳' + money(it.oldPrice) +
+      '\n   বর্তমান পরিবর্তিত দাম: ৳' + money(it.newPrice);
+  }).join('\n\n');
+  if(n > MAX_DETAIL){
+    details += '\n\n…আরও ' + (n - MAX_DETAIL) + ' টি পার্টস আপডেট হয়েছে (মোট ' + n + ' টি)।';
+  }
+  return { message: message, details: details };
+}
+
 // ব্রাউজারের autoplay নীতির কারণে নতুন তৈরি করা প্রতিটা AudioContext শুরুতে "suspended"
 // অবস্থায় থাকে — ইউজার পেজে অন্তত একবার ক্লিক/টাচ না করলে শব্দ বাজে না। তাই একটাই শেয়ার্ড
 // AudioContext রাখা হলো, আর পেজে প্রথম যেকোনো ক্লিক/টাচেই সেটা resume করার চেষ্টা করা হয় —
@@ -13006,6 +13273,7 @@ ROUTES.peDashboard = function(){
   if(!requireRole(['partsEngineer']) || !pe){ go('landing'); return; }
   ensureAdminNoticeWatcher();
   if(peTab === 'search'){ peShell(peSearchTabHTML()); wirePeSearchTab(); }
+  else if(peTab === 'recentUpdates'){ peShell(recentUpdatesTabHTML({showBack:true, backOnclick:"peTab='dealers';go('peDashboard')"})); }
   else if(peTab === 'requisitions'){ peShell(peRequisitionsTabHTML()); wirePeRequisitionsTab(); }
   else if(peTab === 'report'){ peShell(peReportTabHTML()); }
   else if(peTab === 'profile'){ peShell(peProfileHTML()); wirePeProfileTab(); }
@@ -13101,6 +13369,7 @@ function peHomeMenuHTML(){
       <button type="button" class="pe-menu-card" onclick="peTab='dashboard';go('peDashboard')"><span class="pe-ic">📊</span><span class="pe-lbl">Dashboard</span></button>
       <button type="button" class="pe-menu-card" onclick="peUsersView=null;peTab='users';go('peDashboard')"><span class="pe-ic">👥</span><span class="pe-lbl">My Users</span></button>
       <button type="button" class="pe-menu-card" onclick="peTab='search';go('peDashboard')"><span class="pe-ic">🔍</span><span class="pe-lbl">Parts Search</span></button>
+      <button type="button" class="pe-menu-card" onclick="peTab='recentUpdates';go('peDashboard')"><span class="pe-ic">${typeof recentUpdatesIconHTML==='function'?recentUpdatesIconHTML('🕒'):'🕒'}</span><span class="pe-lbl">সাম্প্রতিক আপডেট</span></button>
       <button type="button" class="pe-menu-card" onclick="peTab='requisitions';go('peDashboard')"><span class="pe-ic">📝</span><span class="pe-lbl">Requisition</span></button>
       <button type="button" class="pe-menu-card" onclick="peTab='report';go('peDashboard')"><span class="pe-ic">📈</span><span class="pe-lbl">Report</span></button>
       <button type="button" class="pe-menu-card" onclick="go('partsCatalog')"><span class="pe-ic">📚</span><span class="pe-lbl">Catalogue</span></button>
@@ -13684,6 +13953,9 @@ ROUTES.adminDashboard = function(){
             <div class="admin-mod-card" onclick="adminTab='history';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
               <div class="ic" style="background:#ffedd5;">📅</div><div class="body"><div class="ttl">আপডেট হিস্টরি</div><div class="desc">সকল পরিবর্তনের তালিকা দেখুন।</div></div><div class="arrow">›</div>
             </div>
+            <div class="admin-mod-card" onclick="adminTab='recentUpdates';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
+              <div class="ic" style="background:#dcfce7;">🕒</div><div class="body"><div class="ttl">সাম্প্রতিক আপডেট</div><div class="desc">শেষ ৩০ দিনের পার্টস দাম পরিবর্তন।</div></div><div class="arrow">›</div>
+            </div>
             <div class="admin-mod-card" onclick="adminTab='requisitions';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
               ${(DB.requisitions||[]).length?`<div class="badge-dot">${(DB.requisitions||[]).length}</div>`:''}
               <div class="ic" style="background:#fce7f3;">📝</div><div class="body"><div class="ttl">রিকুইজিশন হিস্টরি</div><div class="desc">ডিলারদের পাঠানো পার্টস চাহিদা।</div></div><div class="arrow">›</div>
@@ -13733,6 +14005,7 @@ ${adminBottomNavHTML()}
   else if(adminTab==='parts') { adminShell(partsTabHTML()); wirePartsTab(); }
   else if(adminTab==='users') { adminShell(usersTabHTML()); wireUsersTab(); }
   else if(adminTab==='history') adminShell(historyTabHTML());
+  else if(adminTab==='recentUpdates') adminShell(recentUpdatesTabHTML());
   else if(adminTab==='requisitions') { adminShell(requisitionsTabHTML()); wireRequisitionsTab(); }
   else if(adminTab==='loginActivity') { adminShell(loginActivityTabHTML()); wireLoginActivityTab(); }
   else if(adminTab==='vehicleDb') { adminShell(vehicleDbTabHTML()); wireVehicleDbTab(); }
@@ -14058,11 +14331,14 @@ function openPartModal(part){
     const price = parseFloat(document.getElementById('mPrice').value) || 0;
     if(!partNo || !name) return;
     if(isEdit){
+      const oldPrice = Number(part.price)||0;
       Object.assign(part, {partNo,name,category,price, core: coreOf(partNo), nameLower: name.toLowerCase()});
       syncPush('editPart', {id:part.id, partNo,name,category,price});
       const dealerUpdated = syncDealerShopPricesForParts([{partNo, price}]);
       logHistory(`পার্টস আপডেট: ${name} (${partNo})${dealerUpdated?` — ডিলার শপে ${dealerUpdated}টি Selling Price সিংক হয়েছে`:''}`);
-      pushAdminNotice('Admin একটি পার্টসের দাম/তথ্য আপডেট করেছেন', `Part: ${name} (${partNo})\nনতুন দাম: ৳${money(price)}`);
+      try{ if(Number(oldPrice)!==Number(price)) recordPriceUpdates([{partNo, name, oldPrice, newPrice: price}]); }catch(e){}
+      const _pn = buildPartsPriceUpdateNotice([{partNo, name, oldPrice, newPrice: price}]);
+      pushAdminNotice(_pn.message, _pn.details);
     } else {
       const newPart = {id: nextPartId++, partNo, name, category, price, core: coreOf(partNo), nameLower: name.toLowerCase()};
       DB.parts.push(newPart);
@@ -14272,13 +14548,21 @@ function confirmPriceUpdate(){
   const {changed, unmatched, invalid, fileName} = pendingPriceUpdate;
   if(!changed.length){ closeModal(); return; }
   if(!confirm(`নিশ্চিত? ${changed.length}টি পার্টসের মূল্য আপডেট হবে। এটি ফিরিয়ে নেওয়া যাবে না (তবে পুরাতন পার্টস/নাম/ক্যাটাগরি অপরিবর্তিত থাকবে)।`)) return;
+  const noticeItems = changed.map(u=>({
+    partNo: u.part.partNo,
+    name: u.part.name,
+    oldPrice: Number(u.part.price)||0,
+    newPrice: u.newPrice
+  }));
+  try{ recordPriceUpdates(noticeItems); }catch(e){}
   changed.forEach(u=>{
     u.part.price = u.newPrice;
     syncPush('editPart', {id:u.part.id, partNo:u.part.partNo, name:u.part.name, category:u.part.category, price:u.newPrice});
   });
   const dealerUpdated = syncDealerShopPricesForParts(changed.map(u=>({partNo:u.part.partNo, price:u.newPrice})));
   logHistory(`প্রাইস আপডেট এক্সেল: ${changed.length}টি পার্টসের মূল্য আপডেট হয়েছে${unmatched.length?`, ${unmatched.length}টি মেলেনি`:''}${invalid.length?`, ${invalid.length}টি ভুল রো`:''} (${fileName})${dealerUpdated?` — ডিলার শপে ${dealerUpdated}টি Selling Price সিংক হয়েছে`:''}`);
-  pushAdminNotice('Admin বাল্ক প্রাইস আপডেট করেছেন', `${changed.length}টি পার্টসের দাম বদলেছে (ফাইল: ${fileName})`);
+  const _pn = buildPartsPriceUpdateNotice(noticeItems);
+  pushAdminNotice(_pn.message, _pn.details);
   saveDB();
   closeModal();
   pendingPriceUpdate = null;
@@ -21132,14 +21416,19 @@ function xdTabsHTML(){
     ['parties','👥','Parties','linear-gradient(145deg,#a78bfa,#7c3aed)'],
     ['ledger','📒','Ledger','linear-gradient(145deg,#fbbf24,#d97706)'],
     ['reports','📈','Reports','linear-gradient(145deg,#22d3ee,#0891b2)'],
+    ['recentUpdates','🕒','সাম্প্রতিক আপডেট','linear-gradient(145deg,#34d399,#059669)'],
     ['audit','🕵️','Audit','linear-gradient(145deg,#fb7185,#e11d48)']
   ];
   return `<div class="xd-app-shell">
     <div class="xd-app-grid">
-      ${tabs.map(([id,ic,lab,bg])=>`<button type="button" class="xd-app-icon ${XD.tab===id?'active':''}" onclick="xdGoTab('${id}')">
-        <span class="xd-ic" style="background:${bg}">${ic}</span>
+      ${tabs.map(([id,ic,lab,bg])=>{
+        const iconHtml = (id==='recentUpdates' && typeof recentUpdatesIconHTML==='function')
+          ? recentUpdatesIconHTML(ic||'🕒') : ic;
+        return `<button type="button" class="xd-app-icon ${XD.tab===id?'active':''}" onclick="xdGoTab('${id}')">
+        <span class="xd-ic" style="background:${bg}">${iconHtml}</span>
         <span class="xd-lab">${lab}</span>
-      </button>`).join('')}
+      </button>`;
+      }).join('')}
     </div>
     <div class="xd-line-chips">
       ${[['combined','Combined'],['parts','Parts'],['construction','Construction']].map(([v,l])=>
@@ -22144,6 +22433,7 @@ function exclusiveDealerBodyHTML(){
   else if(XD.tab==='parties') body=xdPartiesHTML(data);
   else if(XD.tab==='ledger') body=xdLedgerHTML(data);
   else if(XD.tab==='reports') body=xdReportsHTML(data);
+  else if(XD.tab==='recentUpdates') body=recentUpdatesTabHTML({showBack:true, backOnclick:"xdGoTab('dashboard')"});
   else if(XD.tab==='audit') body=xdAuditHTML(data);
   else body=xdDashboardHTML(data);
   return xdTabsHTML()+`<div class="xd-app-shell xd-has-bottom">${body}</div>`+xdBottomNavHTML();
@@ -22181,7 +22471,7 @@ ROUTES.exclusiveDealerPortal=function(){
       const tabBtn = ev.target.closest && ev.target.closest('.xd-app-icon');
       if(tabBtn){
         const lab=(tabBtn.querySelector('.xd-lab')||{}).textContent||'';
-        const map={Dashboard:'dashboard','New Entry':'entry','Customer Mgmt':'customers',Parties:'parties',Ledger:'ledger',Reports:'reports',Audit:'audit'};
+        const map={Dashboard:'dashboard','New Entry':'entry','Customer Mgmt':'customers',Parties:'parties',Ledger:'ledger',Reports:'reports','সাম্প্রতিক আপডেট':'recentUpdates',Audit:'audit'};
         if(map[lab]){ ev.preventDefault(); xdGoTab(map[lab]); return; }
       }
       const chip = ev.target.closest && ev.target.closest('.xd-line-chips button');
