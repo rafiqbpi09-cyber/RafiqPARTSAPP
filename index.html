@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-17-no-loop-clear-fix.77';
+window.APP_VERSION = '2026-12-17-recent-mobile-fix.78';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -1349,7 +1349,66 @@ window.APP_VERSION = '2026-12-17-no-loop-clear-fix.77';
     th,td{font-size:12.5px;padding:8px 6px;}
   }
 
-  /* ---------- Mobile: parts/users tables now always look like desktop (real table, horizontal scroll if needed) ---------- */
+  /* ---------- Recent Updates: mobile-friendly cards (all roles) ---------- */
+  .ru-panel{overflow:visible !important; max-width:100%;}
+  .ru-panel .card-head{position:relative;z-index:2;}
+  .ru-scroll{
+    width:100%; max-width:100%;
+    overflow-x:auto; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    background:var(--paper,#f8f9fa);
+    border-radius:10px; padding:10px; box-sizing:border-box;
+  }
+  .ru-table{
+    width:100%; border-collapse:separate; border-spacing:0 8px; min-width:720px;
+  }
+  .ru-cards{display:none;}
+  .ru-card-item{
+    background:var(--card,#fff);
+    border:1.5px solid var(--line,#dde3ec);
+    border-radius:12px; padding:12px 14px; margin-bottom:10px;
+    box-shadow:0 1px 4px rgba(15,23,42,.06);
+  }
+  .ru-card-item .ru-serial{
+    display:inline-block; font-size:11px; font-weight:800; color:#fff;
+    background:#1f8a4c; border-radius:999px; padding:2px 10px; margin-bottom:8px;
+  }
+  .ru-card-item .ru-part{
+    font-family:'JetBrains Mono',monospace; font-weight:700; font-size:13.5px;
+    color:var(--text); word-break:break-all; margin-bottom:4px;
+  }
+  .ru-card-item .ru-name{ font-size:13px; color:var(--muted); margin-bottom:10px; line-height:1.4; }
+  .ru-card-item .ru-prices{ display:flex; gap:10px; flex-wrap:wrap; align-items:stretch; }
+  .ru-card-item .ru-price-box{
+    flex:1 1 120px; border-radius:10px; padding:8px 10px;
+    background:var(--paper,#f8fafc); border:1px solid var(--line,#e2e8f0);
+  }
+  .ru-card-item .ru-price-box .lbl{ font-size:11px; color:var(--muted); font-weight:600; margin-bottom:2px; }
+  .ru-card-item .ru-price-box .val{ font-size:15px; font-weight:800; }
+  .ru-card-item .ru-price-box.old .val{ color:#b45309; }
+  .ru-card-item .ru-price-box.neu .val{ color:#1f8a4c; }
+  [data-theme="dark"] .ru-card-item{ background:var(--card); border-color:var(--line); }
+  [data-theme="dark"] .ru-card-item .ru-price-box{ background:#0f1720; border-color:var(--line); }
+  [data-theme="dark"] .ru-scroll{ background:#0f1720; }
+  @media (max-width:768px){
+    .ru-scroll{ display:none !important; }
+    .ru-cards{ display:block !important; }
+    .ru-panel{
+      overflow:visible !important;
+      padding-left:max(12px, env(safe-area-inset-left));
+      padding-right:max(12px, env(safe-area-inset-right));
+    }
+    .admin-outer .card.ru-panel,
+    .admin-content .card.ru-panel,
+    .dash-bleed-top .card.ru-panel,
+    .mechanic-portal .card.ru-panel,
+    .wrap .card.ru-panel,
+    .portal-soft-bg .card.ru-panel{
+      overflow:visible !important;
+    }
+  }
+
+    /* ---------- Mobile: parts/users tables now always look like desktop (real table, horizontal scroll if needed) ---------- */
   html, body{overflow-x:hidden;margin:0;padding:0;width:100%;max-width:100%;}
   #partsTableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
   #partsTableWrap .parts-table{min-width:640px;}
@@ -2058,6 +2117,11 @@ window.APP_VERSION = '2026-12-17-no-loop-clear-fix.77';
     position: relative;
     overflow: hidden;
     border: 2px solid transparent;
+  }
+  .admin-outer .card.ru-panel,
+  .admin-content .card.ru-panel,
+  .dash-bleed-top .card.ru-panel{
+    overflow: visible !important;
   }
   /* light sweep for generic cards (not .stat — it already uses ::before) */
   .admin-outer .card::before,
@@ -4739,8 +4803,7 @@ function markSyncedSnapshot(payload){
 // ফেলে, সেভের ঠিক আগে Firebase থেকে সবচেয়ে ফ্রেশ কপি টেনে id-বাই-id মার্জ করা হয় (নিচের
 // mergeArrayByIdBaseline)। batteryWarranty বাদ (ওর রেকর্ডে .id নেই, প্লেইন array); history/
 // loginHistory/requisitions/drafts/resetRequests বাদ (এগুলো লগ, সাইজ-ক্যাপড, ঝুঁকি কম)।
-const MERGE_KEYS = ['users','parts','partsEngineers','dealerShopParts','dealerMemos','dealerMemoDrafts','stockHistory','catalogs','dealerTargets'];
-// recycleBin/priceUpdates id-merge নয় — খালি/মুছলে রিমোট থেকে ফিরে আসত
+const MERGE_KEYS = ['users','parts','partsEngineers','dealerShopParts','dealerMemos','dealerMemoDrafts','stockHistory','catalogs','dealerTargets','recycleBin'];
 // খালি/ভুল সেভে মুছে গেলে ব্যবসা থেমে যায় — কখনো খালি দিয়ে রিমোট ওভাররাইট নয়
 const PROTECT_NEVER_EMPTY_KEYS = ['users','parts','partsEngineers','dealerShopParts','dealerMemos','dealerMemoDrafts','stockHistory','catalogs','dealerTargets','vehicleCompat'];
 // recycleBin ইচ্ছাকৃতভাবে খালি/ডিলিট সেভ হতে দেওয়া হয় — PROTECT-এ রাখলে স্থায়ী ডিলিট রিফ্রেশে ফিরে আসত
@@ -4852,82 +4915,6 @@ async function fetchFreshRemoteKey(key){
 // অন্য ট্যাবে বদলানো adminPassword/peAccessCode/logo আগের মানে ফিরে যেত।
 // ★ স্টক বদলানোর ঠিক আগে Firebase থেকে সর্বশেষ dealerShopParts এনে লোকাল কপি হালনাগাদ করা হয়, যাতে পুরনো
 // (stale) মানের উপর হিসাব করে স্টক ভুল/০ হয়ে না যায়। এই ট্যাবে অসেভড পরিবর্তন থাকলে কিছু করা হয় না (merge সামলাবে)।
-/* ===== Hard array replace (no merge) + clear-generation guards ===== */
-function _arrayClearGenKey(key){ return 'bn_arrayClearedGen_' + key; }
-function bumpArrayClearGen(key){
-  try{
-    const k = _arrayClearGenKey(key);
-    const n = (Number(localStorage.getItem(k)||0)||0) + 1;
-    localStorage.setItem(k, String(n));
-    return n;
-  }catch(e){ return Date.now(); }
-}
-function getArrayClearGen(key){
-  try{ return Number(localStorage.getItem(_arrayClearGenKey(key))||0)||0; }catch(e){ return 0; }
-}
-function rememberArrayClearGen(key, gen){
-  try{ if(gen!=null) localStorage.setItem(_arrayClearGenKey(key), String(gen)); }catch(e){}
-}
-async function forceSaveArrayKey(key, arr, opts){
-  opts = opts || {};
-  const list = Array.isArray(arr) ? arr : [];
-  let url = FB_URL + '/appdata/' + encodeURIComponent(key) + '.json';
-  if(fbAuth && fbAuth.currentUser){
-    try{
-      const idToken = await fbAuth.currentUser.getIdToken();
-      url += '?auth=' + encodeURIComponent(idToken);
-    }catch(e){}
-  }
-  const res = await fetch(url, {
-    method: 'PUT',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(list)
-  });
-  if(!res.ok){
-    const errText = await res.text().catch(function(){ return String(res.status); });
-    throw new Error('forceSave '+key+' failed: '+res.status+' '+errText);
-  }
-  try{ if(key in DB) DB[key] = list; }catch(e){}
-  try{
-    if(!lastSyncedSnapshot) lastSyncedSnapshot = {};
-    lastSyncedSnapshot[key] = JSON.stringify(list);
-  }catch(e){}
-  try{
-    const raw = localStorage.getItem(LS_KEY);
-    if(raw){
-      const ls = JSON.parse(raw);
-      ls[key] = list;
-      localStorage.setItem(LS_KEY, JSON.stringify(ls));
-    }
-  }catch(e){}
-  if(opts.markCleared && list.length === 0){
-    bumpArrayClearGen(key);
-  }
-  return true;
-}
-function applyRemoteArrayKey(key, remoteVal){
-  // loadDB helper: local clear-generation blocks stale remote/local resurrection after empty/reset
-  const remoteArr = (typeof normalizeFbArray==='function') ? normalizeFbArray(remoteVal) : (Array.isArray(remoteVal)?remoteVal:[]);
-  try{
-    const gen = getArrayClearGen(key);
-    if(gen > 0){
-      // ইচ্ছাকৃত খালি — রিমোট/ব্যাকআপে পুরনো ডেটা থাকলেও খালি রাখুন
-      // (নতুন এন্ট্রি pushToRecycleBin/recordPriceUpdates gen=0 করে)
-      DB[key] = [];
-      try{
-        if(!lastSyncedSnapshot) lastSyncedSnapshot = {};
-        lastSyncedSnapshot[key] = JSON.stringify([]);
-      }catch(e2){}
-      return;
-    }
-  }catch(e){}
-  if(Array.isArray(remoteVal) || (remoteVal && typeof remoteVal==='object')){
-    DB[key] = remoteArr;
-  } else if(!Array.isArray(DB[key])){
-    DB[key] = [];
-  }
-}
-
 async function refreshDealerStock(){
   try{
     if(!remoteLoaded || !lastSyncedSnapshot) return;
@@ -5228,12 +5215,7 @@ async function loadDB(){
           lsStockBackup[k] = normalizeFbArray(ls && ls[k]);
           if(lsStockBackup[k].length) DB[k] = lsStockBackup[k];
         });
-        try{
-          // শুধু তখনই local backup থেকে আনুন যখন clear-gen নেই (ইচ্ছাকৃত খালি আবার ভরবে না)
-          if(Array.isArray(ls.recycleBin) && ls.recycleBin.length && !(DB.recycleBin||[]).length && !(typeof getArrayClearGen==='function' && getArrayClearGen('recycleBin')>0)){
-            DB.recycleBin = ls.recycleBin;
-          }
-        }catch(e){}
+        try{ if(Array.isArray(ls.recycleBin) && ls.recycleBin.length && !(DB.recycleBin||[]).length) DB.recycleBin = ls.recycleBin; }catch(e){}
       }
     }catch(e){}
     const res = await fetch(`${FB_URL}/appdata.json`);
@@ -5242,14 +5224,9 @@ async function loadDB(){
     if(saved && saved.users){
       applyProtectedArrayFromRemote('users', saved.users, true);
       if(Array.isArray(saved.history)) DB.history = saved.history;
-      if(typeof applyRemoteArrayKey==='function'){
-        applyRemoteArrayKey('priceUpdates', saved.priceUpdates);
-        applyRemoteArrayKey('recycleBin', saved.recycleBin);
-      } else {
-        if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
-        if(typeof applyRemoteArrayKey==='function'){ applyRemoteArrayKey('recycleBin', saved.recycleBin); } else if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
-        else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
-      }
+      if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
+      if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
+      else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
       try{ if(typeof prunePriceUpdates==='function') prunePriceUpdates(false); }catch(_e){}
       if(saved.settings){
         if(saved.settings.companyName) DB.settings.companyName = saved.settings.companyName;
@@ -5300,7 +5277,7 @@ async function loadDB(){
       if(Array.isArray(saved.batteryWarranty)) DB.batteryWarranty = saved.batteryWarranty;
       if(saved.batteryWarrantyMeta) DB.batteryWarrantyMeta = saved.batteryWarrantyMeta;
       if(Array.isArray(saved.dealerTargets)) DB.dealerTargets = saved.dealerTargets;
-    if(typeof applyRemoteArrayKey==='function'){ applyRemoteArrayKey('recycleBin', saved.recycleBin); } else if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
+    if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
       DB.nextMemoNo = Number(saved.nextMemoNo || 1);
       if(saved.settings){ DB.settings.adminLastActive = saved.settings.adminLastActive || null; DB.settings.adminLastLogin = saved.settings.adminLastLogin || null; }
       if(DB.users.length) nextUserId = Math.max(...DB.users.map(u=>Number(u.id)||0))+1;
@@ -5318,14 +5295,9 @@ async function loadDB(){
     const saved = JSON.parse(raw);
     applyProtectedArrayFromRemote('users', saved.users, true);
     if(Array.isArray(saved.history)) DB.history = saved.history;
-      if(typeof applyRemoteArrayKey==='function'){
-        applyRemoteArrayKey('priceUpdates', saved.priceUpdates);
-        applyRemoteArrayKey('recycleBin', saved.recycleBin);
-      } else {
-        if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
-      if(typeof applyRemoteArrayKey==='function'){ applyRemoteArrayKey('recycleBin', saved.recycleBin); } else if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
-        else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
-      }
+      if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
+      if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
+      else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
       try{ if(typeof prunePriceUpdates==='function') prunePriceUpdates(false); }catch(_e){}
     if(saved.settings){
       if(saved.settings.companyName) DB.settings.companyName = saved.settings.companyName;
@@ -5372,7 +5344,7 @@ async function loadDB(){
     if(Array.isArray(saved.batteryWarranty)) DB.batteryWarranty = saved.batteryWarranty;
     if(saved.batteryWarrantyMeta) DB.batteryWarrantyMeta = saved.batteryWarrantyMeta;
     if(Array.isArray(saved.dealerTargets)) DB.dealerTargets = saved.dealerTargets;
-    if(typeof applyRemoteArrayKey==='function'){ applyRemoteArrayKey('recycleBin', saved.recycleBin); } else if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
+    if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
     DB.nextMemoNo = Number(saved.nextMemoNo || 1);
     markSyncedSnapshot(buildFullPayload());
   }catch(e){ console.error('localStorage load failed:', e); }
@@ -5519,7 +5491,6 @@ function recordPriceUpdates(items){
   // newest first
   DB.priceUpdates = rows.concat(kept);
   prunePriceUpdates(false);
-  try{ localStorage.setItem(_arrayClearGenKey('priceUpdates'), '0'); }catch(e){}
   try{ saveDB(['priceUpdates']); }catch(e){ try{ saveDB(); }catch(e2){} }
 }
 function recentPriceUpdatesList(){
@@ -5539,30 +5510,22 @@ function recentPriceUpdatesList(){
   });
   return uniq;
 }
-async function clearPriceUpdatesList(){
+function clearPriceUpdatesList(){
   try{
     if(!(DB && DB.session && DB.session.role === 'admin')){
       try{ showSavedToast('⚠️ শুধু Admin রিসেট করতে পারবেন'); }catch(e){ alert('শুধু Admin রিসেট করতে পারবেন'); }
       return;
     }
   }catch(e){ return; }
-  if(!confirm('সাম্প্রতিক আপডেট তালিকা স্থায়ীভাবে ফাঁকা করবেন?\n\nরিসাইকেল বিনে রাখা হবে না — ঘুরে ফিরে আসবে না।')) return;
-  const prev = (DB.priceUpdates||[]).slice();
-  // ইচ্ছাকৃত: রিসাইকেল বিনে পুশ করা হয় না — নইলে বিন খালি করে আবার রিসেট দিলে বিনে ফিরে আসে
-  DB.priceUpdates = [];
+  if(!confirm('সাম্প্রতিক আপডেট তালিকা ফাঁকা করবেন?\n\nসব রেকর্ড মুছে যাবে। (৩০ দিনের অটো-ক্লিন নিয়ম আগের মতোই থাকবে)')) return;
   try{
-    if(!lastSyncedSnapshot) lastSyncedSnapshot = {};
-    lastSyncedSnapshot.priceUpdates = JSON.stringify([]);
+    if((DB.priceUpdates||[]).length)
+      pushManyToRecycleBin('priceUpdatesSnapshot', 'সাম্প্রতিক আপডেট রিসেট', DB.priceUpdates, {reason:'admin-reset'});
   }catch(e){}
-  try{
-    await forceSaveArrayKey('priceUpdates', [], {markCleared:true});
-  }catch(e){
-    DB.priceUpdates = prev;
-    try{ if(lastSyncedSnapshot) lastSyncedSnapshot.priceUpdates = JSON.stringify(prev); }catch(e2){}
-    alert('❌ ক্লাউডে সেভ হয়নি — সাম্প্রতিক আপডেট ফাঁকা হয়নি।\n'+(e && e.message ? e.message : e));
-    return;
-  }
-  try{ showSavedToast('✅ সাম্প্রতিক আপডেট স্থায়ীভাবে ফাঁকা'); }catch(e){}
+  DB.priceUpdates = [];
+  try{ saveDB(['priceUpdates']); }catch(e){ try{ saveDB(); }catch(e2){} }
+  try{ showSavedToast('✅ সাম্প্রতিক আপডেট ফাঁকা হয়েছে'); }catch(e){}
+  // বর্তমান রুট রিফ্রেশ
   try{
     if(typeof go==='function' && typeof currentRoute!=='undefined' && currentRoute){
       go(currentRoute);
@@ -5607,14 +5570,7 @@ function pushToRecycleBin(type, title, data, meta){
     // retention + size cap
     const cutoff = Date.now() - RECYCLE_BIN_RETENTION_MS;
     DB.recycleBin = DB.recycleBin.filter(function(x){ return Number(x.deletedAtMs||0) >= cutoff; }).slice(0, RECYCLE_BIN_MAX);
-    // clear-gen রিসেট — নতুন এন্ট্রি বৈধ
-    try{ localStorage.setItem(_arrayClearGenKey('recycleBin'), '0'); }catch(e){}
-    try{
-      Promise.resolve(forceSaveArrayKey('recycleBin', DB.recycleBin)).catch(function(err){
-        console.warn('recycleBin forceSave failed', err);
-        try{ saveDB(['recycleBin']); }catch(e2){}
-      });
-    }catch(e){ try{ saveDB(['recycleBin']); }catch(e2){} }
+    try{ saveDB(['recycleBin']); }catch(e){ try{ saveDB(); }catch(e2){} }
     return item.id;
   }catch(e){
     console.warn('pushToRecycleBin failed', e);
@@ -5631,7 +5587,7 @@ function getRecycleBinList(){
   DB.recycleBin = DB.recycleBin.filter(function(x){ return Number(x.deletedAtMs||0) >= cutoff; });
   return DB.recycleBin;
 }
-async function restoreRecycleBinItem(id){
+function restoreRecycleBinItem(id){
   if(!(DB.session && DB.session.role === 'admin')){
     alert('শুধু Admin রিস্টোর করতে পারবেন');
     return false;
@@ -5651,14 +5607,14 @@ async function restoreRecycleBinItem(id){
         if(copy.status==='deleted') copy.status = 'active';
         DB.users.push(copy);
       }
-      await saveDB(['users']);
+      saveDB(['users','recycleBin']);
     } else if(t === 'partsEngineer' && d && d.id != null){
       const exists = (DB.partsEngineers||[]).some(function(p){ return String(p.id)===String(d.id); });
       if(exists){
         const p = DB.partsEngineers.find(function(x){ return String(x.id)===String(d.id); });
         Object.assign(p, d, { deleted:false, isDeleted:false, status:'active', active:true });
       } else DB.partsEngineers.push(Object.assign({}, d, { deleted:false, isDeleted:false, active:true, status:'active' }));
-      await saveDB(['partsEngineers']);
+      saveDB(['partsEngineers','recycleBin']);
     } else if(t === 'part' && d){
       if(d.id != null && !(DB.parts||[]).some(function(p){ return String(p.id)===String(d.id); }))
         DB.parts.push(Object.assign({}, d));
@@ -5667,26 +5623,26 @@ async function restoreRecycleBinItem(id){
         if(i>=0) DB.parts[i] = Object.assign({}, DB.parts[i], d);
         else DB.parts.push(Object.assign({}, d));
       }
-      await saveDB(['parts']);
+      saveDB(['parts','recycleBin']);
     } else if(t === 'dealerShopPart' && d){
       if(!(DB.dealerShopParts||[]).some(function(p){ return String(p.id)===String(d.id); }))
         DB.dealerShopParts.push(Object.assign({}, d));
-      await saveDB(['dealerShopParts']);
+      saveDB(['dealerShopParts','recycleBin']);
     } else if(t === 'dealerShopPartsSnapshot' && d && Array.isArray(d.items)){
       const have = {};
       (DB.dealerShopParts||[]).forEach(function(p){ have[String(p.id)] = 1; });
       d.items.forEach(function(p){ if(p && !have[String(p.id)]) DB.dealerShopParts.push(Object.assign({}, p)); });
-      await saveDB(['dealerShopParts']);
+      saveDB(['dealerShopParts','recycleBin']);
     } else if(t === 'dealerMemosSnapshot' && d && Array.isArray(d.items)){
       const have = {};
       (DB.dealerMemos||[]).forEach(function(m){ have[String(m.id)] = 1; });
       d.items.forEach(function(m){ if(m && !have[String(m.id)]) DB.dealerMemos.push(Object.assign({}, m)); });
-      await saveDB(['dealerMemos']);
+      saveDB(['dealerMemos','recycleBin']);
     } else if(t === 'stockHistorySnapshot' && d && Array.isArray(d.items)){
       const have = {};
       (DB.stockHistory||[]).forEach(function(h){ have[String(h.id)] = 1; });
       d.items.forEach(function(h){ if(h && !have[String(h.id)]) DB.stockHistory.push(Object.assign({}, h)); });
-      await saveDB(['stockHistory']);
+      saveDB(['stockHistory','recycleBin']);
     } else if(t === 'priceUpdatesSnapshot' && d && Array.isArray(d.items)){
       if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
       const keys = {};
@@ -5697,23 +5653,23 @@ async function restoreRecycleBinItem(id){
         DB.priceUpdates.push(Object.assign({}, x));
         if(k) keys[k] = 1;
       });
-      await saveDB(['priceUpdates']);
+      saveDB(['priceUpdates','recycleBin']);
     } else if(t === 'catalog' && d){
       if(!(DB.catalogs||[]).some(function(c){ return String(c.id)===String(d.id); }))
         DB.catalogs.push(Object.assign({}, d));
-      await saveDB(['catalogs']);
+      saveDB(['catalogs','recycleBin']);
     } else if(t === 'requisition' && d){
       if(!(DB.requisitions||[]).some(function(r){ return String(r.id)===String(d.id); }))
         DB.requisitions.push(Object.assign({}, d));
-      await saveDB(['requisitions']);
+      saveDB(['requisitions','recycleBin']);
     } else if(t === 'vehicleCompat' && d){
       if(!(DB.vehicleCompat||[]).some(function(v){ return String(v.id)===String(d.id); }))
         DB.vehicleCompat.push(Object.assign({}, d));
-      await saveDB(['vehicleCompat']);
+      saveDB(['vehicleCompat','recycleBin']);
     } else if(t === 'dealerMemo' && d){
       if(!(DB.dealerMemos||[]).some(function(m){ return String(m.id)===String(d.id); }))
         DB.dealerMemos.push(Object.assign({}, d));
-      await saveDB(['dealerMemos']);
+      saveDB(['dealerMemos','recycleBin']);
     } else if(t === 'genericSnapshot' && d && d.key && Array.isArray(d.items)){
       // Due List পার্টি (admin delete) — dueHidden সরান + soft-delete ফ্ল্যাগ খুলুন
       if(d.key === '_ledgerDueHidden'){
@@ -5742,7 +5698,7 @@ async function restoreRecycleBinItem(id){
             u.deleted = false; u.isDeleted = false; u.hideFromDue = false;
             u.active = true; u.status = (u.status==='deleted' ? 'active' : (u.status||'active'));
             try{ delete u.deletedAt; }catch(e){}
-            try{ await saveDB(['users']); }catch(e){}
+            try{ saveDB(['users']); }catch(e){}
           }
           // peHidden undo (best-effort)
           try{
@@ -5817,7 +5773,7 @@ async function restoreRecycleBinItem(id){
           if(x.id!=null && have[String(x.id)]) return;
           DB[d.key].push(Object.assign({}, x));
         });
-        try{ await saveDB([d.key]); }catch(e){ try{ await saveDB(['recycleBin']); }catch(e2){} }
+        try{ saveDB([d.key,'recycleBin']); }catch(e){ try{ saveDB(['recycleBin']); }catch(e2){} }
       }
         } else if(t === 'tourBill' && d){
       if(!(typeof tourBillsRef==='function' && fbAuth && fbAuth.currentUser)){
@@ -5841,16 +5797,17 @@ async function restoreRecycleBinItem(id){
       alert('এই ধরনের আইটেম অটো-রিস্টোর সাপোর্ট করে না — ডেটা দেখে ম্যানুয়ালি ঠিক করুন।\nType: '+t);
       return false;
     }
+    // remove from bin after successful restore
     DB.recycleBin = (DB.recycleBin||[]).filter(function(x){ return String(x.id)!==String(id); });
     try{
-      await forceSaveArrayKey('recycleBin', DB.recycleBin||[], {markCleared: !(DB.recycleBin&&DB.recycleBin.length)});
-    }catch(e){
-      console.error(e);
-      try{ showSavedToast('⚠️ উদ্ধার হয়েছে, বিন ক্লাউড আপডেট ব্যর্থ'); }catch(e2){}
-    }
+      // fire-and-forget but surface failure
+      Promise.resolve(saveDB(['recycleBin'])).then(function(ok){
+        if(ok===false){
+          try{ showSavedToast('⚠️ উদ্ধার হয়েছে, কিন্তু রিসাইকেল বিন ক্লাউডে আপডেট হয়নি — আবার রিফ্রেশ দেখুন'); }catch(e){}
+        }
+      }).catch(function(){});
+    }catch(e){}
     try{ showSavedToast('✅ রিসাইকেল বিন থেকে উদ্ধার হয়েছে'); }catch(e){ alert('উদ্ধার হয়েছে'); }
-    try{ if(typeof adminTab!=='undefined') adminTab='recycleBin'; }catch(e){}
-    try{ if(typeof go==='function') go('adminDashboard'); }catch(e){}
     return true;
   }catch(e){
     console.error(e);
@@ -5863,11 +5820,11 @@ async function permanentlyDeleteRecycleItem(id){
   if(!confirm('এই আইটেম স্থায়ীভাবে মুছবেন? আর উদ্ধার করা যাবে না।')) return;
   const prev = (DB.recycleBin||[]).slice();
   DB.recycleBin = (DB.recycleBin||[]).filter(function(x){ return String(x.id)!==String(id); });
-  try{
-    await forceSaveArrayKey('recycleBin', DB.recycleBin||[], {markCleared: !(DB.recycleBin&&DB.recycleBin.length)});
-  }catch(e){
+  let ok = true;
+  try{ ok = await saveDB(['recycleBin']); }catch(e){ ok = false; }
+  if(ok === false){
     DB.recycleBin = prev;
-    alert('❌ ক্লাউডে সেভ হয়নি — আইটেম সরানো হয়নি।\n'+(e && e.message ? e.message : e));
+    alert('❌ ক্লাউডে সেভ হয়নি — আইটেম সরানো হয়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।');
     return;
   }
   try{ showSavedToast('🗑️ স্থায়ীভাবে মুছে ফেলা হয়েছে'); }catch(e){}
@@ -5877,21 +5834,17 @@ async function emptyRecycleBin(){
   if(!(DB.session && DB.session.role === 'admin')) return;
   const n = (DB.recycleBin||[]).length;
   if(!n){ alert('রিসাইকেল বিন ইতিমধ্যে খালি'); return; }
-  if(!confirm('রিসাইকেল বিনের সব '+n+'টি আইটেম স্থায়ীভাবে মুছবেন?\nঘুরে ফিরে আসবে না।')) return;
+  if(!confirm('রিসাইকেল বিনের সব '+n+'টি আইটেম স্থায়ীভাবে মুছবেন?')) return;
   const prev = (DB.recycleBin||[]).slice();
   DB.recycleBin = [];
-  try{
-    if(!lastSyncedSnapshot) lastSyncedSnapshot = {};
-    lastSyncedSnapshot.recycleBin = JSON.stringify([]);
-  }catch(e){}
-  try{
-    await forceSaveArrayKey('recycleBin', [], {markCleared:true});
-  }catch(e){
+  let ok = true;
+  try{ ok = await saveDB(['recycleBin']); }catch(e){ ok = false; }
+  if(ok === false){
     DB.recycleBin = prev;
-    alert('❌ ক্লাউডে সেভ হয়নি — বিন খালি হয়নি।\n'+(e && e.message ? e.message : e));
+    alert('❌ ক্লাউডে সেভ হয়নি — বিন খালি হয়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।');
     return;
   }
-  try{ showSavedToast('🗑️ রিসাইকেল বিন স্থায়ীভাবে খালি'); }catch(e){}
+  try{ showSavedToast('🗑️ রিসাইকেল বিন খালি করা হয়েছে'); }catch(e){}
   adminTab='recycleBin'; go('adminDashboard');
 }
 function recycleBinTypeLabel(t){
@@ -5917,7 +5870,7 @@ function recycleBinTabHTML(){
       <td style="padding:10px;font-size:12.5px;color:var(--muted)">${escHtml(it.byName||'')} · ${escHtml(it.byRole||'')}</td>
       <td style="padding:10px;font-size:12px;color:var(--muted)">${escHtml(it.reason||'')}</td>
       <td style="padding:10px;white-space:nowrap">
-        <button type="button" class="btn btn-primary btn-sm" onclick="restoreRecycleBinItem('${escHtml(it.id)}')">♻️ উদ্ধার</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="(function(id){var ok=restoreRecycleBinItem(id);if(ok!==false){adminTab='recycleBin';go('adminDashboard');}})('${escHtml(it.id)}')">♻️ উদ্ধার</button>
         <button type="button" class="btn btn-ghost btn-sm" style="color:#b91c1c" onclick="permanentlyDeleteRecycleItem('${escHtml(it.id)}')">🗑️</button>
       </td>
     </tr>`;
@@ -5974,17 +5927,17 @@ window.recentUpdatesIconHTML = recentUpdatesIconHTML;
 
 function recentUpdatesTabHTML(opts){
   opts = opts || {};
-  const list = recentPriceUpdatesList();
+  try{ if(typeof prunePriceUpdates==='function') prunePriceUpdates(false); }catch(e){}
+  const list = (typeof recentPriceUpdatesList==='function') ? recentPriceUpdatesList() : ((DB.priceUpdates||[]).slice());
   const showBack = !!opts.showBack;
   const backOnclick = opts.backOnclick || '';
   const title = 'সাম্প্রতিক আপডেট';
   const headNote = list.length
-    ? `<p class="hint" style="margin:0 0 12px">গত ৩০ দিনের পার্টস দাম/তথ্য আপডেট — মোট <b>${list.length}</b>টি। ৩০ দিন পর স্বয়ংক্রিয়ভাবে মুছে যাবে।</p>`
+    ? `<p class="hint" style="margin:0 0 12px">শেষ ৩০ দিনের পার্টস দাম/তথ্য আপডেট — মোট <b>${list.length}</b>টি। ৩০ দিন পর স্বয়ংক্রিয়ভাবে মুছে যাবে।</p>`
     : '';
   const backBtn = showBack
     ? `<button type="button" class="btn btn-ghost btn-sm" onclick="${backOnclick}">⬅️ Back</button>`
     : '';
-  // রিসেট শুধু Admin প্যানেলে — অন্য রোলে দেখাবে না
   let isAdminRole = false;
   try{ isAdminRole = !!(DB && DB.session && DB.session.role === 'admin'); }catch(e){}
   const resetBtn = isAdminRole
@@ -5995,15 +5948,14 @@ function recentUpdatesTabHTML(opts){
     ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;">${resetBtn}${backBtn}</div>`
     : '';
   if(!list.length){
-    return `<div class="card">
+    return `<div class="card ru-panel">
       <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         ${titleHtml}
         ${headRight}
       </div>
-      <div class="empty">গত ৩০ দিনে কোনো পার্টস প্রাইস আপডেট নেই</div>
+      <div class="empty">শেষ ৩০ দিনে কোনো পার্টস প্রাইস আপডেট নেই</div>
     </div>`;
   }
-  // Group by date (YYYY-MM-DD) for readability
   const byDate = {};
   list.forEach(function(r){
     const d = String(r.date||'').slice(0,10) || '—';
@@ -6013,35 +5965,51 @@ function recentUpdatesTabHTML(opts){
   let serial = 0;
   const sections = dateKeys.map(function(d){
     const rows = byDate[d];
+    let localSerial = serial;
     const body = rows.map(function(r){
-      serial += 1;
-      return `<tr style="background:white;border:2px solid #ddd;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,0.05);font-size:15px;">
-        <td data-label="সিরিয়াল" style="text-align:center;padding:12px 8px;font-weight:700;">${serial}</td>
+      localSerial += 1;
+      serial = localSerial;
+      return `<tr style="background:var(--card,#fff);border:2px solid var(--line,#ddd);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,0.05);font-size:15px;color:var(--text);">
+        <td data-label="সিরিয়াল" style="text-align:center;padding:12px 8px;font-weight:700;">${localSerial}</td>
         <td class="mono" data-label="পার্ট নম্বর" style="text-align:left;padding:12px 6px 12px 10px;font-weight:600;">${escHtml(r.partNo||'')}</td>
         <td data-label="পার্টস নাম" style="text-align:left;padding:12px 10px;">${escHtml(r.name||'')}</td>
         <td data-label="পূর্ববর্তী মূল্য" style="padding:12px;text-align:right;color:#b45309;font-weight:600;">৳${money(r.oldPrice)}</td>
         <td data-label="আপডেট পরবর্তী মূল্য" style="padding:12px;text-align:right;color:#1f8a4c;font-weight:800;">৳${money(r.newPrice)}</td>
       </tr>`;
     }).join('');
-    return `<div style="margin-bottom:16px">
+    let cardSerial = serial - rows.length;
+    const cards = rows.map(function(r){
+      cardSerial += 1;
+      return `<div class="ru-card-item">
+        <span class="ru-serial">#${cardSerial}</span>
+        <div class="ru-part">${escHtml(r.partNo||'')}</div>
+        <div class="ru-name">${escHtml(r.name||'—')}</div>
+        <div class="ru-prices">
+          <div class="ru-price-box old"><div class="lbl">পূর্ববর্তী মূল্য</div><div class="val">৳${money(r.oldPrice)}</div></div>
+          <div class="ru-price-box neu"><div class="lbl">আপডেট পরবর্তী মূল্য</div><div class="val">৳${money(r.newPrice)}</div></div>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="ru-day-block" style="margin-bottom:16px">
       <div style="font-weight:700;margin:0 0 8px;color:var(--muted);font-size:13.5px;">📅 ${escHtml(d)} · ${rows.length}টি</div>
-      <div style="overflow:auto;background:#f8f9fa;border-radius:8px;padding:12px;">
-        <table class="parts-table" style="width:100%;border-collapse:separate;border-spacing:0 8px;min-width:720px;">
+      <div class="ru-scroll">
+        <table class="parts-table ru-table">
           <thead>
-            <tr style="background:#1f8a4c;color:#fff;font-weight:700;font-size:15px;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
-              <th style="text-align:center;padding:14px 8px;border-radius:6px 0 0 6px;color:#fff;font-weight:700;">সিরিয়াল নং</th>
-              <th style="text-align:left;padding:14px 6px 14px 10px;color:#fff;font-weight:700;">পার্ট নম্বর</th>
-              <th style="text-align:left;padding:14px 10px;color:#fff;font-weight:700;">পার্টস নাম</th>
-              <th style="text-align:right;padding:14px 10px;color:#fff;font-weight:700;">পূর্ববর্তী মূল্য</th>
-              <th style="text-align:right;padding:14px 10px;border-radius:0 6px 6px 0;color:#fff;font-weight:700;">আপডেট পরবর্তী মূল্য</th>
+            <tr style="background:#1f8a4c;color:#fff;font-weight:700;font-size:15px;">
+              <th style="text-align:center;padding:14px 8px;color:#fff;">সিরিয়াল নং</th>
+              <th style="text-align:left;padding:14px 10px;color:#fff;">পার্ট নম্বর</th>
+              <th style="text-align:left;padding:14px 10px;color:#fff;">পার্টস নাম</th>
+              <th style="text-align:right;padding:14px 10px;color:#fff;">পূর্ববর্তী মূল্য</th>
+              <th style="text-align:right;padding:14px 10px;color:#fff;">আপডেট পরবর্তী মূল্য</th>
             </tr>
           </thead>
           <tbody>${body}</tbody>
         </table>
       </div>
+      <div class="ru-cards">${cards}</div>
     </div>`;
   }).join('');
-  return `<div class="card">
+  return `<div class="card ru-panel">
     <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       ${titleHtml}
       ${headRight}
