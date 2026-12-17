@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-17-full-audit-fix.72';
+window.APP_VERSION = '2026-12-17-notice-read-fix.73';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -13517,6 +13517,7 @@ let adminNoticeQueue = []; // এখনো না-দেখা নোটিস�
 function adminNoticeUserWho(){
   try{
     const u = DB.session && DB.session.user;
+    // Stable identity only — name excluded (volatile; caused seen-keys to change and re-show read notices)
     const parts = [];
     if(u){
       if(u.phone) parts.push('p:'+String(u.phone).replace(/\D/g,''));
@@ -13524,7 +13525,6 @@ function adminNoticeUserWho(){
       if(u.engineerId) parts.push('e:'+String(u.engineerId));
       if(u.dealerId) parts.push('d:'+String(u.dealerId));
       if(u.uid) parts.push('u:'+String(u.uid));
-      if(u.name) parts.push('n:'+String(u.name));
     }
     if(fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) parts.push('fb:'+String(fbAuth.currentUser.uid));
     if(parts.length) return parts.join('|');
@@ -13574,38 +13574,85 @@ function setLastSeenNoticeMs(ms){
 }
 function loadSeenNoticeIds(){
   try{
-    const raw = localStorage.getItem(adminNoticeSeenIdsKey());
-    if(!raw) return {};
-    const arr = JSON.parse(raw);
     const map = {};
-    if(Array.isArray(arr)) arr.forEach(function(id){ if(id!=null) map[String(id)] = 1; });
-    else if(arr && typeof arr==='object') Object.keys(arr).forEach(function(id){ map[String(id)] = 1; });
+    const absorb = function(raw){
+      if(!raw) return;
+      try{
+        const arr = JSON.parse(raw);
+        if(Array.isArray(arr)) arr.forEach(function(id){ if(id!=null) map[String(id)] = 1; });
+        else if(arr && typeof arr==='object') Object.keys(arr).forEach(function(id){ map[String(id)] = 1; });
+      }catch(e){}
+    };
+    // current key
+    absorb(localStorage.getItem(adminNoticeSeenIdsKey()));
+    // merge alternate identity keys for same role (phone/id/fb order can change after re-login)
+    try{
+      const role = (DB.session && DB.session.role) || 'guest';
+      const prefix = 'bn_seenIds_' + String(role) + '_';
+      for(let i=0;i<localStorage.length;i++){
+        const key = localStorage.key(i);
+        if(key && key.indexOf(prefix)===0) absorb(localStorage.getItem(key));
+      }
+    }catch(e2){}
+    // legacy global list
+    absorb(localStorage.getItem('bn_seenIds'));
     return map;
   }catch(e){ return {}; }
 }
 function saveSeenNoticeIds(map){
   try{
     const arr = Object.keys(map||{});
-    // cap history to last 200 ids
-    localStorage.setItem(adminNoticeSeenIdsKey(), JSON.stringify(arr.slice(-200)));
+    // cap history to last 500 ids (price updates can generate many)
+    const capped = arr.slice(-500);
+    const json = JSON.stringify(capped);
+    localStorage.setItem(adminNoticeSeenIdsKey(), json);
+    // also write stable role-level + legacy so identity-key drift cannot re-show read notices
+    try{
+      const role = (DB.session && DB.session.role) || 'guest';
+      localStorage.setItem('bn_seenIds_' + String(role), json);
+    }catch(e2){}
+    try{ localStorage.setItem('bn_seenIds', json); }catch(e3){}
   }catch(e){}
 }
 function markNoticeSeen(noticeId, createdAtMs){
   try{
     const map = loadSeenNoticeIds();
     if(noticeId!=null) map[String(noticeId)] = 1;
-    saveSeenNoticeIds(map);
+    // also mark timestamp-based synthetic id forms
     const ts = Number(createdAtMs||0);
+    if(ts){
+      map['n'+ts] = 1;
+      map[String(ts)] = 1;
+    }
+    saveSeenNoticeIds(map);
     if(ts > lastSeenNoticeMs()) setLastSeenNoticeMs(ts);
+    // drop from in-memory map so periodic poll cannot rebuild a "new" queue entry
+    try{
+      if(noticeId!=null && adminNoticeMap){
+        delete adminNoticeMap[String(noticeId)];
+        if(adminNoticeMap[String(noticeId)]===undefined){ /* ok */ }
+      }
+      if(ts && adminNoticeMap){
+        delete adminNoticeMap['n'+ts];
+        Object.keys(adminNoticeMap).forEach(function(k){
+          const p = adminNoticeMap[k];
+          if(!p) return;
+          if(String(p.id||'')===String(noticeId) || (ts && Number(p.createdAtMs||0)===ts)){
+            delete adminNoticeMap[k];
+          }
+        });
+      }
+    }catch(e4){}
   }catch(e){}
 }
 function isNoticeAlreadySeen(noticeId, createdAtMs){
   try{
-    if(noticeId!=null){
-      const map = loadSeenNoticeIds();
-      if(map[String(noticeId)]) return true;
-    }
+    const map = loadSeenNoticeIds();
+    if(noticeId!=null && map[String(noticeId)]) return true;
     const ts = Number(createdAtMs||0);
+    if(ts){
+      if(map['n'+ts] || map[String(ts)]) return true;
+    }
     if(ts && ts <= lastSeenNoticeMs()) return true;
   }catch(e){}
   return false;
@@ -13715,7 +13762,19 @@ function showAdminNoticePopup(noticeId, notice){
       }catch(e2){}
     }
     adminNoticeQueue = [];
+    adminNoticeLastAutoShowId = null;
     setLastSeenNoticeMs(Math.max(maxTs, lastSeenNoticeMs()));
+    // ensure in-memory map cannot re-queue these after OK
+    try{
+      toClear.forEach(function(q){
+        const id = q && q.id;
+        const ts = Number((q && q.notice && q.notice.createdAtMs) || 0);
+        if(id!=null) delete adminNoticeMap[String(id)];
+        if(q && q.notice && q.notice.id) delete adminNoticeMap[String(q.notice.id)];
+        if(ts) delete adminNoticeMap['n'+ts];
+      });
+      if(noticeId!=null) delete adminNoticeMap[String(noticeId)];
+    }catch(e3){}
     updateAdminNoticeBadge();
     closeModal();
     stopAdminNoticeRepeat();
@@ -13758,9 +13817,10 @@ function adminNoticeRebuildQueue(opts){
     return;
   }
   const firstId = adminNoticeQueue[0].id;
-  const isNew = opts.forceShow || (firstId !== prevFirst) || (adminNoticeQueue.length > prevLen);
+  // forceShow only auto-opens when the front notice is truly new (not the same one already shown)
+  const isNewFront = (firstId !== prevFirst) || (adminNoticeQueue.length > prevLen);
   const modalOpen = !!(document.getElementById('modalBg') && document.getElementById('modalBg').classList.contains('show'));
-  if(isNew && !modalOpen && adminNoticeLastAutoShowId !== firstId){
+  if(!modalOpen && adminNoticeLastAutoShowId !== firstId && (opts.forceShow || isNewFront)){
     adminNoticeLastAutoShowId = firstId;
     showNextQueuedNotice();
   } else if(adminNoticeQueue.length){
@@ -13916,26 +13976,29 @@ function ensureAdminNoticeWatcher(){
   }
 
   // সাথে সাথে + পরে আবার poll — অ্যাপ খুলে লগইনের সময় offline নোটিস তুলে আনে
-  function pullAndShow(){
+  function pullAndShow(force){
+    const doForce = !!force;
     try{
       adminNoticePollOnce().then(function(){
-        try{ adminNoticeRebuildQueue({forceShow:true}); updateAdminNoticeBadge(); }catch(e){}
+        try{ adminNoticeRebuildQueue({forceShow:doForce}); updateAdminNoticeBadge(); }catch(e){}
       });
     }catch(e){
-      try{ adminNoticeRebuildQueue({forceShow:true}); updateAdminNoticeBadge(); }catch(e2){}
+      try{ adminNoticeRebuildQueue({forceShow:doForce}); updateAdminNoticeBadge(); }catch(e2){}
     }
   }
-  pullAndShow();
-  setTimeout(pullAndShow, 800);
-  setTimeout(pullAndShow, 2500);
+  // initial loads may auto-show unread notices
+  pullAndShow(true);
+  setTimeout(function(){ pullAndShow(true); }, 800);
+  setTimeout(function(){ pullAndShow(true); }, 2500);
 
   if(!adminNoticePollTimer){
-    adminNoticePollTimer = setInterval(function(){ pullAndShow(); }, 8000);
+    // periodic poll: refresh queue/badge only — do NOT force re-popup (prevents re-showing after OK)
+    adminNoticePollTimer = setInterval(function(){ pullAndShow(false); }, 8000);
     try{
       document.addEventListener('visibilitychange', function(){
-        if(document.visibilityState === 'visible') pullAndShow();
+        if(document.visibilityState === 'visible') pullAndShow(false);
       });
-      window.addEventListener('focus', function(){ pullAndShow(); });
+      window.addEventListener('focus', function(){ pullAndShow(false); });
     }catch(e){}
   }
 }
