@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-16-notice-seen-fix-bottom.61';
+window.APP_VERSION = '2026-12-17-never-lose-data.70';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -4344,7 +4344,9 @@ const DB = {
   dealerTargets: [],
   nextMemoNo: 1,
   // সাম্প্রতিক পার্টস প্রাইস আপডেট (৩০ দিন ধরে রাখা হয়, তারপর অটো মুছে যায়)
-  priceUpdates: []
+  priceUpdates: [],
+  // Admin Recycle Bin — ডিলিট/রিসেট/হারিয়ে যাওয়া ডেটার ব্যাকআপ (উদ্ধারযোগ্য)
+  recycleBin: []
 };
 let nextPartId = 14423, nextUserId = 3, nextReqNo = 1, nextPeId = 1;
 
@@ -4723,7 +4725,8 @@ function buildFullPayload(){
     batteryWarrantyMeta: DB.batteryWarrantyMeta,
     dealerTargets: DB.dealerTargets,
     nextMemoNo: DB.nextMemoNo || 1,
-    priceUpdates: (DB.priceUpdates||[]).slice(0, 5000)
+    priceUpdates: (DB.priceUpdates||[]).slice(0, 5000),
+    recycleBin: (DB.recycleBin||[]).slice(0, 500)
   };
 }
 function markSyncedSnapshot(payload){
@@ -4736,12 +4739,59 @@ function markSyncedSnapshot(payload){
 // ফেলে, সেভের ঠিক আগে Firebase থেকে সবচেয়ে ফ্রেশ কপি টেনে id-বাই-id মার্জ করা হয় (নিচের
 // mergeArrayByIdBaseline)। batteryWarranty বাদ (ওর রেকর্ডে .id নেই, প্লেইন array); history/
 // loginHistory/requisitions/drafts/resetRequests বাদ (এগুলো লগ, সাইজ-ক্যাপড, ঝুঁকি কম)।
-const MERGE_KEYS = ['users','parts','partsEngineers','dealerShopParts','dealerMemos','dealerMemoDrafts','stockHistory','catalogs','dealerTargets'];
+const MERGE_KEYS = ['users','parts','partsEngineers','dealerShopParts','dealerMemos','dealerMemoDrafts','stockHistory','catalogs','dealerTargets','recycleBin'];
+// খালি/ভুল সেভে মুছে গেলে ব্যবসা থেমে যায় — কখনো খালি দিয়ে রিমোট ওভাররাইট নয়
+const PROTECT_NEVER_EMPTY_KEYS = ['users','parts','partsEngineers','dealerShopParts','dealerMemos','dealerMemoDrafts','stockHistory','catalogs','dealerTargets','recycleBin','vehicleCompat'];
+// backward-compatible alias
+const PROTECT_STOCK_KEYS = PROTECT_NEVER_EMPTY_KEYS;
+function normalizeFbArray(val){
+  if(Array.isArray(val)) return val.filter(Boolean);
+  if(val && typeof val === 'object') return Object.values(val).filter(Boolean);
+  return [];
+}
+/** রিমোট ভর্তি + লোকাল সন্দেহজনকভাবে ছোট/খালি → mass-wipe ধরে আটকানো */
+function isSuspiciousMassWipe(localArr, remoteArr){
+  const L = (localArr||[]).length;
+  const R = (remoteArr||[]).length;
+  if(R <= 0) return false;
+  if(L === 0) return true;
+  // রিমোটের ৩০%-এর কম থাকলে এবং অন্তত ৫টি হারিয়ে গেলে সন্দেহ
+  if(R >= 5 && L < Math.ceil(R * 0.7) && (R - L) >= 5) return true;
+  return false;
+}
+function emergencyLocalBackupCritical(){
+  try{
+    const crit = {};
+    PROTECT_NEVER_EMPTY_KEYS.forEach(function(k){
+      try{ crit[k] = normalizeFbArray(DB[k]); }catch(e){ crit[k] = []; }
+    });
+    crit._at = Date.now();
+    localStorage.setItem('partsAppDB_emergency_v1', JSON.stringify(crit));
+  }catch(e){}
+}
+function restoreEmergencyLocalBackupIfNeeded(){
+  try{
+    const raw = localStorage.getItem('partsAppDB_emergency_v1');
+    if(!raw) return false;
+    const crit = JSON.parse(raw);
+    let used = false;
+    PROTECT_NEVER_EMPTY_KEYS.forEach(function(k){
+      const cur = normalizeFbArray(DB[k]);
+      const bak = normalizeFbArray(crit && crit[k]);
+      if(cur.length === 0 && bak.length > 0){
+        DB[k] = bak;
+        used = true;
+        console.warn('[emergency] restored', k, bak.length);
+      }
+    });
+    return used;
+  }catch(e){ return false; }
+}
 function mergeArrayByIdBaseline(baseline, local, remote){
-  const b = Array.isArray(baseline) ? baseline : [];
-  const l = Array.isArray(local) ? local : [];
+  const b = normalizeFbArray(baseline);
+  const l = normalizeFbArray(local);
   // Firebase কখনো array-কে {0:..,1:..} অবজেক্ট হিসেবে ফেরত দেয় — আগে সেটাকে [] ধরা হতো (সব রেকর্ড মুছে যাওয়ার ঝুঁকি)
-  const r = Array.isArray(remote) ? remote : ((remote && typeof remote === 'object') ? Object.values(remote) : []);
+  const r = normalizeFbArray(remote);
   const bMap = new Map(b.map(x=>[String(x.id), x]));
   const lMap = new Map(l.map(x=>[String(x.id), x]));
   const result = new Map(r.map(x=>[String(x.id), x])); // সবচেয়ে ফ্রেশ remote-কে ভিত্তি ধরা হলো
@@ -4806,8 +4856,8 @@ async function refreshDealerStock(){
     const k = 'dealerShopParts';
     if(JSON.stringify(DB[k]) !== lastSyncedSnapshot[k]) return;
     const fresh = await fetchFreshRemoteKey(k);
-    const arr = Array.isArray(fresh) ? fresh : ((fresh && typeof fresh === 'object') ? Object.values(fresh) : []);
-    if(arr.length === 0 && DB[k].length > 0) return; // সন্দেহজনক খালি রেসপন্স — লোকাল কপি রেখে দেওয়া হলো
+    const arr = normalizeFbArray(fresh);
+    if(arr.length === 0 && normalizeFbArray(DB[k]).length > 0) return; // সন্দেহজনক খালি রেসপন্স — লোকাল কপি রেখে দেওয়া হলো
     DB[k] = arr;
     lastSyncedSnapshot[k] = JSON.stringify(arr);
   }catch(e){ console.warn('refreshDealerStock failed', e); }
@@ -4886,11 +4936,22 @@ async function saveDB(dirtyKeys){
     let autoKeys = dirtyKeys;
     if(!Array.isArray(autoKeys) || autoKeys.length===0){
       if(!lastSyncedSnapshot){
-        autoKeys = Object.keys(fullPayload); // প্রথমবার (এই ট্যাবে snapshot নেই) — নিরাপদ ডিফল্ট: সবকিছু
+        // প্রথম সেভ: খালি protect key পাঠাবে না (রিমোট ডেটা মুছে যাওয়ার ঝুঁকি)
+        autoKeys = Object.keys(fullPayload).filter(function(k){
+          if(!PROTECT_NEVER_EMPTY_KEYS.includes(k)) return true;
+          return normalizeFbArray(fullPayload[k]).length > 0;
+        });
       }else{
         autoKeys = Object.keys(fullPayload).filter(k=>JSON.stringify(fullPayload[k]) !== lastSyncedSnapshot[k]);
       }
     }
+    // protect key খালি হলে dirty হলেও PATCH থেকে বাদ (রিমোট মুছবে না)
+    autoKeys = autoKeys.filter(function(k){
+      if(!PROTECT_NEVER_EMPTY_KEYS.includes(k)) return true;
+      if(normalizeFbArray(fullPayload[k]).length > 0) return true;
+      console.warn('[saveDB] skip empty protect key from dirty list:', k);
+      return false;
+    });
     const payload = Object.fromEntries(autoKeys.filter(k=>k in fullPayload).map(k=>[k, fullPayload[k]]));
     // ★ দ্বিতীয় স্তরের ফিক্স — MERGE_KEYS-এর মধ্যে যেসব key এই ট্যাবে বদলেছে, তাদের জন্য
     // ব্লাইন্ডলি local array পাঠানো হয় না। বরং Firebase থেকে ওই key-র সবচেয়ে ফ্রেশ কপি এনে,
@@ -4898,12 +4959,69 @@ async function saveDB(dirtyKeys){
     // তুলনায়) তা বের করে, সেই পরিবর্তনগুলোই ফ্রেশ remote-এর উপর বসিয়ে দেওয়া হয়। ফলে দুইজন
     // আলাদা ডিলার ঠিক একই সময়ে তাদের নিজ নিজ (ভিন্ন) রেকর্ড বদলালেও কারো পরিবর্তন হারায় না,
     // যেটা আগে একটা মাত্র শেয়ার্ড array-কে সরাসরি ওভাররাইট করায় ঘটতে পারত।
+    // খালি local স্টক key দিয়ে Firebase মুছে ফেলা বন্ধ — প্রথমবার full-key সেভেও
+    for(const k of PROTECT_STOCK_KEYS){
+      if(!(k in payload)) continue;
+      const localArr = normalizeFbArray(payload[k]);
+      if(localArr.length > 0) continue;
+      // local খালি — remote আছে কিনা দেখে বাদ দিন / remote রাখুন
+      try{
+        const fresh = await fetchFreshRemoteKey(k);
+        const remoteArr = normalizeFbArray(fresh);
+        if(remoteArr.length > 0){
+          console.warn('[saveDB] blocked empty overwrite of', k, '(remote has', remoteArr.length, 'rows)');
+          try{ pushManyToRecycleBin(k==='dealerShopParts'?'dealerShopPartsSnapshot':(k==='dealerMemos'?'dealerMemosSnapshot':(k==='stockHistory'?'stockHistorySnapshot':'genericSnapshot')), 'Auto-protect · '+k, remoteArr, {reason:'blocked-empty-overwrite', source:k}); }catch(e){}
+          payload[k] = remoteArr;
+          fullPayload[k] = remoteArr;
+          if(k in DB) DB[k] = remoteArr;
+        } else {
+          // remote-ও খালি — এই key PATCH-এ পাঠানোর দরকার নেই (null লিখে মুছে ফেলবে না)
+          delete payload[k];
+        }
+      }catch(e){
+        // fetch fail — খালি লেখা বিপদজনক, key বাদ
+        console.warn('[saveDB] skip empty protect key (fetch fail)', k, e);
+        delete payload[k];
+      }
+    }
     for(const k of Object.keys(payload)){
       if(!MERGE_KEYS.includes(k) || !Array.isArray(payload[k])) continue;
       try{
         const baseline = lastSyncedSnapshot && lastSyncedSnapshot[k] ? JSON.parse(lastSyncedSnapshot[k]) : [];
         const fresh = await fetchFreshRemoteKey(k);
-        const merged = mergeArrayByIdBaseline(baseline, payload[k], fresh);
+        const remoteArr = normalizeFbArray(fresh);
+        let merged = mergeArrayByIdBaseline(baseline, payload[k], fresh);
+        // ★ কোনো protect key: খালি/mass-wipe দিয়ে রিমোট মুছা নিষেধ
+        if(PROTECT_NEVER_EMPTY_KEYS.includes(k)){
+          const localArr = normalizeFbArray(payload[k]);
+          if(remoteArr.length > 0 && (merged.length === 0 || localArr.length === 0 || isSuspiciousMassWipe(merged, remoteArr))){
+            console.warn('[saveDB] blocked wipe/merge of', k, 'local=', localArr.length, 'merged=', merged.length, 'remote=', remoteArr.length);
+            try{
+              if(typeof pushManyToRecycleBin==='function' && remoteArr.length){
+                pushManyToRecycleBin(k==='dealerShopParts'?'dealerShopPartsSnapshot':(k==='parts'?'genericSnapshot':'genericSnapshot'),
+                  'Auto-protect · '+k, remoteArr, {reason:'blocked-mass-wipe', source:k});
+                // generic needs key field for parts/users
+                const last = (DB.recycleBin||[])[0];
+                if(last && last.type==='genericSnapshot' && !last.data.key){
+                  last.data = { key:k, items: remoteArr.slice() };
+                }
+              }
+            }catch(e){}
+            // রিমোট রাখুন + লোকাল নতুন/বদলানো রেকর্ড মার্জ (id-বাই-id add only)
+            const keep = new Map(remoteArr.map(function(x){ return [String(x && x.id), x]; }));
+            localArr.forEach(function(x){
+              if(!x || x.id==null) return;
+              const id = String(x.id);
+              if(!keep.has(id)) keep.set(id, x);
+              else {
+                // field-level: local newer fields only if baseline differed — safe: prefer local non-empty stock fields
+                const prev = keep.get(id);
+                keep.set(id, Object.assign({}, prev, x));
+              }
+            });
+            merged = Array.from(keep.values());
+          }
+        }
         payload[k] = merged;
         fullPayload[k] = merged; // localStorage ব্যাকআপ ও snapshot-এও মার্জ করা (সঠিক) ফলাফলটাই যাবে
         if(k in DB) DB[k] = merged; // অন্য কারো মাঝের পরিবর্তনও এখনই এই ট্যাবের UI-তে প্রতিফলিত হলো
@@ -4912,6 +5030,12 @@ async function saveDB(dirtyKeys){
         // ট্যাবের local কপিটাই পাঠানো হবে এই key-র জন্য, বাকি key-গুলোর PATCH এতে প্রভাবিত হয় না।
         // ★ আগে এখানে stale local কপি দিয়ে পুরো key লিখে দেওয়া হতো (অন্যদের পরিবর্তন মুছে যেত)।
         // এখন সেভ বাতিল — banner দেখাবে, ইউজার আবার চেষ্টা করতে পারবে।
+        // Protect keys: merge fail হলে খালি local দিয়ে লেখা যাবে না
+        if(PROTECT_STOCK_KEYS.includes(k) && normalizeFbArray(payload[k]).length === 0){
+          console.warn('Merge fetch failed — dropping empty protect key from payload', k, mergeErr);
+          delete payload[k];
+          continue;
+        }
         console.warn('Merge fetch failed — save aborted for', k, mergeErr);
         throw new Error('অন্যদের সর্বশেষ ডেটা আনা যায়নি ('+k+'), তাই সেভ আটকে রাখা হয়েছে: '+((mergeErr&&mergeErr.message)||mergeErr));
       }
@@ -4970,6 +5094,7 @@ async function saveDB(dirtyKeys){
     // (মার্জ করা key-গুলোর ক্ষেত্রে merged মান দিয়েই — fullPayload ইতিমধ্যে সেটা ধরে রাখে)
     if(!lastSyncedSnapshot) lastSyncedSnapshot = {};
     for(const k of Object.keys(payload)) lastSyncedSnapshot[k] = JSON.stringify(fullPayload[k]);
+    try{ emergencyLocalBackupCritical(); }catch(e){}
     // localStorage এও সেভ (অফলাইন ব্যাকআপ) — লোকাল ব্যাকআপ সবসময় সম্পূর্ণ ডেটা রাখা হয়, যাতে অফলাইনে কোনো তথ্য না হারায়
     saveLocalBackup(fullPayload);
     lastSaveError = null;
@@ -4998,15 +5123,44 @@ async function saveDBAndVerifyRegistration(record, collectionName){
     !isDeletedAccount(u));
   if(!found) throw new Error('PROFILE_WRITE_FAILED');
 }
+function applyProtectedArrayFromRemote(key, remoteVal, preferLocalIfRemoteEmpty){
+  const remoteArr = normalizeFbArray(remoteVal);
+  const localArr = normalizeFbArray(DB[key]);
+  if(remoteArr.length > 0){
+    DB[key] = remoteArr;
+    return;
+  }
+  // remote খালি/null — লোকালে থাকলে রাখুন (আগের বাগ: null remote দিয়ে লোকাল স্টক মুছে যেত)
+  if(preferLocalIfRemoteEmpty && localArr.length > 0){
+    console.warn('[loadDB] remote', key, 'empty — keeping local', localArr.length, 'rows');
+    return;
+  }
+  if(Array.isArray(remoteVal)) DB[key] = remoteArr;
+}
 async function loadDB(){
   try{
+    // আগে localStorage থেকে স্টক তুলে রাখি — পরে remote খালি হলে ফিরিয়ে দেওয়া যায়
+    let lsStockBackup = null;
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(raw){
+        const ls = JSON.parse(raw);
+        lsStockBackup = {};
+        PROTECT_NEVER_EMPTY_KEYS.forEach(function(k){
+          lsStockBackup[k] = normalizeFbArray(ls && ls[k]);
+          if(lsStockBackup[k].length) DB[k] = lsStockBackup[k];
+        });
+        try{ if(Array.isArray(ls.recycleBin) && ls.recycleBin.length && !(DB.recycleBin||[]).length) DB.recycleBin = ls.recycleBin; }catch(e){}
+      }
+    }catch(e){}
     const res = await fetch(`${FB_URL}/appdata.json`);
     const saved = await res.json();
     if(res.ok && !(saved && saved.error)) remoteLoaded = true;
     if(saved && saved.users){
-      if(Array.isArray(saved.users)) DB.users = saved.users;
+      applyProtectedArrayFromRemote('users', saved.users, true);
       if(Array.isArray(saved.history)) DB.history = saved.history;
       if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
+      if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
       else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
       try{ if(typeof prunePriceUpdates==='function') prunePriceUpdates(false); }catch(_e){}
       if(saved.settings){
@@ -5027,33 +5181,45 @@ async function loadDB(){
       // partsSaved মার্কার থাকলে বুঝি এটা একটা আসল সেভ (parts খালি হলেও সেটা মেনে নিতে হবে —
       // Firebase খালি array/undefined কে "কী নেই" হিসেবে দেখায়, তাই .length চেক করা যাবে না)
       if(saved.partsSaved){
-        DB.parts = Array.isArray(saved.parts) ? saved.parts : [];
-        if(saved.nextPartId) nextPartId = saved.nextPartId;
+        const remoteParts = Array.isArray(saved.parts) ? saved.parts : [];
+        const localParts = normalizeFbArray(DB.parts);
+        if(remoteParts.length > 0){
+          DB.parts = remoteParts;
+        } else if(localParts.length > 0){
+          console.warn('[loadDB] partsSaved but remote parts empty — keeping local', localParts.length);
+        } else {
+          DB.parts = [];
+        }
+        if(saved.nextPartId) nextPartId = Math.max(Number(saved.nextPartId)||0, (DB.parts.reduce(function(m,p){ return Math.max(m, Number(p.id)||0); }, 0)+1));
+      } else if(Array.isArray(saved.parts) && saved.parts.length){
+        applyProtectedArrayFromRemote('parts', saved.parts, true);
       }
       if(Array.isArray(saved.requisitions)) DB.requisitions = saved.requisitions;
       nextReqNo = saved.nextReqNo || (DB.requisitions.length ? DB.requisitions.length + 1 : 1);
       if(Array.isArray(saved.resetRequests)) DB.resetRequests = saved.resetRequests;
       if(Array.isArray(saved.drafts)) DB.drafts = saved.drafts;
       if(Array.isArray(saved.loginHistory)) DB.loginHistory = saved.loginHistory;
-      if(Array.isArray(saved.vehicleCompat)) DB.vehicleCompat = saved.vehicleCompat;
-      if(Array.isArray(saved.catalogs)) DB.catalogs = saved.catalogs;
+      applyProtectedArrayFromRemote('vehicleCompat', saved.vehicleCompat, true);
+      applyProtectedArrayFromRemote('catalogs', saved.catalogs, true);
       await loadVehicleCompatFromFirebase();
-      if(Array.isArray(saved.partsEngineers)) DB.partsEngineers = saved.partsEngineers;
+      applyProtectedArrayFromRemote('partsEngineers', saved.partsEngineers, true);
       if(saved.nextPeId) nextPeId = saved.nextPeId;
       else if(DB.partsEngineers.length) nextPeId = Math.max(...DB.partsEngineers.map(p=>Number(p.id)||0))+1;
-      if(Array.isArray(saved.dealerShopParts)) DB.dealerShopParts = saved.dealerShopParts;
-      if(Array.isArray(saved.dealerMemos)) DB.dealerMemos = saved.dealerMemos;
-      if(Array.isArray(saved.dealerMemoDrafts)) DB.dealerMemoDrafts = saved.dealerMemoDrafts;
-      if(Array.isArray(saved.stockHistory)) DB.stockHistory = saved.stockHistory;
+      applyProtectedArrayFromRemote('dealerShopParts', saved.dealerShopParts, true);
+      applyProtectedArrayFromRemote('dealerMemos', saved.dealerMemos, true);
+      applyProtectedArrayFromRemote('dealerMemoDrafts', saved.dealerMemoDrafts, true);
+      applyProtectedArrayFromRemote('stockHistory', saved.stockHistory, true);
       if(Array.isArray(saved.batteryWarranty)) DB.batteryWarranty = saved.batteryWarranty;
       if(saved.batteryWarrantyMeta) DB.batteryWarrantyMeta = saved.batteryWarrantyMeta;
       if(Array.isArray(saved.dealerTargets)) DB.dealerTargets = saved.dealerTargets;
+    if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
       DB.nextMemoNo = Number(saved.nextMemoNo || 1);
       if(saved.settings){ DB.settings.adminLastActive = saved.settings.adminLastActive || null; DB.settings.adminLastLogin = saved.settings.adminLastLogin || null; }
       if(DB.users.length) nextUserId = Math.max(...DB.users.map(u=>Number(u.id)||0))+1;
       // এই ট্যাব এইমাত্র Firebase থেকে সত্যিকারের ফ্রেশ ডেটা পেল — saveDB()-এর dirty-key
       // detection এই স্ন্যাপশটের সাথেই তুলনা করবে, তাই এর পর থেকে শুধু আসল পরিবর্তনগুলোই সেভ হবে।
       markSyncedSnapshot(buildFullPayload());
+      try{ emergencyLocalBackupCritical(); }catch(e){}
       return;
     }
   }catch(e){ console.warn('Firebase load failed, trying localStorage:', e); }
@@ -5062,9 +5228,10 @@ async function loadDB(){
     const raw = localStorage.getItem(LS_KEY);
     if(!raw) return;
     const saved = JSON.parse(raw);
-    if(Array.isArray(saved.users)) DB.users = saved.users;
+    applyProtectedArrayFromRemote('users', saved.users, true);
     if(Array.isArray(saved.history)) DB.history = saved.history;
       if(Array.isArray(saved.priceUpdates)) DB.priceUpdates = saved.priceUpdates;
+      if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
       else if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
       try{ if(typeof prunePriceUpdates==='function') prunePriceUpdates(false); }catch(_e){}
     if(saved.settings){
@@ -5083,33 +5250,69 @@ async function loadDB(){
       DB.settings.resetOTPExpiry = saved.settings.resetOTPExpiry || null;
     }
     if(saved.partsSaved){
-      DB.parts = Array.isArray(saved.parts) ? saved.parts : [];
-      if(saved.nextPartId) nextPartId = saved.nextPartId;
+      const remoteParts = Array.isArray(saved.parts) ? saved.parts : [];
+      const localParts = normalizeFbArray(DB.parts);
+      if(remoteParts.length > 0) DB.parts = remoteParts;
+      else if(localParts.length === 0) DB.parts = [];
+      if(saved.nextPartId) nextPartId = Math.max(Number(saved.nextPartId)||0, (DB.parts.reduce(function(m,p){ return Math.max(m, Number(p.id)||0); }, 0)+1));
+    } else if(Array.isArray(saved.parts) && saved.parts.length){
+      applyProtectedArrayFromRemote('parts', saved.parts, true);
     }
     if(Array.isArray(saved.requisitions)) DB.requisitions = saved.requisitions;
     nextReqNo = saved.nextReqNo || (DB.requisitions.length ? DB.requisitions.length + 1 : 1);
     if(Array.isArray(saved.resetRequests)) DB.resetRequests = saved.resetRequests;
     if(Array.isArray(saved.drafts)) DB.drafts = saved.drafts;
       if(Array.isArray(saved.loginHistory)) DB.loginHistory = saved.loginHistory;
-      if(Array.isArray(saved.vehicleCompat)) DB.vehicleCompat = saved.vehicleCompat;
+      applyProtectedArrayFromRemote('vehicleCompat', saved.vehicleCompat, true);
       await loadVehicleCompatFromFirebase();
-      if(Array.isArray(saved.partsEngineers)) DB.partsEngineers = saved.partsEngineers;
+      applyProtectedArrayFromRemote('partsEngineers', saved.partsEngineers, true);
       if(saved.nextPeId) nextPeId = saved.nextPeId;
       else if(DB.partsEngineers.length) nextPeId = Math.max(...DB.partsEngineers.map(p=>Number(p.id)||0))+1;
       if(saved.settings){ DB.settings.adminLastActive = saved.settings.adminLastActive || null; DB.settings.adminLastLogin = saved.settings.adminLastLogin || null; }
     if(DB.users.length) nextUserId = Math.max(...DB.users.map(u=>Number(u.id)||0))+1;
     // ★ আগে এই ফলব্যাক লোডার নিচের key-গুলো ফেরত আনত না (অফলাইনে ডিলারের স্টক/মেমো খালি দেখাত)
-    if(Array.isArray(saved.catalogs)) DB.catalogs = saved.catalogs;
-    if(Array.isArray(saved.dealerShopParts)) DB.dealerShopParts = saved.dealerShopParts;
-    if(Array.isArray(saved.dealerMemos)) DB.dealerMemos = saved.dealerMemos;
-    if(Array.isArray(saved.dealerMemoDrafts)) DB.dealerMemoDrafts = saved.dealerMemoDrafts;
-    if(Array.isArray(saved.stockHistory)) DB.stockHistory = saved.stockHistory;
+    applyProtectedArrayFromRemote('catalogs', saved.catalogs, true);
+    applyProtectedArrayFromRemote('dealerShopParts', saved.dealerShopParts, true);
+    applyProtectedArrayFromRemote('dealerMemos', saved.dealerMemos, true);
+    applyProtectedArrayFromRemote('dealerMemoDrafts', saved.dealerMemoDrafts, true);
+    applyProtectedArrayFromRemote('stockHistory', saved.stockHistory, true);
     if(Array.isArray(saved.batteryWarranty)) DB.batteryWarranty = saved.batteryWarranty;
     if(saved.batteryWarrantyMeta) DB.batteryWarrantyMeta = saved.batteryWarrantyMeta;
     if(Array.isArray(saved.dealerTargets)) DB.dealerTargets = saved.dealerTargets;
+    if(Array.isArray(saved.recycleBin)) DB.recycleBin = saved.recycleBin;
     DB.nextMemoNo = Number(saved.nextMemoNo || 1);
     markSyncedSnapshot(buildFullPayload());
   }catch(e){ console.error('localStorage load failed:', e); }
+  try{ restoreEmergencyLocalBackupIfNeeded(); }catch(e){}
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const ls = JSON.parse(raw);
+      let needPush = false;
+      PROTECT_NEVER_EMPTY_KEYS.forEach(function(k){
+        const cur = normalizeFbArray(DB[k]);
+        const bak = normalizeFbArray(ls && ls[k]);
+        if(cur.length === 0 && bak.length > 0){
+          DB[k] = bak;
+          needPush = true;
+          console.warn('[loadDB] end-restore', k, bak.length);
+        }
+      });
+      if(needPush){
+        try{ markSyncedSnapshot(buildFullPayload()); }catch(e){}
+        setTimeout(function(){
+          try{
+            if(lastSyncedSnapshot){
+              PROTECT_STOCK_KEYS.forEach(function(k){
+                if(normalizeFbArray(DB[k]).length) lastSyncedSnapshot[k] = '[]';
+              });
+            }
+            saveDB(PROTECT_STOCK_KEYS.slice());
+          }catch(e){ console.warn('stock recover push failed', e); }
+        }, 1500);
+      }
+    }
+  }catch(e){}
 }
 // পুরনো ডেমো পার্টসগুলোর একটি "ব্যাকআপ কপি" — কারণ Sheet সংযুক্ত থাকলে নিচের loadFromSheet()
 // DB.parts কে Sheet-এর ডেটা দিয়ে ওভাররাইট করে দেয় (Sheet খালি হলে DB.parts খালি হয়ে যাবে)।
@@ -5191,6 +5394,7 @@ function prunePriceUpdates(doSave){
 }
 function recordPriceUpdates(items){
   // items: [{partNo, name, oldPrice, newPrice}, ...]
+  // একই পার্ট নম্বর একাধিকবার আপডেট হলে সাম্প্রতিক লিস্টে শুধু সর্বশেষ রেকর্ড থাকবে
   if(!items || !items.length) return;
   if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
   const now = Date.now();
@@ -5209,17 +5413,324 @@ function recordPriceUpdates(items){
       by: by
     };
   });
+  // নতুন ব্যাচের partNo গুলো পুরনো তালিকা থেকে সরিয়ে দিন (এক পার্ট = এক সারি)
+  const newKeys = {};
+  rows.forEach(function(r){
+    const k = String(r.partNo||'').trim().toUpperCase();
+    if(k) newKeys[k] = 1;
+  });
+  const kept = DB.priceUpdates.filter(function(x){
+    const k = String(x && x.partNo || '').trim().toUpperCase();
+    return !k || !newKeys[k];
+  });
   // newest first
-  DB.priceUpdates = rows.concat(DB.priceUpdates);
+  DB.priceUpdates = rows.concat(kept);
   prunePriceUpdates(false);
   try{ saveDB(['priceUpdates']); }catch(e){ try{ saveDB(); }catch(e2){} }
 }
 function recentPriceUpdatesList(){
   prunePriceUpdates(false);
-  return (DB.priceUpdates||[]).slice().sort(function(a,b){
+  const sorted = (DB.priceUpdates||[]).slice().sort(function(a,b){
     return (Number(b.updatedAtMs)||0) - (Number(a.updatedAtMs)||0);
   });
+  // একই পার্ট নম্বর একবারই — সর্বশেষ আপডেট
+  const seen = {};
+  const uniq = [];
+  sorted.forEach(function(r){
+    const k = String(r && r.partNo || '').trim().toUpperCase();
+    if(!k){ uniq.push(r); return; }
+    if(seen[k]) return;
+    seen[k] = 1;
+    uniq.push(r);
+  });
+  return uniq;
 }
+function clearPriceUpdatesList(){
+  try{
+    if(!(DB && DB.session && DB.session.role === 'admin')){
+      try{ showSavedToast('⚠️ শুধু Admin রিসেট করতে পারবেন'); }catch(e){ alert('শুধু Admin রিসেট করতে পারবেন'); }
+      return;
+    }
+  }catch(e){ return; }
+  if(!confirm('সাম্প্রতিক আপডেট তালিকা ফাঁকা করবেন?\n\nসব রেকর্ড মুছে যাবে। (৩০ দিনের অটো-ক্লিন নিয়ম আগের মতোই থাকবে)')) return;
+  try{
+    if((DB.priceUpdates||[]).length)
+      pushManyToRecycleBin('priceUpdatesSnapshot', 'সাম্প্রতিক আপডেট রিসেট', DB.priceUpdates, {reason:'admin-reset'});
+  }catch(e){}
+  DB.priceUpdates = [];
+  try{ saveDB(['priceUpdates']); }catch(e){ try{ saveDB(); }catch(e2){} }
+  try{ showSavedToast('✅ সাম্প্রতিক আপডেট ফাঁকা হয়েছে'); }catch(e){}
+  // বর্তমান রুট রিফ্রেশ
+  try{
+    if(typeof go==='function' && typeof currentRoute!=='undefined' && currentRoute){
+      go(currentRoute);
+      return;
+    }
+  }catch(e){}
+  try{ location.reload(); }catch(e){}
+}
+window.clearPriceUpdatesList = clearPriceUpdatesList;
+
+/* ================= ADMIN RECYCLE BIN =================
+   ডিলিট / রিসেট / অনিচ্ছাকৃত ডেটা হারানো → এখানে জমা হয়।
+   শুধু Admin দেখতে ও রিস্টোর করতে পারে। সর্বোচ্চ ~৫০০ এন্ট্রি। */
+const RECYCLE_BIN_MAX = 500;
+const RECYCLE_BIN_RETENTION_MS = 90 * 24 * 60 * 60 * 1000; // ৯০ দিন
+function recycleBinActor(){
+  try{
+    const u = DB.session && DB.session.user;
+    const role = (DB.session && DB.session.role) || 'system';
+    const name = (u && (u.name || u.phone || u.id)) || role;
+    return { role: String(role), name: String(name) };
+  }catch(e){ return { role:'system', name:'system' }; }
+}
+function pushToRecycleBin(type, title, data, meta){
+  try{
+    if(!Array.isArray(DB.recycleBin)) DB.recycleBin = [];
+    meta = meta || {};
+    const actor = recycleBinActor();
+    const item = {
+      id: 'rb' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+      type: String(type || 'unknown'),
+      title: String(title || type || 'Deleted item'),
+      data: data, // full snapshot for restore
+      reason: String(meta.reason || meta.source || 'delete'),
+      source: String(meta.source || ''),
+      deletedAt: new Date().toISOString(),
+      deletedAtMs: Date.now(),
+      byRole: actor.role,
+      byName: actor.name
+    };
+    DB.recycleBin.unshift(item);
+    // retention + size cap
+    const cutoff = Date.now() - RECYCLE_BIN_RETENTION_MS;
+    DB.recycleBin = DB.recycleBin.filter(function(x){ return Number(x.deletedAtMs||0) >= cutoff; }).slice(0, RECYCLE_BIN_MAX);
+    try{ saveDB(['recycleBin']); }catch(e){ try{ saveDB(); }catch(e2){} }
+    return item.id;
+  }catch(e){
+    console.warn('pushToRecycleBin failed', e);
+    return null;
+  }
+}
+function pushManyToRecycleBin(type, title, arr, meta){
+  if(!arr || !arr.length) return null;
+  return pushToRecycleBin(type, title + ' (' + arr.length + 'টি)', { items: arr.slice() }, meta);
+}
+function getRecycleBinList(){
+  if(!Array.isArray(DB.recycleBin)) DB.recycleBin = [];
+  const cutoff = Date.now() - RECYCLE_BIN_RETENTION_MS;
+  DB.recycleBin = DB.recycleBin.filter(function(x){ return Number(x.deletedAtMs||0) >= cutoff; });
+  return DB.recycleBin;
+}
+function restoreRecycleBinItem(id){
+  if(!(DB.session && DB.session.role === 'admin')){
+    alert('শুধু Admin রিস্টোর করতে পারবেন');
+    return false;
+  }
+  const item = (DB.recycleBin||[]).find(function(x){ return String(x.id)===String(id); });
+  if(!item){ alert('আইটেম পাওয়া যায়নি'); return false; }
+  const t = item.type;
+  const d = item.data;
+  try{
+    if(t === 'user' && d && d.id != null){
+      const exists = (DB.users||[]).some(function(u){ return String(u.id)===String(d.id); });
+      if(exists){
+        const u = DB.users.find(function(x){ return String(x.id)===String(d.id); });
+        Object.assign(u, d, { deleted:false, isDeleted:false, status: d.status==='deleted'? 'active' : (d.status||'active'), active: d.active!==false });
+      } else {
+        const copy = Object.assign({}, d, { deleted:false, isDeleted:false, active: d.active!==false });
+        if(copy.status==='deleted') copy.status = 'active';
+        DB.users.push(copy);
+      }
+      saveDB(['users','recycleBin']);
+    } else if(t === 'partsEngineer' && d && d.id != null){
+      const exists = (DB.partsEngineers||[]).some(function(p){ return String(p.id)===String(d.id); });
+      if(exists){
+        const p = DB.partsEngineers.find(function(x){ return String(x.id)===String(d.id); });
+        Object.assign(p, d, { deleted:false, isDeleted:false, status:'active', active:true });
+      } else DB.partsEngineers.push(Object.assign({}, d, { deleted:false, isDeleted:false, active:true, status:'active' }));
+      saveDB(['partsEngineers','recycleBin']);
+    } else if(t === 'part' && d){
+      if(d.id != null && !(DB.parts||[]).some(function(p){ return String(p.id)===String(d.id); }))
+        DB.parts.push(Object.assign({}, d));
+      else if(d.partNo){
+        const i = (DB.parts||[]).findIndex(function(p){ return String(p.partNo)===String(d.partNo); });
+        if(i>=0) DB.parts[i] = Object.assign({}, DB.parts[i], d);
+        else DB.parts.push(Object.assign({}, d));
+      }
+      saveDB(['parts','recycleBin']);
+    } else if(t === 'dealerShopPart' && d){
+      if(!(DB.dealerShopParts||[]).some(function(p){ return String(p.id)===String(d.id); }))
+        DB.dealerShopParts.push(Object.assign({}, d));
+      saveDB(['dealerShopParts','recycleBin']);
+    } else if(t === 'dealerShopPartsSnapshot' && d && Array.isArray(d.items)){
+      const have = {};
+      (DB.dealerShopParts||[]).forEach(function(p){ have[String(p.id)] = 1; });
+      d.items.forEach(function(p){ if(p && !have[String(p.id)]) DB.dealerShopParts.push(Object.assign({}, p)); });
+      saveDB(['dealerShopParts','recycleBin']);
+    } else if(t === 'dealerMemosSnapshot' && d && Array.isArray(d.items)){
+      const have = {};
+      (DB.dealerMemos||[]).forEach(function(m){ have[String(m.id)] = 1; });
+      d.items.forEach(function(m){ if(m && !have[String(m.id)]) DB.dealerMemos.push(Object.assign({}, m)); });
+      saveDB(['dealerMemos','recycleBin']);
+    } else if(t === 'stockHistorySnapshot' && d && Array.isArray(d.items)){
+      const have = {};
+      (DB.stockHistory||[]).forEach(function(h){ have[String(h.id)] = 1; });
+      d.items.forEach(function(h){ if(h && !have[String(h.id)]) DB.stockHistory.push(Object.assign({}, h)); });
+      saveDB(['stockHistory','recycleBin']);
+    } else if(t === 'priceUpdatesSnapshot' && d && Array.isArray(d.items)){
+      if(!Array.isArray(DB.priceUpdates)) DB.priceUpdates = [];
+      const keys = {};
+      DB.priceUpdates.forEach(function(x){ keys[String(x.partNo||'').toUpperCase()] = 1; });
+      d.items.forEach(function(x){
+        const k = String(x.partNo||'').toUpperCase();
+        if(k && keys[k]) return;
+        DB.priceUpdates.push(Object.assign({}, x));
+        if(k) keys[k] = 1;
+      });
+      saveDB(['priceUpdates','recycleBin']);
+    } else if(t === 'catalog' && d){
+      if(!(DB.catalogs||[]).some(function(c){ return String(c.id)===String(d.id); }))
+        DB.catalogs.push(Object.assign({}, d));
+      saveDB(['catalogs','recycleBin']);
+    } else if(t === 'requisition' && d){
+      if(!(DB.requisitions||[]).some(function(r){ return String(r.id)===String(d.id); }))
+        DB.requisitions.push(Object.assign({}, d));
+      saveDB(['requisitions','recycleBin']);
+    } else if(t === 'vehicleCompat' && d){
+      if(!(DB.vehicleCompat||[]).some(function(v){ return String(v.id)===String(d.id); }))
+        DB.vehicleCompat.push(Object.assign({}, d));
+      saveDB(['vehicleCompat','recycleBin']);
+    } else if(t === 'dealerMemo' && d){
+      if(!(DB.dealerMemos||[]).some(function(m){ return String(m.id)===String(d.id); }))
+        DB.dealerMemos.push(Object.assign({}, d));
+      saveDB(['dealerMemos','recycleBin']);
+    } else if(t === 'genericSnapshot' && d && d.key && Array.isArray(d.items)){
+      if(d.key === '_ledgerDueHidden' || d.key === '_xdParty'){
+        alert('এই আইটেমের ব্যাকআপ রিসাইকেল বিনে আছে। Due/XD লিস্ট আলাদা সিস্টেমে — ম্যানুয়াল রিস্টোর লাগতে পারে।');
+        return false;
+      }
+      if(!Array.isArray(DB[d.key])) DB[d.key] = [];
+      const have = {};
+      DB[d.key].forEach(function(x){ if(x && x.id!=null) have[String(x.id)] = 1; });
+      d.items.forEach(function(x){
+        if(!x) return;
+        if(x.id!=null && have[String(x.id)]) return;
+        DB[d.key].push(Object.assign({}, x));
+      });
+      saveDB([d.key,'recycleBin']);
+    } else if(t === 'tourBill' && d){
+      if(!(typeof tourBillsRef==='function' && fbAuth && fbAuth.currentUser)){
+        alert('Tour Bill রিস্টোর করতে লগইন প্রয়োজন। Admin → Tour Bill → Recycling থেকেও রিস্টোর করা যায়।');
+        return false;
+      }
+      const bills = (d.items && Array.isArray(d.items)) ? d.items : [d];
+      Promise.all(bills.map(function(bill){
+        const bid = String(bill.id || bill.originalId || ('tb'+Date.now()));
+        const copy = Object.assign({}, bill);
+        delete copy.id; delete copy.deletedAt; delete copy.deletedBy; delete copy.recycledAt; delete copy.recycledBy; delete copy.previousStatus;
+        return tourBillsRef(bid).set(copy).then(function(){
+          try{ return tourBillsRecycleRef(bid).remove(); }catch(e){ return null; }
+        });
+      })).then(function(){
+        try{ showSavedToast('✅ Tour Bill উদ্ধার হয়েছে'); }catch(e){}
+      }).catch(function(e){
+        alert('Tour Bill রিস্টোর ব্যর্থ: '+(e&&e.message?e.message:e));
+      });
+    } else {
+      alert('এই ধরনের আইটেম অটো-রিস্টোর সাপোর্ট করে না — ডেটা দেখে ম্যানুয়ালি ঠিক করুন।\nType: '+t);
+      return false;
+    }
+    // remove from bin after successful restore
+    DB.recycleBin = (DB.recycleBin||[]).filter(function(x){ return String(x.id)!==String(id); });
+    try{ saveDB(['recycleBin']); }catch(e){}
+    try{ showSavedToast('✅ রিসাইকেল বিন থেকে উদ্ধার হয়েছে'); }catch(e){ alert('উদ্ধার হয়েছে'); }
+    return true;
+  }catch(e){
+    console.error(e);
+    alert('রিস্টোর ব্যর্থ: '+(e && e.message ? e.message : e));
+    return false;
+  }
+}
+function permanentlyDeleteRecycleItem(id){
+  if(!(DB.session && DB.session.role === 'admin')) return;
+  if(!confirm('এই আইটেম স্থায়ীভাবে মুছবেন? আর উদ্ধার করা যাবে না।')) return;
+  DB.recycleBin = (DB.recycleBin||[]).filter(function(x){ return String(x.id)!==String(id); });
+  saveDB(['recycleBin']);
+  try{ showSavedToast('🗑️ স্থায়ীভাবে মুছে ফেলা হয়েছে'); }catch(e){}
+  if(typeof adminTab!=='undefined'){ adminTab='recycleBin'; go('adminDashboard'); }
+}
+function emptyRecycleBin(){
+  if(!(DB.session && DB.session.role === 'admin')) return;
+  const n = (DB.recycleBin||[]).length;
+  if(!n){ alert('রিসাইকেল বিন ইতিমধ্যে খালি'); return; }
+  if(!confirm('রিসাইকেল বিনের সব '+n+'টি আইটেম স্থায়ীভাবে মুছবেন?')) return;
+  DB.recycleBin = [];
+  saveDB(['recycleBin']);
+  try{ showSavedToast('🗑️ রিসাইকেল বিন খালি করা হয়েছে'); }catch(e){}
+  adminTab='recycleBin'; go('adminDashboard');
+}
+function recycleBinTypeLabel(t){
+  const map = {
+    user:'ইউজার', partsEngineer:'Parts Engineer', part:'পার্টস', dealerShopPart:'Shop Part',
+    dealerShopPartsSnapshot:'স্টক স্ন্যাপশট', dealerMemosSnapshot:'মেমো স্ন্যাপশট',
+    stockHistorySnapshot:'স্টক হিস্টরি', priceUpdatesSnapshot:'সাম্প্রতিক আপডেট',
+    catalog:'Catalog', requisition:'রিকুইজিশন', vehicleCompat:'Vehicle Model',
+    dealerMemo:'মেমো', genericSnapshot:'ডেটা স্ন্যাপশট', tourBill:'ট্যুর বিল'
+  };
+  return map[t] || t;
+}
+function recycleBinTabHTML(){
+  const list = getRecycleBinList();
+  const rows = list.length ? list.map(function(it){
+    const when = it.deletedAt
+      ? new Date(it.deletedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
+      : '—';
+    return `<tr>
+      <td style="padding:10px;font-size:13px;white-space:nowrap">${escHtml(when)}</td>
+      <td style="padding:10px;font-size:13px;font-weight:700">${escHtml(recycleBinTypeLabel(it.type))}</td>
+      <td style="padding:10px;font-size:13.5px;font-weight:600">${escHtml(it.title||'')}</td>
+      <td style="padding:10px;font-size:12.5px;color:var(--muted)">${escHtml(it.byName||'')} · ${escHtml(it.byRole||'')}</td>
+      <td style="padding:10px;font-size:12px;color:var(--muted)">${escHtml(it.reason||'')}</td>
+      <td style="padding:10px;white-space:nowrap">
+        <button type="button" class="btn btn-primary btn-sm" onclick="restoreRecycleBinItem('${escHtml(it.id)}');adminTab='recycleBin';go('adminDashboard')">♻️ উদ্ধার</button>
+        <button type="button" class="btn btn-ghost btn-sm" style="color:#b91c1c" onclick="permanentlyDeleteRecycleItem('${escHtml(it.id)}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('') : '';
+  return `<div class="card">
+    <div class="card-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+      <div>
+        <h3 style="margin:0">🗑️ রিসাইকেল বিন</h3>
+        <p class="hint" style="margin:6px 0 0">ডিলিট/রিসেট/হারিয়ে যাওয়া ডেটা এখানে জমা থাকে · ৯০ দিন · মোট <b>${list.length}</b>টি</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="adminTab='menu';go('adminDashboard')">⬅️ ফিরে যান</button>
+        <button type="button" class="btn btn-ghost btn-sm" style="border:1.5px solid #dc2626;color:#b91c1c;font-weight:700" onclick="emptyRecycleBin()">খালি করুন</button>
+      </div>
+    </div>
+    ${list.length ? `<div style="overflow:auto;margin-top:12px">
+      <table class="parts-table" style="width:100%;min-width:720px;border-collapse:collapse">
+        <thead><tr style="background:#0f172a;color:#fff">
+          <th style="padding:10px;text-align:left">সময়</th>
+          <th style="padding:10px;text-align:left">ধরন</th>
+          <th style="padding:10px;text-align:left">বিবরণ</th>
+          <th style="padding:10px;text-align:left">করেছে</th>
+          <th style="padding:10px;text-align:left">কারণ</th>
+          <th style="padding:10px;text-align:left">অ্যাকশন</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>` : `<div class="empty" style="padding:28px">রিসাইকেল বিন খালি — কোনো ডিলিট/হারানো ডেটা নেই</div>`}
+  </div>`;
+}
+window.pushToRecycleBin = pushToRecycleBin;
+window.pushManyToRecycleBin = pushManyToRecycleBin;
+window.restoreRecycleBinItem = restoreRecycleBinItem;
+window.permanentlyDeleteRecycleItem = permanentlyDeleteRecycleItem;
+window.emptyRecycleBin = emptyRecycleBin;
+window.recycleBinTabHTML = recycleBinTabHTML;
+window.getRecycleBinList = getRecycleBinList;
 
 function recentUpdatesIconHTML(centerEmoji){
   centerEmoji = centerEmoji || '🕒';
@@ -5249,12 +5760,21 @@ function recentUpdatesTabHTML(opts){
   const backBtn = showBack
     ? `<button type="button" class="btn btn-ghost btn-sm" onclick="${backOnclick}">⬅️ Back</button>`
     : '';
+  // রিসেট শুধু Admin প্যানেলে — অন্য রোলে দেখাবে না
+  let isAdminRole = false;
+  try{ isAdminRole = !!(DB && DB.session && DB.session.role === 'admin'); }catch(e){}
+  const resetBtn = isAdminRole
+    ? `<button type="button" class="btn btn-ghost btn-sm" onclick="clearPriceUpdatesList()" title="তালিকা ফাঁকা করুন" style="border:1.5px solid #dc2626;color:#b91c1c;font-weight:700;">🔄 রিসেট</button>`
+    : '';
   const titleHtml = `<h3 style="margin:0;display:inline-flex;align-items:center;gap:8px;">🕒 ${title}</h3>`;
+  const headRight = (resetBtn || backBtn)
+    ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;">${resetBtn}${backBtn}</div>`
+    : '';
   if(!list.length){
     return `<div class="card">
       <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         ${titleHtml}
-        ${backBtn}
+        ${headRight}
       </div>
       <div class="empty">গত ৩০ দিনে কোনো পার্টস প্রাইস আপডেট নেই</div>
     </div>`;
@@ -5300,7 +5820,7 @@ function recentUpdatesTabHTML(opts){
   return `<div class="card">
     <div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       ${titleHtml}
-      ${backBtn}
+      ${headRight}
     </div>
     ${headNote}
     ${sections}
@@ -6135,6 +6655,7 @@ function adminSidebarHTML(activeKey){
     ['partsEngineers','🧑‍🔧','Parts Engineer', "adminTab='partsEngineers';go('adminDashboard')"],
     ['history','📅','আপডেট হিস্টরি', "adminTab='history';go('adminDashboard')"],
     ['recentUpdates','🕒','সাম্প্রতিক আপডেট', "adminTab='recentUpdates';go('adminDashboard')"],
+    ['recycleBin','🗑️','রিসাইকেল বিন', "adminTab='recycleBin';go('adminDashboard')"],
     ['catalogue','📚','Catalogue', "go('partsCatalog')"],
     ['settings','🔧','সেটিংস', "adminTab='settings';go('adminDashboard')"]
   ];
@@ -6165,6 +6686,7 @@ function showAdminMoreMenu(){
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='dashboard';go('adminDashboard')">📊 ড্যাশবোর্ড</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='history';go('adminDashboard')">📅 আপডেট হিস্টোরি</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='recentUpdates';go('adminDashboard')">🕒 সাম্প্রতিক আপডেট</button>
+      <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='recycleBin';go('adminDashboard')">🗑️ রিসাইকেল বিন</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='requisitions';go('adminDashboard')">📝 রিকুইজিশন হিস্টরি</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='loginActivity';go('adminDashboard')">📶 লগইন অ্যাক্টিভিটি</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();adminTab='vehicleDb';go('adminDashboard')">🚗 Vehicle Model DB</button>
@@ -8793,6 +9315,7 @@ async function deleteMyTourBill(idx){
       previousStatus: st
     });
     delete copy.id;
+    try{ pushToRecycleBin('tourBill', 'Tour Bill · '+(label||b.id), Object.assign({id:b.id}, copy), {reason:'delete-tour-bill', source:'mechanic'}); }catch(e){}
     try{ await tourBillsRecycleRef(b.id).set(copy); }catch(eArch){ console.warn(eArch); }
     await tourBillsRef(b.id).remove();
     if(tbMyEditingId && String(tbMyEditingId)===String(b.id)){
@@ -10029,6 +10552,7 @@ async function tbResetBillsToRecycle(mechanicId, fromYmd, toYmd){
     if(!confirm('এই রেঞ্জ ('+rangeTxt+')-এর '+bills.length+' টি Tour Bill অ্যাডমিন থেকে সরিয়ে Recycling-এ পাঠাবেন?\n\nপরে Recycling Tour Bill বাটন থেকে পরে আবার দেখা যাবে।')) return;
     if(!fbAuth.currentUser){ alert('লগইন সেশন নেই — আবার লগইন করুন।'); return; }
     const nowIso = new Date().toISOString();
+    try{ pushToRecycleBin('tourBill', 'Tour Bill range reset · '+bills.length+'টি', { items: bills.map(function(x){ return JSON.parse(JSON.stringify(x)); }), fromYmd:fromYmd, toYmd:toYmd, mechanicId:mid }, {reason:'admin-tour-reset'}); }catch(e){}
     for(const b of bills){
       const id = String(b.id);
       const copy = Object.assign({}, b);
@@ -10604,7 +11128,7 @@ function openPartsCatalogForm(id=''){
     else DB.catalogs.push({id:'CAT-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),model,driveLink,createdAt:now.toISOString(),createdAtDisplay:now.toLocaleDateString('en-GB'),updatedAt:now.toISOString(),updatedAtDisplay:now.toLocaleDateString('en-GB'),updatedBy:by});
     if(!await saveDB(['catalogs'])){alert('Catalog Firebase-এ সেভ হয়নি। আবার চেষ্টা করুন।');return;} closeModal(); showSavedToast(existing?'✅ Catalog updated':'✅ Catalog added'); go('partsCatalog');
   };
-  if(existing)document.getElementById('catDeleteBtn').onclick=async()=>{if(!confirm(`"${existing.model}" Catalog delete করবেন?`))return;DB.catalogs=DB.catalogs.filter(c=>String(c.id)!==String(existing.id));if(!await saveDB(['catalogs'])){alert('Catalog delete Firebase-এ সেভ হয়নি।');return;}closeModal();showSavedToast('🗑️ Delete successful');go('partsCatalog');};
+  if(existing)document.getElementById('catDeleteBtn').onclick=async()=>{if(!confirm(`"${existing.model}" Catalog delete করবেন?`))return;try{pushToRecycleBin('catalog', existing.model||'Catalog', JSON.parse(JSON.stringify(existing)), {reason:'delete-catalog'});}catch(e){}DB.catalogs=DB.catalogs.filter(c=>String(c.id)!==String(existing.id));if(!await saveDB(['catalogs'])){alert('Catalog delete Firebase-এ সেভ হয়নি।');return;}closeModal();showSavedToast('🗑️ Delete successful');go('partsCatalog');};
 }
 function editPartsCatalog(id){openPartsCatalogForm(id);}
 function openPartsCatalogPdf(id){
@@ -11372,7 +11896,7 @@ async function deleteDealerShopPart(id){
   const p=dealerShopParts().find(x=>Number(x.id)===Number(id));if(!p)return;
   if(Number(p.currentStock||0)!==0){alert('Stock 0 না হলে Part delete করা যাবে না।');return;}
   if(!confirm(`"${p.name}" মুছে ফেলবেন?`))return;
-  DB.dealerShopParts=DB.dealerShopParts.filter(x=>Number(x.id)!==Number(id));
+  try{const _rbP=(DB.dealerShopParts||[]).find(x=>Number(x.id)===Number(id));if(_rbP)pushToRecycleBin('dealerShopPart',(_rbP.name||'')+' · '+(_rbP.partNo||''),JSON.parse(JSON.stringify(_rbP)),{reason:'delete-shop-part'});}catch(e){}DB.dealerShopParts=DB.dealerShopParts.filter(x=>Number(x.id)!==Number(id));
   await saveDB();
   try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
   go('dealerPortal');
@@ -12021,6 +12545,7 @@ function continueDealerMemoDraft(id){
 function deleteDealerMemoDraft(id){
   const d=draftListForDealer().find(x=>String(x.id)===String(id));if(!d)return;
   if(!confirm(`Draft ${d.memoNo} delete করবেন?`))return;
+  try{ pushToRecycleBin('genericSnapshot', 'Memo Draft · '+(d.memoNo||id), { key:'dealerMemoDrafts', items:[JSON.parse(JSON.stringify(d))] }, {reason:'delete-memo-draft'}); }catch(e){}
   DB.dealerMemoDrafts=DB.dealerMemoDrafts.filter(x=>String(x.id)!==String(id));
   saveDB();
   try{ showSavedToast('🗑️ Delete successful'); }catch(e){}
@@ -12819,7 +13344,7 @@ function buildPartsPriceUpdateNotice(items){
   // items: [{partNo, name, oldPrice, newPrice}, ...]
   const list = Array.isArray(items) ? items : [];
   const n = list.length;
-  const message = 'মেটাল পার্টস লিমিটেড — ' + n + ' টি পার্টস এর দাম/তথ্য আপডেট করেছেন';
+  const message = 'মেটাল পার্টস লিমিটেড — ' + n + ' টি পার্টসের দাম আপডেট করেছেন';
   // খুব বড় লিস্ট (হাজার+) Firebase/localStorage সীমায় সমস্যা হতে পারে — প্রথম 300টি বিস্তারিত + বাকি সংক্ষেপ
   const MAX_DETAIL = 300;
   const shown = list.slice(0, MAX_DETAIL);
@@ -13027,32 +13552,61 @@ function showNextQueuedNotice(){
 }
 function showAdminNoticePopup(noticeId, notice){
   playNoticeSound();
+  // বেল ব্যাজের সংখ্যার সাথে মেসেজ মিলিয়ে দেখান (যতগুলো unseen, ততগুলো উল্লেখ)
+  const pendingCount = Math.max(1, adminNoticeQueue.length || 1);
+  const displayMsg = 'মেটাল পার্টস লিমিটেড — ' + pendingCount + ' টি পার্টসের দাম আপডেট করেছেন';
+  // বিস্তারিত: সব pending নোটিসের details একত্রে (প্রতিটি নোটিসের নিজস্ব অংশ)
+  let displayDetails = '';
+  try{
+    const parts = [];
+    (adminNoticeQueue||[]).forEach(function(q, idx){
+      const n = q && q.notice;
+      if(!n) return;
+      const block = String(n.details||'').trim();
+      if(block){
+        parts.push(block);
+      } else if(n.message){
+        parts.push(String(n.message));
+      }
+    });
+    // queue খালি/অসম্পূর্ণ হলে বর্তমান notice
+    if(!parts.length && notice){
+      if(notice.details) parts.push(String(notice.details));
+      else if(notice.message) parts.push(String(notice.message));
+    }
+    displayDetails = parts.join('\n\n──────────\n\n');
+  }catch(e){
+    displayDetails = (notice && notice.details) ? String(notice.details) : '';
+  }
   openModal(`<h3>📢 গুরুত্বপূর্ণ আপডেট</h3>
-    <p style="font-size:15px;font-weight:700;margin:10px 0">${escHtml(notice.message||'')}</p>
-    ${notice.details?`<div class="hint" style="white-space:pre-line;margin-bottom:14px;line-height:1.6">${escHtml(notice.details)}</div>`:''}
-    ${adminNoticeQueue.length>1?`<div class="hint" style="margin-bottom:10px">আরও ${adminNoticeQueue.length-1}টি নতুন আপডেট বাকি আছে</div>`:''}
+    <p style="font-size:15px;font-weight:700;margin:10px 0">${escHtml(displayMsg)}</p>
+    ${displayDetails?`<div class="hint" style="white-space:pre-line;margin-bottom:14px;line-height:1.6">${escHtml(displayDetails)}</div>`:''}
     <div class="modal-actions"><button class="btn btn-primary" id="adminNoticeOk" style="width:100%">✅ বুঝেছি (OK)</button></div>`);
   const btn=document.getElementById('adminNoticeOk');
   if(btn) btn.onclick=function(){
-    const ts = Number(notice.createdAtMs||Date.now());
-    // id + timestamp both persist — logout/login পরেও আবার শো হবে না
-    try{ markNoticeSeen(noticeId, ts); }catch(e){
+    // পপআপে যতগুলো pending দেখানো হয়েছে, সবগুলোই দেখা হয়েছে হিসেবে মার্ক
+    const toClear = (adminNoticeQueue||[]).slice();
+    let maxTs = Number(notice.createdAtMs||Date.now());
+    toClear.forEach(function(q){
+      const id = q && q.id;
+      const ts = Number((q && q.notice && q.notice.createdAtMs) || 0);
+      if(ts > maxTs) maxTs = ts;
+      try{ markNoticeSeen(id, ts || maxTs); }catch(e){}
+      try{ if(q && q.notice && q.notice.id && String(q.notice.id)!==String(id)) markNoticeSeen(q.notice.id, ts || maxTs); }catch(e){}
+    });
+    // fallback single
+    try{ markNoticeSeen(noticeId, maxTs); }catch(e){
       try{
         const prev = lastSeenNoticeMs();
-        if(ts > prev) setLastSeenNoticeMs(ts);
+        if(maxTs > prev) setLastSeenNoticeMs(maxTs);
       }catch(e2){}
     }
-    adminNoticeQueue = adminNoticeQueue.filter(function(x){ return x.id!==noticeId; });
-    if(!adminNoticeQueue.length){
-      setLastSeenNoticeMs(Math.max(ts, lastSeenNoticeMs()));
-    }
+    adminNoticeQueue = [];
+    setLastSeenNoticeMs(Math.max(maxTs, lastSeenNoticeMs()));
     updateAdminNoticeBadge();
     closeModal();
     stopAdminNoticeRepeat();
     try{ showSavedToast('✅ নোটিফিকেশন দেখা হয়েছে'); }catch(e){}
-    if(adminNoticeQueue.length){
-      setTimeout(function(){ showNextQueuedNotice(); }, 400);
-    }
   };
 }
 function reopenLastAdminNotice(){
@@ -14039,6 +14593,10 @@ ROUTES.adminDashboard = function(){
             <div class="admin-mod-card" onclick="adminTab='recentUpdates';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
               <div class="ic" style="background:#dcfce7;">🕒</div><div class="body"><div class="ttl">সাম্প্রতিক আপডেট</div><div class="desc">শেষ ৩০ দিনের পার্টস দাম পরিবর্তন।</div></div><div class="arrow">›</div>
             </div>
+            <div class="admin-mod-card" onclick="adminTab='recycleBin';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
+              ${(DB.recycleBin&&DB.recycleBin.length)?`<div class="badge-dot">${DB.recycleBin.length>99?'99+':DB.recycleBin.length}</div>`:''}
+              <div class="ic" style="background:#f3e8ff;">🗑️</div><div class="body"><div class="ttl">রিসাইকেল বিন</div><div class="desc">ডিলিট/হারানো ডেটা উদ্ধার করুন।</div></div><div class="arrow">›</div>
+            </div>
             <div class="admin-mod-card" onclick="adminTab='requisitions';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
               ${(DB.requisitions||[]).length?`<div class="badge-dot">${(DB.requisitions||[]).length}</div>`:''}
               <div class="ic" style="background:#fce7f3;">📝</div><div class="body"><div class="ttl">রিকুইজিশন হিস্টরি</div><div class="desc">ডিলারদের পাঠানো পার্টস চাহিদা।</div></div><div class="arrow">›</div>
@@ -14089,6 +14647,7 @@ ${adminBottomNavHTML()}
   else if(adminTab==='users') { adminShell(usersTabHTML()); wireUsersTab(); }
   else if(adminTab==='history') adminShell(historyTabHTML());
   else if(adminTab==='recentUpdates') adminShell(recentUpdatesTabHTML());
+  else if(adminTab==='recycleBin') adminShell(recycleBinTabHTML());
   else if(adminTab==='requisitions') { adminShell(requisitionsTabHTML()); wireRequisitionsTab(); }
   else if(adminTab==='loginActivity') { adminShell(loginActivityTabHTML()); wireLoginActivityTab(); }
   else if(adminTab==='vehicleDb') { adminShell(vehicleDbTabHTML()); wireVehicleDbTab(); }
@@ -14438,6 +14997,7 @@ function deletePart(id){
   const p = DB.parts.find(x=>x.id===id);
   if(!p) return;
   if(confirm(`"${p.name}" (${p.partNo}) ডিলিট করতে চান?`)){
+    try{ pushToRecycleBin('part', (p.name||'')+' · '+(p.partNo||''), JSON.parse(JSON.stringify(p)), {reason:'delete-part'}); }catch(e){}
     DB.parts = DB.parts.filter(x=>x.id!==id);
     syncPush('deletePart', {id});
     logHistory(`পার্টস ডিলিট: ${p.name} (${p.partNo})`);
@@ -15002,6 +15562,7 @@ async function deleteUser(id){
   const u = DB.users.find(x=>x.id===id);
   if(!u) return;
   if(confirm(`"${u.name}" (${u.phone}) ডিলিট করতে চান?`)){
+    try{ pushToRecycleBin('user', (u.name||'')+' · '+(u.phone||''), JSON.parse(JSON.stringify(u)), {reason:'delete-user'}); }catch(e){}
     u.deleted = true;
     u.isDeleted = true;
     u.status = 'deleted';
@@ -15353,6 +15914,7 @@ async function deletePe(id){
   const underCount = DB.users.filter(u=>u.peId===id && !isDeletedAccount(u)).length;
   const warn = underCount ? `\n\n⚠️ এই Parts Engineer-এর অধীনে বর্তমানে ${underCount} জন ডিলার/মেকানিক আছে — ডিলিট করলে তারা "Unassigned" হয়ে যাবে।` : '';
   if(confirm(`"${p.name}" (${p.phone}) ডিলিট করতে চান?${warn}`)){
+    try{ pushToRecycleBin('partsEngineer', (p.name||'')+' · '+(p.phone||''), JSON.parse(JSON.stringify(p)), {reason:'delete-pe'}); }catch(e){}
     p.deleted = true; p.isDeleted = true; p.status = 'deleted'; p.active = false; p.deletedAt = new Date().toISOString();
     await releasePhoneNumber(p.phone);
     logHistory(`Parts Engineer ডিলিট করা হয়েছে: ${p.name}`);
@@ -15517,6 +16079,7 @@ function wireRequisitionsTab(){
     document.querySelectorAll('.req-del').forEach(btn=>{
       btn.onclick = ()=>{
         if(!confirm('এই রিকুইজিশনটা মুছে ফেলতে চান?')) return;
+        try{const _rbR=(DB.requisitions||[]).find(r=>r.id===id);if(_rbR)pushToRecycleBin('requisition','Req #'+id,JSON.parse(JSON.stringify(_rbR)),{reason:'delete-req'});}catch(e){}
         const id = Number(btn.dataset.id);
         DB.requisitions = DB.requisitions.filter(r=>r.id!==id);
         saveDB();
@@ -15883,6 +16446,7 @@ async function confirmVehicleUpload(mode){
   if(!parsed.length) return;
   if(mode==='replace'){
     if(!confirm('নিশ্চিত? পুরোনো সব Vehicle Model ডেটা মুছে ফেলা হবে।')) return;
+    try{ if((DB.vehicleCompat||[]).length) pushToRecycleBin('genericSnapshot', 'Vehicle DB full replace', { key:'vehicleCompat', items: JSON.parse(JSON.stringify(DB.vehicleCompat)) }, {reason:'vehicle-replace-all'}); }catch(e){}
     DB.vehicleCompat=[];
   }
 
@@ -16296,6 +16860,7 @@ function wireSettingsTab(){
       delAllBtn.disabled = true;
       delAllBtn.textContent = '⏳ ডিলিট হচ্ছে...';
       const partsBackup = DB.parts;
+      try{ pushToRecycleBin('genericSnapshot', 'সব পার্টস ডিলিট ('+count+'টি)', { key:'parts', items: partsBackup.slice() }, {reason:'delete-all-parts', source:'parts'}); }catch(e){}
       DB.parts = [];
       logHistory(`সব পার্টস ডিলিট করা হয়েছে (${count}টি)`);
       const delOk = await saveDB();
@@ -18113,6 +18678,7 @@ async function deleteDueAccount(id){
   const info=(typeof dealerInfo==='function'?dealerInfo(id):null)||{};
   const name=info.name||id;
   if(!confirm(`"${name}" (ID ${id}) ডিউ লিস্ট থেকে সরাতে চান?\n\n• Due List থেকে পুরোপুরি মুছে যাবে\n• লেজার/স্টেটমেন্টের সব লেনদেন ডেটা থাকবে\n• এডমিন ও ইঞ্জিনিয়ার হিসাব আলাদা থাকবে`)) return;
+  try{ const _party = (window.DLG && DLG._t && DLG._t.LG && DLG._t.LG.parties && DLG._t.LG.parties[id]) ? DLG._t.LG.parties[id] : {id:id, name:name}; pushToRecycleBin('genericSnapshot', 'Due account · '+(name||id), { key:'_ledgerDueHidden', items:[JSON.parse(JSON.stringify(_party))], dueId:String(id) }, {reason:'delete-due-account'}); }catch(_e){}
   try{
     const at=new Date().toISOString();
     const byId = a && a.id != null ? String(a.id) : '';
@@ -22145,6 +22711,7 @@ function xdDeleteCustomer(id){
     ? `"${p.name}"-এর ব্যালেন্স ${xdMoney(bal)} আছে। তবু ডিলিট করবেন?`
     : `"${p.name}" ডিলিট করবেন?`;
   if(!confirm(msg)) return;
+  try{ pushToRecycleBin('genericSnapshot', 'XD Party · '+(p.name||id), { key:'_xdParty', items:[JSON.parse(JSON.stringify(p))], partyId:String(id) }, {reason:'xd-delete-customer'}); }catch(e){}
   data.parties = (data.parties||[]).filter(x=>String(x.id)!==String(id));
   xdAudit(data,'PARTY_DELETE', (p.kind||'')+': '+p.name);
   xdSave(data);
