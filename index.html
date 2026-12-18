@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-18-dealer-logout-space.82';
+window.APP_VERSION = '2026-12-18-dealer-actions-shift-right.83';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -1175,7 +1175,7 @@ window.APP_VERSION = '2026-12-18-dealer-logout-space.82';
     grid-area:actions;
     width:auto !important;
     max-width:none !important;
-    margin:0 !important;
+    margin:0 0 0 12px !important;
     flex:0 0 auto !important;
     flex-wrap:nowrap !important;
     justify-content:flex-end;
@@ -1203,7 +1203,8 @@ window.APP_VERSION = '2026-12-18-dealer-logout-space.82';
     .topbar.dealer-topbar .topbar-brand .brand-sub{font-size:11px;}
     .topbar.dealer-topbar .dealer-top-actions{
       gap:5px !important;
-      padding-right:2px;
+      margin-left:14px !important;
+      padding-right:4px;
     }
     .topbar.dealer-topbar .dealer-top-actions .btn,
     .topbar.dealer-topbar .dealer-top-actions .theme-toggle{
