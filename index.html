@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-18-dealer-home-no-dup-folders.81';
+window.APP_VERSION = '2026-12-18-dealer-logout-space.82';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -1203,6 +1203,7 @@ window.APP_VERSION = '2026-12-18-dealer-home-no-dup-folders.81';
     .topbar.dealer-topbar .topbar-brand .brand-sub{font-size:11px;}
     .topbar.dealer-topbar .dealer-top-actions{
       gap:5px !important;
+      padding-right:2px;
     }
     .topbar.dealer-topbar .dealer-top-actions .btn,
     .topbar.dealer-topbar .dealer-top-actions .theme-toggle{
@@ -1210,6 +1211,11 @@ window.APP_VERSION = '2026-12-18-dealer-home-no-dup-folders.81';
       font-size:12px !important;
       min-height:32px;
       line-height:1.2;
+    }
+    /* মোবাইল: লগআউট বাটন থিম বাটন থেকে একটু স্পেস নিয়ে ডানে */
+    .topbar.dealer-topbar .dealer-top-actions .logout-power-btn{
+      margin-left:10px !important;
+      margin-right:2px !important;
     }
     .topbar.dealer-topbar .dealer-top-actions #adminNoticeBell{
       padding:4px 6px !important;
