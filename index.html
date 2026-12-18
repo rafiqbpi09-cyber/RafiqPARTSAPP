@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-17-no-resurrect-fix.79';
+window.APP_VERSION = '2026-12-18-dealer-home-no-dup-folders.81';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -6810,6 +6810,7 @@ function showDealerMoreMenu(){
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='memoDrafts';go('dealerPortal')">🟡 Saved/Draft Memos</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='memoHistory';go('dealerPortal')">📜 Memo History</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='memoSearch';go('dealerPortal')">🔎 Memo Search</button>
+      <button class="btn btn-ghost btn-block" onclick="closeModal();dealerNavOpenGroup='Inventory';go('dealerPortal')">📦 Inventory</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='shopParts';go('dealerPortal')">🧩 My Shop Parts</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();dealerManageTab='stockHistory';go('dealerPortal')">↕️ Stock History</button>\n      <button class="btn btn-ghost btn-block" onclick="closeModal();go('vehicleModelDB')">🚗 Vehicle Model DB</button>
       <button class="btn btn-ghost btn-block" onclick="closeModal();go('partsCatalog')">📚 Catalogue</button>
@@ -11927,6 +11928,13 @@ function dealerNavItemAction(id){
 }
 function dealerNavHTML(){
   const groups=dealerNavGroups();
+  const openGroup=groups.find(g=>g.title===dealerNavOpenGroup);
+  const itemsPanel=openGroup?`<div class="dealer-nav-panel">${openGroup.items.map(([id,icon,label])=>`<button type="button" class="dealer-nav-item ${dealerManageTab===id?'active':''}" onclick="${dealerNavItemAction(id)}"><span>${icon}</span><span>${label}</span></button>`).join('')}</div>`:'';
+  // Home (search): উপরের pe-menu কার্ডই মূল মেনু — নিচের ডুপ্লিকেট ফোল্ডার বার দেখাবে না।
+  // শুধু কার্ড থেকে কোনো গ্রুপ খোলা হলে সাব-আইটেম প্যানেল দেখাবে।
+  if(dealerManageTab==='search'){
+    return itemsPanel ? `<div class="dealer-nav-bar">${itemsPanel}</div>` : '';
+  }
   const activeTitle=groups.find(g=>g.items.some(([id])=>id===dealerManageTab))?.title;
   const folders=groups.map(g=>{
     const isOpen=dealerNavOpenGroup===g.title, isActive=activeTitle===g.title;
@@ -11934,8 +11942,6 @@ function dealerNavHTML(){
       <span class="icon">${g.icon||'📁'}</span><span class="lbl">${g.title}</span>
     </button>`;
   }).join('');
-  const openGroup=groups.find(g=>g.title===dealerNavOpenGroup);
-  const itemsPanel=openGroup?`<div class="dealer-nav-panel">${openGroup.items.map(([id,icon,label])=>`<button type="button" class="dealer-nav-item ${dealerManageTab===id?'active':''}" onclick="${dealerNavItemAction(id)}"><span>${icon}</span><span>${label}</span></button>`).join('')}</div>`:'';
   return `<div class="dealer-nav-bar"><div class="dealer-nav-folders">${folders}</div>${itemsPanel}</div>`;
 }
 function dealerProfileHTML(){
@@ -11993,24 +11999,39 @@ function dealerDashboardCards(){
   </div>`;
 }
 function dealerHomeMenuHTML(){
-  // Engineer (PE) হোমের মতো মেনু কার্ড — Dashboard + সাম্প্রতিক আপডেট
-  return `<div class="pe-menu-grid" style="margin:0 0 14px">
-    <button type="button" class="pe-menu-card" onclick="dealerManageTab='dashboard';go('dealerPortal')">
+  // ডিলার হোম — ইমেজের মতো ২-কলাম মেনু কার্ড (Dashboard, আপডেট, My account, Sales & Memos, Reference, My Profile)
+  return `<div class="pe-menu-grid" style="margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))">
+    <button type="button" class="pe-menu-card" onclick="dealerManageTab='dashboard';dealerNavOpenGroup=null;go('dealerPortal')">
       <span class="pe-ic">📊</span>
       <span class="pe-lbl">Dashboard</span>
     </button>
-    <button type="button" class="pe-menu-card" onclick="dealerManageTab='recentUpdates';go('dealerPortal')">
+    <button type="button" class="pe-menu-card" onclick="dealerManageTab='recentUpdates';dealerNavOpenGroup=null;go('dealerPortal')">
       <span class="pe-ic">${typeof recentUpdatesIconHTML==='function'?recentUpdatesIconHTML('🕒'):'🕒'}</span>
       <span class="pe-lbl">সাম্প্রতিক আপডেট</span>
+    </button>
+    <button type="button" class="pe-menu-card" onclick="go('myLedger')">
+      <span class="pe-ic">📒</span>
+      <span class="pe-lbl">My account</span>
+    </button>
+    <button type="button" class="pe-menu-card" onclick="dealerNavOpenGroup='Sales & Memos';go('dealerPortal')">
+      <span class="pe-ic">📁</span>
+      <span class="pe-lbl">Sales &amp; Memos</span>
+    </button>
+    <button type="button" class="pe-menu-card" onclick="dealerNavOpenGroup='Reference';go('dealerPortal')">
+      <span class="pe-ic">📖</span>
+      <span class="pe-lbl">Reference</span>
+    </button>
+    <button type="button" class="pe-menu-card" onclick="dealerManageTab='profile';dealerNavOpenGroup=null;go('dealerPortal')">
+      <span class="pe-ic">👤</span>
+      <span class="pe-lbl">My Profile</span>
     </button>
   </div>`;
 }
 
 function dealerPortalSearchHTML(){
   return `<div class="search-hero">
-    <h2>🔍 Search by part number / part name</h2>
-    <p>Search for Company Parts and your My Shop Parts in the same search box. You can also use the last 3–5 digits.</p>
-    <div class="big-search"><input type="text" id="dealerUnifiedSearch" placeholder="For example: 97200754"><button class="btn btn-primary" id="dealerUnifiedSearchBtn">Search</button></div>
+    <h2>🔍 Surch by part number</h2>
+    <div class="big-search"><input type="text" id="dealerUnifiedSearch" placeholder="Enter Part Number..."><button class="btn btn-primary" id="dealerUnifiedSearchBtn">🔍 Search</button></div>
   </div><div id="dealerUnifiedResults">${recentViewedHTML()}</div>`;
 }
 function renderDealerUnifiedSearch(){
