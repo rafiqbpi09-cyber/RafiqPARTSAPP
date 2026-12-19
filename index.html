@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-19-notice-seen-fix.87';
+window.APP_VERSION = '2026-12-19-mech-svc-grid.92';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -898,6 +898,115 @@ window.APP_VERSION = '2026-12-19-notice-seen-fix.87';
     }
   }
 
+
+
+  /* ===== Mechanic service grid (bkash-style 3-col menu) ===== */
+  .mech-svc-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:18px;
+    overflow:hidden;
+    margin:0 0 14px;
+    box-shadow:0 8px 24px -16px rgba(15,23,42,.18);
+  }
+  .mech-svc-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .mech-svc-item{
+    appearance:none;border:0;background:transparent;cursor:pointer;
+    font-family:inherit;color:var(--text);
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    gap:8px;padding:18px 8px 14px;min-height:108px;
+    position:relative;transition:background .15s;
+  }
+  .mech-svc-item:active{background:rgba(15,23,42,.04);}
+  .mech-svc-item:nth-child(3n+1)::before,
+  .mech-svc-item:nth-child(3n+2)::before{
+    content:"";position:absolute;top:12px;right:0;bottom:12px;width:1px;background:var(--line);
+  }
+  .mech-svc-item:nth-child(n+4)::after{
+    content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--line);
+  }
+  .mech-svc-ic{
+    width:48px;height:48px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px;line-height:1;
+    background:linear-gradient(180deg,#ecfdf5,#d1fae5);
+  }
+  .mech-svc-ic svg{width:28px;height:28px;display:block;}
+  .mech-svc-lbl{
+    font-size:12.5px;font-weight:700;text-align:center;line-height:1.25;
+    color:var(--text);max-width:100%;
+  }
+  [data-theme="dark"] .mech-svc-item:active{background:rgba(255,255,255,.04);}
+  [data-theme="dark"] .mech-svc-ic{background:linear-gradient(180deg,#164e3b,#0f3d2e);}
+  @media(max-width:380px){
+    .mech-svc-item{padding:14px 6px 12px;min-height:98px;}
+    .mech-svc-ic{width:44px;height:44px;font-size:24px;}
+    .mech-svc-lbl{font-size:11.5px;}
+  }
+
+  /* ===== SaBiHa Calculator (Mechanic only) ===== */
+  .sbc-wrap{max-width:360px;margin:0 auto 18px;padding:8px 6px 20px;}
+  .sbc-device{
+    background:linear-gradient(165deg,#2a2e33 0%,#1a1d21 55%,#121417 100%);
+    border-radius:22px;padding:14px 14px 16px;
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+    border:1px solid #0b0d0f;
+  }
+  .sbc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:0 2px;}
+  .sbc-brand{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;color:#f3f4f6;letter-spacing:.3px;}
+  .sbc-brand svg{width:22px;height:14px;flex-shrink:0;}
+  .sbc-meta{font-size:10px;color:#9ca3af;font-weight:700;letter-spacing:.4px;text-align:right;line-height:1.25;}
+  .sbc-solar{height:16px;width:72px;border-radius:3px;background:linear-gradient(90deg,#3f2a14,#6b4423 40%,#2c1a0c);border:1px solid #1a1208;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);margin:0 auto 10px;}
+  .sbc-display{
+    background:linear-gradient(180deg,#d7e6d2,#c5d8c0);
+    border-radius:8px;min-height:64px;padding:10px 14px;
+    margin-bottom:12px;border:2px solid #1f2933;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.12);
+    display:flex;align-items:flex-end;justify-content:flex-end;
+  }
+  .sbc-display-val{
+    font-family:'JetBrains Mono',ui-monospace,monospace;
+    font-size:34px;font-weight:700;color:#111;letter-spacing:1px;
+    line-height:1;word-break:break-all;text-align:right;width:100%;
+  }
+  .sbc-display-sub{font-size:11px;color:#4b5563;text-align:right;margin-bottom:2px;min-height:14px;width:100%;}
+  .sbc-display-col{display:flex;flex-direction:column;align-items:flex-end;width:100%;}
+  .sbc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .sbc-key{
+    appearance:none;border:none;cursor:pointer;
+    border-radius:12px;min-height:48px;
+    font-size:16px;font-weight:700;font-family:inherit;
+    color:#f9fafb;
+    background:linear-gradient(180deg,#4b5563,#374151);
+    box-shadow:0 3px 0 #1f2937, 0 4px 8px rgba(0,0,0,.25);
+    transition:transform .08s ease, filter .12s;
+    user-select:none;-webkit-user-select:none;
+  }
+  .sbc-key:active{transform:translateY(2px);box-shadow:0 1px 0 #1f2937;}
+  .sbc-key.op{background:linear-gradient(180deg,#3f4651,#2b313a);}
+  .sbc-key.mem{background:linear-gradient(180deg,#3a414c,#2a3038);font-size:13px;}
+  .sbc-key.eq{background:linear-gradient(180deg,#4b5563,#374151);grid-row:span 1;}
+  .sbc-key.plus{grid-row:span 2;min-height:104px;font-size:22px;}
+  .sbc-key.ac{
+    background:linear-gradient(180deg,#f43f5e,#e11d48);
+    box-shadow:0 3px 0 #9f1239, 0 4px 8px rgba(225,29,72,.35);
+    color:#fff;font-size:13px;line-height:1.15;
+  }
+  .sbc-key.ac:active{box-shadow:0 1px 0 #9f1239;}
+  .sbc-key.wide{grid-column:span 1;}
+  .sbc-hint{text-align:center;font-size:12px;color:var(--muted);margin:10px 4px 0;}
+  .sbc-nav-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;}
+  .sbc-nav-ic svg{width:20px;height:20px;display:block;}
+  @media(max-width:400px){
+    .sbc-wrap{max-width:100%;padding:4px 2px 16px;}
+    .sbc-key{min-height:46px;font-size:15px;border-radius:11px;}
+    .sbc-key.plus{min-height:100px;}
+    .sbc-display-val{font-size:30px;}
+  }
+
   body.printing-tourbill *{visibility:hidden !important;}
   body.printing-tourbill #tourBillPrintArea,body.printing-tourbill #tourBillPrintArea *{visibility:visible !important;}
   body.printing-tourbill #tourBillPrintArea{position:absolute;left:0;top:0;width:100%;padding:10px;}
@@ -1203,7 +1312,7 @@ window.APP_VERSION = '2026-12-19-notice-seen-fix.87';
     .topbar.dealer-topbar .topbar-brand .brand-sub{font-size:11px;}
     .topbar.dealer-topbar .dealer-top-actions{
       gap:5px !important;
-      margin-left:36px !important;
+      margin-left:24px !important;
       padding-right:6px;
     }
     .topbar.dealer-topbar .dealer-top-actions .btn,
@@ -7877,21 +7986,50 @@ function mechanicPartSearch(q){
   return [...exact,...rest].slice(0,40);
 }
 function mechanicSearchHTML(){
-  return `<div class="dealer-stat-grid" style="margin-bottom:14px">
-    <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='search';go('mechanicDashboard')"><div class="ic" style="background:#dbeafe">🔍</div><div class="l">Parts Search</div><div class="n" style="font-size:15px;font-weight:700">Company list</div></div>
-    <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='tourbill';go('mechanicDashboard')"><div class="ic" style="background:#dcfce7">🧾</div><div class="l">Tour Bill</div><div class="n" style="font-size:15px;font-weight:700">Submit & track</div></div>
-    <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='tourtop';go('mechanicDashboard')"><div class="ic" style="background:#fef3c7">📋</div><div class="l">Tour Bill Top Page</div><div class="n" style="font-size:15px;font-weight:700">মাসিক টপশীট</div></div>
-    <div class="dealer-stat" role="button" tabindex="0" style="cursor:pointer" onclick="mechanicTab='recentUpdates';go('mechanicDashboard')"><div class="ic" style="background:#dcfce7">${typeof recentUpdatesIconHTML==='function'?recentUpdatesIconHTML('🕒'):'🕒'}</div><div class="l">সাম্প্রতিক আপডেট</div><div class="n" style="font-size:15px;font-weight:700">৩০ দিনের প্রাইস</div></div>
+  const ic = (bg, inner) => `<span class="mech-svc-ic" style="${bg?('background:'+bg):''}">${inner}</span>`;
+  return `<div class="mech-svc-card">
+    <div class="mech-svc-grid">
+      <button type="button" class="mech-svc-item" onclick="document.getElementById('mechSearch')&&document.getElementById('mechSearch').focus()">
+        ${ic('linear-gradient(180deg,#dbeafe,#bfdbfe)','🔍')}
+        <span class="mech-svc-lbl">Parts Search</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="mechanicTab='calc';go('mechanicDashboard')">
+        ${ic('linear-gradient(180deg,#e5e7eb,#d1d5db)', sabihaCalcIconSVG(28))}
+        <span class="mech-svc-lbl">সাবিহা ক্যালকু</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="mechanicTab='tourbill';go('mechanicDashboard')">
+        ${ic('linear-gradient(180deg,#dcfce7,#bbf7d0)','🧾')}
+        <span class="mech-svc-lbl">Tour Bill</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="mechanicTab='tourtop';go('mechanicDashboard')">
+        ${ic('linear-gradient(180deg,#fef3c7,#fde68a)','📋')}
+        <span class="mech-svc-lbl">Tour Bill Top</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="mechanicTab='recentUpdates';go('mechanicDashboard')">
+        ${ic('linear-gradient(180deg,#dcfce7,#bbf7d0)', (typeof recentUpdatesIconHTML==='function'?recentUpdatesIconHTML('🕒'):'🕒'))}
+        <span class="mech-svc-lbl">সাম্প্রতিক আপডেট</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="mechanicTab='profile';go('mechanicDashboard')">
+        ${ic('linear-gradient(180deg,#e0e7ff,#c7d2fe)','👤')}
+        <span class="mech-svc-lbl">My Profile</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="go('vehicleModelDB')">
+        ${ic('linear-gradient(180deg,#ffe4e6,#fecdd3)','🚗')}
+        <span class="mech-svc-lbl">Vehicle DB</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="go('partsCatalog')">
+        ${ic('linear-gradient(180deg,#f3e8ff,#e9d5ff)','📚')}
+        <span class="mech-svc-lbl">Catalogue</span>
+      </button>
+      <button type="button" class="mech-svc-item" onclick="if(confirm('লগআউট করবেন?')){try{if(window.MTR)MTR.stop();}catch(e){}doAppLogout('dealerLogin');}">
+        ${ic('linear-gradient(180deg,#fee2e2,#fecaca)','⏻')}
+        <span class="mech-svc-lbl">লগআউট</span>
+      </button>
+    </div>
   </div>
-  <div class="dealer-nav-bar" style="margin-bottom:14px"><div class="dealer-nav-folders" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-    <button type="button" class="dealer-nav-folder ${typeof mechanicTab!=='undefined'&&mechanicTab==='profile'?'active':''}" onclick="mechanicTab='profile';go('mechanicDashboard')"><span class="icon">👤</span><span class="lbl">My Profile</span></button>
-    <button type="button" class="dealer-nav-folder" onclick="go('vehicleModelDB')"><span class="icon">🚗</span><span class="lbl">Vehicle DB</span></button>
-    <button type="button" class="dealer-nav-folder" onclick="go('partsCatalog')"><span class="icon">📚</span><span class="lbl">Catalogue</span></button>
-  </div></div>
   <div class="search-hero">
-    <h2>🔍 Search by part number / part name</h2>
-    <p>Search the company parts list. You can also use the last 3–5 digits.</p>
-    <div class="big-search"><input type="text" id="mechSearch" placeholder="For example: 97200754"><button class="btn btn-primary" id="mechSearchBtn">Search</button></div>
+    <h2>🔍 Surch by part number</h2>
+    <div class="big-search"><input type="text" id="mechSearch" placeholder="Enter Part Number..."><button class="btn btn-primary" id="mechSearchBtn">🔍 Search</button></div>
   </div><div id="mechResults"></div>`;
 }
 function renderMechanicSearch(){
@@ -10439,46 +10577,13 @@ function viewMechanicTourBills(mechanicId){
         <button type="button" class="btn btn-ghost btn-sm" id="tbRangeAll">সব তারিখ</button>
         <span class="hint" id="tbRangeHint">${payload ? (payload.billCount+' টি জমা · '+dayCount+' দিন') : 'কোনো ডেটা নেই'}</span>
       </div>
-      <div class="tb-admin-view-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px;border-bottom:1px solid var(--line);padding-bottom:8px">
-        <button type="button" class="btn btn-navy btn-sm tb-admin-tab-btn active" data-tb-tab="combined" id="tbTabCombinedBtn">🧾 Tour Bill</button>
-        <button type="button" class="btn btn-ghost btn-sm tb-admin-tab-btn" data-tb-tab="edit" id="tbTabEditBtn">✏️ Edit Tour Bill</button>
-      </div>
-      <div id="tbAdminTabCombined" class="tb-admin-tab-panel">
-        <div id="tbCombinedPreview">${tbCombinedPreviewHTML(payload)}</div>
-      </div>
-      <div id="tbAdminTabEdit" class="tb-admin-tab-panel" style="display:none">
-        <div id="tbAdminDayBills" style="margin:0 0 12px"></div>
-        <div id="tbAdminEditHost" style="margin-top:12px"></div>
-      </div>
+      <div id="tbAdminDayBills" style="margin:12px 0"></div>
+      <div id="tbAdminEditHost" style="margin-top:12px"></div>
+      <div id="tbCombinedPreview">${tbCombinedPreviewHTML(payload)}</div>
     </div>`);
     const main=document.querySelector('.admin-home-main');
     if(main){ main.style.maxWidth='100%'; main.style.width='100%'; }
     try{ tbAdminRenderDayBillList(mid); }catch(e){ console.warn(e); }
-    // Tabs: Tour Bill (combined) / Edit Tour Bill (day-wise list + edit)
-    (function(){
-      const panels = {
-        combined: document.getElementById('tbAdminTabCombined'),
-        edit: document.getElementById('tbAdminTabEdit')
-      };
-      const btns = Array.from(document.querySelectorAll('.tb-admin-tab-btn'));
-      function setTab(name){
-        const key = (name === 'edit') ? 'edit' : 'combined';
-        btns.forEach(b=>{
-          const on = b.getAttribute('data-tb-tab') === key;
-          b.classList.toggle('active', on);
-          b.classList.toggle('btn-navy', on);
-          b.classList.toggle('btn-ghost', !on);
-        });
-        if(panels.combined) panels.combined.style.display = key === 'combined' ? '' : 'none';
-        if(panels.edit) panels.edit.style.display = key === 'edit' ? '' : 'none';
-      }
-      btns.forEach(b=> b.onclick = ()=> setTab(b.getAttribute('data-tb-tab')));
-      // If an edit host already has content, stay on edit tab
-      const host = document.getElementById('tbAdminEditHost');
-      if(host && host.innerHTML && host.innerHTML.trim()) setTab('edit');
-      else setTab('combined');
-      window._tbAdminSetTab = setTab;
-    })();
     const back=document.getElementById('tbViewBack');
     if(back) back.onclick=()=>{ tbAdminViewMechanicId=''; adminTab='tourBills'; go('adminDashboard'); };
     const apply=()=>{
@@ -10592,6 +10697,7 @@ function tbAdminRenderDayBillList(mechanicId){
         </div>
         <div class="tb-my-actions">
           <button type="button" class="btn btn-ghost btn-sm tb-btn-edit-view" data-bid="${escHtml(String(b.id))}" onclick="adminEditTourBill(this.getAttribute('data-bid'))">✏️ এডিট / দেখুন</button>
+          ${locked?'':'<button type="button" class="btn btn-ghost btn-sm" data-bid="'+escHtml(String(b.id))+'" onclick="tbPrintAdminBill(this.getAttribute(\'data-bid\'))">🖨️</button>'}
         </div>
       </div>`;
     }).join('')}</div>
@@ -10630,7 +10736,6 @@ function adminEditTourBill(billId){
   }
   const host2 = document.getElementById('tbAdminEditHost');
   if(!host2) return;
-  try{ if(typeof window._tbAdminSetTab === 'function') window._tbAdminSetTab('edit'); }catch(e){}
 
   let rows = tbNormalizeRows(b.rows||[]);
   if(!rows.length) rows = [tbBlankRow(1)];
@@ -11462,6 +11567,201 @@ ROUTES.partsCatalog=function(){
 };
 
 let mechanicTab = 'search';
+
+/* ================= SaBiHa Calculator (Mechanic) ================= */
+function sabihaCalcIconSVG(size){
+  size = size || 22;
+  return `<svg class="sbc-nav-ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect x="3.5" y="1.5" width="17" height="21" rx="3.2" fill="#1f2937" stroke="#9ca3af" stroke-width="1.2"/>
+    <rect x="6" y="4" width="12" height="5" rx="1.2" fill="#c5d8c0"/>
+    <circle cx="7.5" cy="13" r="1.15" fill="#e5e7eb"/>
+    <circle cx="12" cy="13" r="1.15" fill="#e5e7eb"/>
+    <circle cx="16.5" cy="13" r="1.15" fill="#e5e7eb"/>
+    <circle cx="7.5" cy="16.5" r="1.15" fill="#e5e7eb"/>
+    <circle cx="12" cy="16.5" r="1.15" fill="#e5e7eb"/>
+    <circle cx="16.5" cy="16.5" r="1.15" fill="#e5e7eb"/>
+    <circle cx="7.5" cy="20" r="1.15" fill="#e5e7eb"/>
+    <rect x="10.7" y="18.9" width="6.6" height="2.1" rx="1" fill="#e5e7eb"/>
+  </svg>`;
+}
+const SBC = {
+  display:'0', expr:'', memory:0, lastOp:null, waiting:false, lastKey:null
+};
+function sbcFormat(n){
+  if(n==null || !isFinite(n)) return 'Error';
+  const s = String(n);
+  if(s.length > 12){
+    const num = Number(n);
+    if(Math.abs(num) >= 1e12 || (Math.abs(num) > 0 && Math.abs(num) < 1e-7)){
+      return num.toExponential(6).replace('+','').slice(0,12);
+    }
+    return String(parseFloat(num.toPrecision(12))).slice(0,12);
+  }
+  return s;
+}
+function sbcUpdateUI(){
+  const v = document.getElementById('sbcValue');
+  const sub = document.getElementById('sbcSub');
+  if(v) v.textContent = SBC.display;
+  if(sub) sub.textContent = SBC.expr || (SBC.memory ? ('M: '+sbcFormat(SBC.memory)) : '');
+}
+function sbcInputDigit(d){
+  if(SBC.display === 'Error'){ SBC.display='0'; SBC.expr=''; }
+  if(SBC.waiting){ SBC.display = String(d); SBC.waiting=false; }
+  else if(SBC.display === '0' && d !== '.') SBC.display = String(d);
+  else if(d === '.' && SBC.display.includes('.')) return;
+  else if(SBC.display.replace('.','').replace('-','').length >= 12) return;
+  else SBC.display += String(d);
+  sbcUpdateUI();
+}
+function sbcSetOp(op){
+  if(SBC.display === 'Error') return;
+  const cur = parseFloat(SBC.display);
+  if(SBC.lastOp && !SBC.waiting){
+    sbcEquals(true);
+  }
+  SBC.expr = sbcFormat(parseFloat(SBC.display)) + ' ' + op;
+  SBC.lastOp = op;
+  SBC.waiting = true;
+  sbcUpdateUI();
+}
+function sbcEquals(soft){
+  if(SBC.display === 'Error') return;
+  if(!SBC.lastOp){ if(!soft) sbcUpdateUI(); return; }
+  const a = parseFloat(String(SBC.expr).split(' ')[0]);
+  const b = parseFloat(SBC.display);
+  let r = b;
+  try{
+    if(SBC.lastOp === '+') r = a + b;
+    else if(SBC.lastOp === '−' || SBC.lastOp === '-') r = a - b;
+    else if(SBC.lastOp === '×' || SBC.lastOp === '*') r = a * b;
+    else if(SBC.lastOp === '÷' || SBC.lastOp === '/') r = b === 0 ? NaN : a / b;
+  }catch(e){ r = NaN; }
+  SBC.display = sbcFormat(r);
+  if(!soft){
+    SBC.expr = '';
+    SBC.lastOp = null;
+  } else {
+    SBC.expr = SBC.display + ' ' + (SBC.lastOp||'');
+  }
+  SBC.waiting = true;
+  sbcUpdateUI();
+}
+function sbcPercent(){
+  if(SBC.display === 'Error') return;
+  const n = parseFloat(SBC.display);
+  if(SBC.lastOp && (SBC.lastOp==='+' || SBC.lastOp==='−' || SBC.lastOp==='-')){
+    const a = parseFloat(String(SBC.expr).split(' ')[0]) || 0;
+    SBC.display = sbcFormat(a * n / 100);
+  } else {
+    SBC.display = sbcFormat(n / 100);
+  }
+  sbcUpdateUI();
+}
+function sbcSqrt(){
+  if(SBC.display === 'Error') return;
+  const n = parseFloat(SBC.display);
+  SBC.display = n < 0 ? 'Error' : sbcFormat(Math.sqrt(n));
+  SBC.waiting = true;
+  sbcUpdateUI();
+}
+function sbcClear(){
+  SBC.display = '0';
+  SBC.expr = '';
+  SBC.lastOp = null;
+  SBC.waiting = false;
+  sbcUpdateUI();
+}
+function sbcMem(cmd){
+  const n = parseFloat(SBC.display);
+  if(cmd === 'MC') SBC.memory = 0;
+  else if(cmd === 'MR'){ SBC.display = sbcFormat(SBC.memory); SBC.waiting = true; }
+  else if(cmd === 'M+'){ if(isFinite(n)) SBC.memory += n; }
+  else if(cmd === 'M-'){ if(isFinite(n)) SBC.memory -= n; }
+  sbcUpdateUI();
+}
+function sbcPress(key){
+  const k = String(key);
+  if(/^[0-9]$/.test(k) || k === '00' || k === '.'){
+    if(k === '00'){ sbcInputDigit('0'); sbcInputDigit('0'); }
+    else sbcInputDigit(k);
+    return;
+  }
+  if(k === 'C/AC'){ sbcClear(); return; }
+  if(k === '%'){ sbcPercent(); return; }
+  if(k === '√'){ sbcSqrt(); return; }
+  if(k === '='){ sbcEquals(false); return; }
+  if(k === 'MC' || k === 'MR' || k === 'M+' || k === 'M-'){ sbcMem(k); return; }
+  if(k === '÷' || k === '×' || k === '−' || k === '+' || k === '-' || k === '*' || k === '/'){
+    const map = {'*':'×','/':'÷','-':'−'};
+    sbcSetOp(map[k] || k);
+  }
+}
+function mechanicCalcHTML(){
+  const brandMark = `<svg viewBox="0 0 40 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 12 Q12 0 22 8 Q28 12 38 4" stroke="#f59e0b" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+  const key = (label, cls, span) => `<button type="button" class="sbc-key ${cls||''}" data-sbc="${label}"${span?` style="grid-row:span ${span}"`:''}>${label}</button>`;
+  return `<div class="sbc-wrap">
+    <div class="sbc-device">
+      <div class="sbc-top">
+        <div class="sbc-brand">${brandMark}<span>SaBiHa</span></div>
+        <div class="sbc-meta">MJ-12D<br>12 DIGITS</div>
+      </div>
+      <div class="sbc-solar" title="Solar"></div>
+      <div class="sbc-display"><div class="sbc-display-col">
+        <div class="sbc-display-sub" id="sbcSub"></div>
+        <div class="sbc-display-val" id="sbcValue">0</div>
+      </div></div>
+      <div class="sbc-keys" id="sbcKeys">
+        ${key('MC','mem')}${key('MR','mem')}${key('M-','mem')}${key('M+','mem')}${key('÷','op')}
+        ${key('%','op')}${key('7')}${key('8')}${key('9')}${key('×','op')}
+        ${key('√','op')}${key('4')}${key('5')}${key('6')}${key('−','op')}
+        ${key('C/AC','ac')}${key('1')}${key('2')}${key('3')}${key('+','op plus')}
+        ${key('0')}${key('00')}${key('.')}${key('=','eq')}
+      </div>
+    </div>
+    <p class="sbc-hint">সাবিহা ক্যালকু · যোগ–বিয়োগ–গুণ–ভাগ · % · √ · মেমোরি (MC/MR/M+/M−)</p>
+  </div>`;
+}
+function bindSabihaCalc(){
+  SBC.display = '0'; SBC.expr=''; SBC.lastOp=null; SBC.waiting=false;
+  sbcUpdateUI();
+  const box = document.getElementById('sbcKeys');
+  if(!box || box._sbcBound) return;
+  box._sbcBound = true;
+  box.addEventListener('click', function(ev){
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-sbc]') : null;
+    if(!btn) return;
+    sbcPress(btn.getAttribute('data-sbc'));
+  });
+  // keyboard support
+  if(!window._sbcKeyHooked){
+    window._sbcKeyHooked = true;
+    document.addEventListener('keydown', function(ev){
+      if(typeof mechanicTab === 'undefined' || mechanicTab !== 'calc') return;
+      const k = ev.key;
+      if(/^[0-9]$/.test(k)){ sbcPress(k); ev.preventDefault(); }
+      else if(k === '.'){ sbcPress('.'); ev.preventDefault(); }
+      else if(k === '+'){ sbcPress('+'); ev.preventDefault(); }
+      else if(k === '-'){ sbcPress('−'); ev.preventDefault(); }
+      else if(k === '*'){ sbcPress('×'); ev.preventDefault(); }
+      else if(k === '/'){ sbcPress('÷'); ev.preventDefault(); }
+      else if(k === 'Enter' || k === '='){ sbcPress('='); ev.preventDefault(); }
+      else if(k === 'Escape' || k === 'Delete'){ sbcPress('C/AC'); ev.preventDefault(); }
+      else if(k === 'Backspace'){
+        if(SBC.display === 'Error' || SBC.waiting){ sbcClear(); }
+        else if(SBC.display.length <= 1){ SBC.display = '0'; sbcUpdateUI(); }
+        else { SBC.display = SBC.display.slice(0,-1); sbcUpdateUI(); }
+        ev.preventDefault();
+      }
+      else if(k === '%'){ sbcPress('%'); ev.preventDefault(); }
+    });
+  }
+}
+window.sbcPress = sbcPress;
+window.mechanicCalcHTML = mechanicCalcHTML;
+window.bindSabihaCalc = bindSabihaCalc;
+window.sabihaCalcIconSVG = sabihaCalcIconSVG;
+
 ROUTES.mechanicDashboard = function(){
   if(!requireRole(['mechanic'], 'dealerLogin')) return;
   ensureAdminNoticeWatcher();
@@ -11472,6 +11772,7 @@ ROUTES.mechanicDashboard = function(){
   else if(mechanicTab === 'tourbill') content = mechanicTourBillHTML();
   else if(mechanicTab === 'tourtop') content = '<div class="empty">টপ পেজ লোড হচ্ছে...</div>';
   else if(mechanicTab === 'recentUpdates') content = recentUpdatesTabHTML();
+  else if(mechanicTab === 'calc') content = mechanicCalcHTML();
   app.appendChild(el(`<div class="portal-soft-bg mechanic-portal">
     <div class="topbar">
       <div class="topbar-brand">
@@ -11487,7 +11788,7 @@ ROUTES.mechanicDashboard = function(){
     </div>
     <div class="wrap has-bottom-nav${mechanicTab==='tourbill'?' tb-page':''}" id="mechMainWrap">
       <div class="dealer-tabs" style="display:none">
-        <button class="tab ${mechanicTab==='search'?'active':''}" onclick="mechanicTab='search';go('mechanicDashboard')">🔍 Parts Search</button>
+        <button class="tab ${mechanicTab==='search'?'active':''}" onclick="mechanicTab='search';go('mechanicDashboard')">🏠 Home</button>
         <button class="tab ${mechanicTab==='tourbill'?'active':''}" onclick="mechanicTab='tourbill';go('mechanicDashboard')">🧾 Tour Bill</button>
         <button class="tab ${mechanicTab==='tourtop'?'active':''}" onclick="mechanicTab='tourtop';go('mechanicDashboard')">📋 Top Page</button>
         <button class="tab ${mechanicTab==='profile'?'active':''}" onclick="mechanicTab='profile';go('mechanicDashboard')">👤 My Profile</button>
@@ -11495,18 +11796,19 @@ ROUTES.mechanicDashboard = function(){
       ${content}
     </div>
     ${bottomNavHTML([
-      {key:'search',icon:'🔍',label:'Parts Search',onclick:"mechanicTab='search';go('mechanicDashboard')"},
+      {key:'search',icon:'🏠',label:'Home',onclick:"mechanicTab='search';go('mechanicDashboard')"},
+      {key:'calc',icon:sabihaCalcIconSVG(20),label:'সাবিহা ক্যালকু',onclick:"mechanicTab='calc';go('mechanicDashboard')"},
       {key:'tourbill',icon:'🧾',label:'Tour Bill',onclick:"mechanicTab='tourbill';go('mechanicDashboard')"},
-      {key:'tourtop',icon:'📋',label:'Top Page',onclick:"mechanicTab='tourtop';go('mechanicDashboard')"},
-      {key:'profile',icon:'👤',label:'My Profile',onclick:"mechanicTab='profile';go('mechanicDashboard')"},
-      {key:'catalogue',icon:'📚',label:'Catalogue',onclick:"go('partsCatalog')"},
-      {key:'logout',icon:powerNavIconHTML(),label:'লগআউট',onclick:"if(confirm('লগআউট করবেন?')){doAppLogout('dealerLogin');}"}
+      {key:'profile',icon:'👤',label:'Profile',onclick:"mechanicTab='profile';go('mechanicDashboard')"}
     ], mechanicTab)}
   </div>`));
   document.getElementById('mechLogout').onclick = ()=>{ try{ if(window.MTR) MTR.stop(); }catch(e){} if(confirm('লগআউট করবেন?')) doAppLogout('dealerLogin'); };
   if(mechanicTab === 'search'){
     document.getElementById('mechSearch').addEventListener('input', ()=>{ clearTimeout(window._mechSearchTimer); window._mechSearchTimer = setTimeout(renderMechanicSearch, 180); });
     document.getElementById('mechSearchBtn').onclick = renderMechanicSearch;
+  }
+  if(mechanicTab === 'calc'){
+    try{ bindSabihaCalc(); }catch(e){ console.error(e); }
   }
   if(mechanicTab === 'tourbill'){
     bindTourBillEvents();
@@ -13690,195 +13992,98 @@ function playNoticeSound(){
 // আবার দেখানো হবে যতক্ষণ না OK করা হয়।
 let adminNoticeQueue = []; // এখনো না-দেখা নোটিসের তালিকা, পুরনো→নতুন ক্রমে: [{id, notice}, ...]
 function adminNoticeUserWho(){
-  // Stable primary identity only — joining phone|id|name caused key changes after re-login
-  // and "seen" notices would reappear for every role.
   try{
     const u = DB.session && DB.session.user;
+    const parts = [];
     if(u){
-      if(u.phone){
-        const ph = String(u.phone).replace(/\D/g,'');
-        if(ph) return 'p:'+ph;
-      }
-      if(u.id) return 'id:'+String(u.id);
-      if(u.engineerId) return 'e:'+String(u.engineerId);
-      if(u.dealerId) return 'd:'+String(u.dealerId);
-      if(u.uid) return 'u:'+String(u.uid);
+      if(u.phone) parts.push('p:'+String(u.phone).replace(/\D/g,''));
+      if(u.id) parts.push('id:'+String(u.id));
+      if(u.engineerId) parts.push('e:'+String(u.engineerId));
+      if(u.dealerId) parts.push('d:'+String(u.dealerId));
+      if(u.uid) parts.push('u:'+String(u.uid));
+      if(u.name) parts.push('n:'+String(u.name));
     }
-    if(fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) return 'fb:'+String(fbAuth.currentUser.uid);
+    if(fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) parts.push('fb:'+String(fbAuth.currentUser.uid));
+    if(parts.length) return parts.join('|');
     return 'anon';
   }catch(e){ return 'anon'; }
 }
-function adminNoticeRole(){
-  try{ return String((DB.session && DB.session.role) || 'guest'); }catch(e){ return 'guest'; }
-}
 function adminNoticeSeenKey(){
-  try{ return 'bn_lastSeenMs_' + adminNoticeRole() + '_' + adminNoticeUserWho(); }
-  catch(e){ return 'bn_lastSeenMs_guest_anon'; }
+  try{
+    const role = (DB.session && DB.session.role) || 'guest';
+    return 'bn_lastSeenMs_' + String(role) + '_' + adminNoticeUserWho();
+  }catch(e){ return 'bn_lastSeenMs_guest'; }
 }
 function adminNoticeSeenIdsKey(){
-  try{ return 'bn_seenIds_' + adminNoticeRole() + '_' + adminNoticeUserWho(); }
-  catch(e){ return 'bn_seenIds_guest_anon'; }
-}
-function adminNoticeFpKey(){
-  try{ return 'bn_seenFp_' + adminNoticeRole() + '_' + adminNoticeUserWho(); }
-  catch(e){ return 'bn_seenFp_guest_anon'; }
+  try{
+    const role = (DB.session && DB.session.role) || 'guest';
+    return 'bn_seenIds_' + String(role) + '_' + adminNoticeUserWho();
+  }catch(e){ return 'bn_seenIds_guest'; }
 }
 function adminNoticeLastSeenStoreKey(){ return adminNoticeSeenKey(); }
-function noticeFingerprint(noticeOrId, createdAtMs, message){
-  try{
-    if(noticeOrId && typeof noticeOrId === 'object'){
-      const ts = Number(noticeOrId.createdAtMs||0);
-      const msg = String(noticeOrId.message||'');
-      return String(ts) + '|' + msg.slice(0,120);
-    }
-    const ts = Number(createdAtMs||0);
-    const msg = String(message||'');
-    return String(ts) + '|' + msg.slice(0,120);
-  }catch(e){ return String(createdAtMs||0); }
-}
 function lastSeenNoticeMs(){
   try{
     const k = adminNoticeSeenKey();
     const v = localStorage.getItem(k);
-    let best = (v != null) ? Number(v||0) : 0;
-    // legacy single key
+    if(v != null) return Number(v||0);
+    // legacy single key → migrate once
+    const legacy = localStorage.getItem('bn_lastSeenMs');
+    if(legacy != null){ localStorage.setItem(k, legacy); return Number(legacy||0); }
+    // try alternate identity keys for same role (phone vs id mismatch after re-login)
     try{
-      const legacy = localStorage.getItem('bn_lastSeenMs');
-      if(legacy != null){
-        const n = Number(legacy||0);
-        if(n > best) best = n;
-      }
-    }catch(e0){}
-    // merge ALL same-role keys (old composite identity keys included)
-    try{
-      const role = adminNoticeRole();
+      const role = (DB.session && DB.session.role) || 'guest';
       const prefix = 'bn_lastSeenMs_' + String(role) + '_';
+      let best = 0;
       for(let i=0;i<localStorage.length;i++){
         const key = localStorage.key(i);
         if(key && key.indexOf(prefix)===0){
           const n = Number(localStorage.getItem(key)||0);
-          if(n > best) best = n;
+          if(n>best) best = n;
         }
       }
+      if(best>0){ localStorage.setItem(k, String(best)); return best; }
     }catch(e2){}
-    if(best > 0){
-      try{ localStorage.setItem(k, String(best)); }catch(e3){}
-    }
-    return best || 0;
+    return 0;
   }catch(e){ return 0; }
 }
 function setLastSeenNoticeMs(ms){
-  try{
-    const n = Number(ms||0);
-    if(!n) return;
-    const cur = lastSeenNoticeMs();
-    const val = String(Math.max(n, cur));
-    // write stable key + legacy + keep role-wide max on current key
-    localStorage.setItem(adminNoticeSeenKey(), val);
-    try{ localStorage.setItem('bn_lastSeenMs', val); }catch(e1){}
-  }catch(e){}
+  try{ localStorage.setItem(adminNoticeSeenKey(), String(ms)); }catch(e){}
 }
 function loadSeenNoticeIds(){
   try{
+    const raw = localStorage.getItem(adminNoticeSeenIdsKey());
+    if(!raw) return {};
+    const arr = JSON.parse(raw);
     const map = {};
-    const mergeRaw = function(raw){
-      if(!raw) return;
-      try{
-        const arr = JSON.parse(raw);
-        if(Array.isArray(arr)) arr.forEach(function(id){ if(id!=null) map[String(id)] = 1; });
-        else if(arr && typeof arr==='object') Object.keys(arr).forEach(function(id){ map[String(id)] = 1; });
-      }catch(e){}
-    };
-    mergeRaw(localStorage.getItem(adminNoticeSeenIdsKey()));
-    // merge every same-role seenIds key (identity drift)
-    try{
-      const role = adminNoticeRole();
-      const prefix = 'bn_seenIds_' + String(role) + '_';
-      for(let i=0;i<localStorage.length;i++){
-        const key = localStorage.key(i);
-        if(key && key.indexOf(prefix)===0) mergeRaw(localStorage.getItem(key));
-      }
-    }catch(e2){}
+    if(Array.isArray(arr)) arr.forEach(function(id){ if(id!=null) map[String(id)] = 1; });
+    else if(arr && typeof arr==='object') Object.keys(arr).forEach(function(id){ map[String(id)] = 1; });
     return map;
   }catch(e){ return {}; }
 }
 function saveSeenNoticeIds(map){
   try{
     const arr = Object.keys(map||{});
-    // cap history to last 300 ids
-    localStorage.setItem(adminNoticeSeenIdsKey(), JSON.stringify(arr.slice(-300)));
+    // cap history to last 200 ids
+    localStorage.setItem(adminNoticeSeenIdsKey(), JSON.stringify(arr.slice(-200)));
   }catch(e){}
 }
-function loadSeenNoticeFps(){
-  try{
-    const map = {};
-    const mergeRaw = function(raw){
-      if(!raw) return;
-      try{
-        const arr = JSON.parse(raw);
-        if(Array.isArray(arr)) arr.forEach(function(id){ if(id!=null) map[String(id)] = 1; });
-        else if(arr && typeof arr==='object') Object.keys(arr).forEach(function(id){ map[String(id)] = 1; });
-      }catch(e){}
-    };
-    mergeRaw(localStorage.getItem(adminNoticeFpKey()));
-    try{
-      const role = adminNoticeRole();
-      const prefix = 'bn_seenFp_' + String(role) + '_';
-      for(let i=0;i<localStorage.length;i++){
-        const key = localStorage.key(i);
-        if(key && key.indexOf(prefix)===0) mergeRaw(localStorage.getItem(key));
-      }
-    }catch(e2){}
-    return map;
-  }catch(e){ return {}; }
-}
-function saveSeenNoticeFps(map){
-  try{
-    const arr = Object.keys(map||{});
-    localStorage.setItem(adminNoticeFpKey(), JSON.stringify(arr.slice(-300)));
-  }catch(e){}
-}
-function markNoticeSeen(noticeId, createdAtMs, noticeObj){
+function markNoticeSeen(noticeId, createdAtMs){
   try{
     const map = loadSeenNoticeIds();
     if(noticeId!=null) map[String(noticeId)] = 1;
-    if(noticeObj && noticeObj.id!=null) map[String(noticeObj.id)] = 1;
     saveSeenNoticeIds(map);
-    // fingerprint so same update can't reappear under another channel/id
-    try{
-      const fps = loadSeenNoticeFps();
-      const fp = noticeFingerprint(noticeObj || null, createdAtMs, noticeObj && noticeObj.message);
-      if(fp && fp !== '0|') fps[fp] = 1;
-      // also pure timestamp token
-      const ts = Number(createdAtMs || (noticeObj && noticeObj.createdAtMs) || 0);
-      if(ts) fps['t:'+String(ts)] = 1;
-      saveSeenNoticeFps(fps);
-    }catch(eFp){}
-    const ts2 = Number(createdAtMs || (noticeObj && noticeObj.createdAtMs) || 0);
-    if(ts2 > lastSeenNoticeMs()) setLastSeenNoticeMs(ts2);
-    // drop from in-memory map so history re-ingest cannot revive it this session
-    try{
-      if(noticeId!=null && adminNoticeMap[String(noticeId)]) delete adminNoticeMap[String(noticeId)];
-      if(noticeObj && noticeObj.id!=null && adminNoticeMap[String(noticeObj.id)]) delete adminNoticeMap[String(noticeObj.id)];
-    }catch(eMap){}
+    const ts = Number(createdAtMs||0);
+    if(ts > lastSeenNoticeMs()) setLastSeenNoticeMs(ts);
   }catch(e){}
 }
-function isNoticeAlreadySeen(noticeId, createdAtMs, noticeObj){
+function isNoticeAlreadySeen(noticeId, createdAtMs){
   try{
-    const ts = Number(createdAtMs || (noticeObj && noticeObj.createdAtMs) || 0);
-    if(ts && ts <= lastSeenNoticeMs()) return true;
     if(noticeId!=null){
       const map = loadSeenNoticeIds();
       if(map[String(noticeId)]) return true;
     }
-    if(noticeObj && noticeObj.id!=null){
-      const map2 = loadSeenNoticeIds();
-      if(map2[String(noticeObj.id)]) return true;
-    }
-    const fps = loadSeenNoticeFps();
-    if(ts && fps['t:'+String(ts)]) return true;
-    const fp = noticeFingerprint(noticeObj || null, createdAtMs, noticeObj && noticeObj.message);
-    if(fp && fps[fp]) return true;
+    const ts = Number(createdAtMs||0);
+    if(ts && ts <= lastSeenNoticeMs()) return true;
   }catch(e){}
   return false;
 }
@@ -13974,14 +14179,13 @@ function showAdminNoticePopup(noticeId, notice){
     let maxTs = Number(notice.createdAtMs||Date.now());
     toClear.forEach(function(q){
       const id = q && q.id;
-      const nobj = q && q.notice;
-      const ts = Number((nobj && nobj.createdAtMs) || 0);
+      const ts = Number((q && q.notice && q.notice.createdAtMs) || 0);
       if(ts > maxTs) maxTs = ts;
-      try{ markNoticeSeen(id, ts || maxTs, nobj); }catch(e){}
-      try{ if(nobj && nobj.id && String(nobj.id)!==String(id)) markNoticeSeen(nobj.id, ts || maxTs, nobj); }catch(e){}
+      try{ markNoticeSeen(id, ts || maxTs); }catch(e){}
+      try{ if(q && q.notice && q.notice.id && String(q.notice.id)!==String(id)) markNoticeSeen(q.notice.id, ts || maxTs); }catch(e){}
     });
     // fallback single
-    try{ markNoticeSeen(noticeId, maxTs, notice); }catch(e){
+    try{ markNoticeSeen(noticeId, maxTs); }catch(e){
       try{
         const prev = lastSeenNoticeMs();
         if(maxTs > prev) setLastSeenNoticeMs(maxTs);
@@ -13989,14 +14193,6 @@ function showAdminNoticePopup(noticeId, notice){
     }
     adminNoticeQueue = [];
     setLastSeenNoticeMs(Math.max(maxTs, lastSeenNoticeMs()));
-    // purge seen entries from in-memory map (history listener can re-fire later)
-    try{
-      Object.keys(adminNoticeMap||{}).forEach(function(k){
-        const n = adminNoticeMap[k];
-        const ts = Number((n && n.createdAtMs) || 0);
-        if(isNoticeAlreadySeen(k, ts, n)) delete adminNoticeMap[k];
-      });
-    }catch(e3){}
     updateAdminNoticeBadge();
     closeModal();
     stopAdminNoticeRepeat();
@@ -14028,10 +14224,7 @@ function adminNoticeRebuildQueue(opts){
       if(!x.notice) return false;
       const ts = Number(x.notice.createdAtMs||0);
       if(ts && ts <= seenMs) return false;
-      try{
-        if(isNoticeAlreadySeen(x.id, ts, x.notice)) return false;
-        if(x.notice.id && isNoticeAlreadySeen(x.notice.id, ts, x.notice)) return false;
-      }catch(e){}
+      try{ if(isNoticeAlreadySeen(x.id, ts) || isNoticeAlreadySeen(x.notice.id, ts)) return false; }catch(e){}
       return true;
     })
     .sort(function(a,b){ return Number(a.notice.createdAtMs||0)-Number(b.notice.createdAtMs||0); });
@@ -14069,14 +14262,9 @@ function adminNoticeIngest(id, notice){
     if(Number(p.createdAtMs||0) === ts && String(p.message||'') === msg) return;
     if(Math.abs(Number(p.createdAtMs||0) - ts) < 3000 && String(p.message||'') === msg) return;
   }
-  // already seen (any channel/id) — do not revive
-  try{
-    if(isNoticeAlreadySeen(canon, ts, notice) || isNoticeAlreadySeen(id, ts, notice)) return;
-  }catch(eSeen){}
   const prev = adminNoticeMap[canon];
   if(prev && Number(prev.createdAtMs||0) >= ts) return;
   adminNoticeMap[canon] = Object.assign({}, notice, {id: canon, createdAtMs: ts});
-  // only auto-popup for truly new unseen notices
   adminNoticeRebuildQueue({forceShow:true});
 }
 function adminNoticeIngestTree(val){
