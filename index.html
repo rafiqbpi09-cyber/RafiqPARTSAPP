@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-19-mech-svc-grid.92';
+window.APP_VERSION = '2026-12-20-calc-noscroll-bs.93';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -947,64 +947,115 @@ window.APP_VERSION = '2026-12-19-mech-svc-grid.92';
     .mech-svc-lbl{font-size:11.5px;}
   }
 
+
   /* ===== SaBiHa Calculator (Mechanic only) ===== */
-  .sbc-wrap{max-width:360px;margin:0 auto 18px;padding:8px 6px 20px;}
+  /* Calc page: lock page scroll — only the keypad is interactive */
+  .mechanic-portal.sbc-active,
+  .mechanic-portal.sbc-active .wrap.has-bottom-nav{
+    overflow:hidden !important;
+    height:100dvh;
+    height:100vh;
+    max-height:100dvh;
+    max-height:100vh;
+  }
+  .mechanic-portal.sbc-active .wrap.has-bottom-nav{
+    display:flex;
+    flex-direction:column;
+    padding-top:6px !important;
+    padding-bottom:calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing:border-box;
+  }
+  .mechanic-portal.sbc-active .topbar{flex-shrink:0;}
+  .sbc-wrap{
+    max-width:360px;width:100%;
+    margin:0 auto;
+    padding:2px 6px 0;
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;flex-direction:column;justify-content:center;
+    overflow:hidden;
+  }
   .sbc-device{
     background:linear-gradient(165deg,#2a2e33 0%,#1a1d21 55%,#121417 100%);
-    border-radius:22px;padding:14px 14px 16px;
-    box-shadow:0 18px 40px -18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+    border-radius:18px;padding:10px 10px 12px;
+    box-shadow:0 14px 32px -16px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
     border:1px solid #0b0d0f;
+    flex:0 1 auto;
+    max-height:100%;
+    display:flex;flex-direction:column;min-height:0;
   }
-  .sbc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:0 2px;}
-  .sbc-brand{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;color:#f3f4f6;letter-spacing:.3px;}
-  .sbc-brand svg{width:22px;height:14px;flex-shrink:0;}
-  .sbc-meta{font-size:10px;color:#9ca3af;font-weight:700;letter-spacing:.4px;text-align:right;line-height:1.25;}
-  .sbc-solar{height:16px;width:72px;border-radius:3px;background:linear-gradient(90deg,#3f2a14,#6b4423 40%,#2c1a0c);border:1px solid #1a1208;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);margin:0 auto 10px;}
+  .sbc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:0 2px;flex-shrink:0;}
+  .sbc-brand{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:#f3f4f6;letter-spacing:.3px;}
+  .sbc-brand svg{width:20px;height:12px;flex-shrink:0;}
+  .sbc-meta{font-size:9px;color:#9ca3af;font-weight:700;letter-spacing:.4px;text-align:right;line-height:1.2;}
+  .sbc-solar{height:12px;width:64px;border-radius:3px;background:linear-gradient(90deg,#3f2a14,#6b4423 40%,#2c1a0c);border:1px solid #1a1208;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);margin:0 auto 6px;flex-shrink:0;}
   .sbc-display{
     background:linear-gradient(180deg,#d7e6d2,#c5d8c0);
-    border-radius:8px;min-height:64px;padding:10px 14px;
-    margin-bottom:12px;border:2px solid #1f2933;
+    border-radius:8px;min-height:48px;padding:6px 12px;
+    margin-bottom:8px;border:2px solid #1f2933;
     box-shadow:inset 0 2px 6px rgba(0,0,0,.12);
     display:flex;align-items:flex-end;justify-content:flex-end;
+    flex-shrink:0;
   }
   .sbc-display-val{
     font-family:'JetBrains Mono',ui-monospace,monospace;
-    font-size:34px;font-weight:700;color:#111;letter-spacing:1px;
+    font-size:28px;font-weight:700;color:#111;letter-spacing:1px;
     line-height:1;word-break:break-all;text-align:right;width:100%;
   }
-  .sbc-display-sub{font-size:11px;color:#4b5563;text-align:right;margin-bottom:2px;min-height:14px;width:100%;}
+  .sbc-display-sub{font-size:10px;color:#4b5563;text-align:right;margin-bottom:1px;min-height:12px;width:100%;}
   .sbc-display-col{display:flex;flex-direction:column;align-items:flex-end;width:100%;}
-  .sbc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .sbc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;flex:0 0 auto;}
   .sbc-key{
     appearance:none;border:none;cursor:pointer;
-    border-radius:12px;min-height:48px;
-    font-size:16px;font-weight:700;font-family:inherit;
+    border-radius:11px;min-height:42px;
+    font-size:15px;font-weight:700;font-family:inherit;
     color:#f9fafb;
     background:linear-gradient(180deg,#4b5563,#374151);
-    box-shadow:0 3px 0 #1f2937, 0 4px 8px rgba(0,0,0,.25);
+    box-shadow:0 2px 0 #1f2937, 0 3px 6px rgba(0,0,0,.25);
     transition:transform .08s ease, filter .12s;
     user-select:none;-webkit-user-select:none;
+    touch-action:manipulation;
   }
   .sbc-key:active{transform:translateY(2px);box-shadow:0 1px 0 #1f2937;}
   .sbc-key.op{background:linear-gradient(180deg,#3f4651,#2b313a);}
-  .sbc-key.mem{background:linear-gradient(180deg,#3a414c,#2a3038);font-size:13px;}
-  .sbc-key.eq{background:linear-gradient(180deg,#4b5563,#374151);grid-row:span 1;}
-  .sbc-key.plus{grid-row:span 2;min-height:104px;font-size:22px;}
+  .sbc-key.mem{background:linear-gradient(180deg,#3a414c,#2a3038);font-size:12px;}
+  .sbc-key.eq{background:linear-gradient(180deg,#4b5563,#374151);}
+  .sbc-key.plus{grid-row:span 2;min-height:90px;font-size:20px;}
   .sbc-key.ac{
     background:linear-gradient(180deg,#f43f5e,#e11d48);
-    box-shadow:0 3px 0 #9f1239, 0 4px 8px rgba(225,29,72,.35);
-    color:#fff;font-size:13px;line-height:1.15;
+    box-shadow:0 2px 0 #9f1239, 0 3px 6px rgba(225,29,72,.35);
+    color:#fff;font-size:12px;line-height:1.15;
   }
   .sbc-key.ac:active{box-shadow:0 1px 0 #9f1239;}
-  .sbc-key.wide{grid-column:span 1;}
-  .sbc-hint{text-align:center;font-size:12px;color:var(--muted);margin:10px 4px 0;}
+  .sbc-key.bs{
+    background:linear-gradient(180deg,#64748b,#475569);
+    font-size:16px;
+  }
+  .sbc-hint{display:none;}
   .sbc-nav-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;}
   .sbc-nav-ic svg{width:20px;height:20px;display:block;}
   @media(max-width:400px){
-    .sbc-wrap{max-width:100%;padding:4px 2px 16px;}
-    .sbc-key{min-height:46px;font-size:15px;border-radius:11px;}
-    .sbc-key.plus{min-height:100px;}
-    .sbc-display-val{font-size:30px;}
+    .sbc-wrap{max-width:100%;padding:0 4px;}
+    .sbc-key{min-height:40px;font-size:14px;border-radius:10px;}
+    .sbc-key.plus{min-height:86px;}
+    .sbc-display-val{font-size:26px;}
+  }
+  @media(max-height:700px){
+    .sbc-key{min-height:38px;gap:5px;}
+    .sbc-keys{gap:5px;}
+    .sbc-key.plus{min-height:81px;}
+    .sbc-display{min-height:42px;padding:5px 10px;margin-bottom:6px;}
+    .sbc-display-val{font-size:24px;}
+    .sbc-solar{height:10px;margin-bottom:4px;}
+    .sbc-top{margin-bottom:4px;}
+    .sbc-device{padding:8px 8px 10px;border-radius:16px;}
+  }
+  @media(max-height:620px){
+    .sbc-key{min-height:34px;font-size:13px;}
+    .sbc-key.plus{min-height:73px;font-size:18px;}
+    .sbc-key.mem{font-size:11px;}
+    .sbc-display-val{font-size:22px;}
+    .mechanic-portal.sbc-active .topbar{padding-top:8px;padding-bottom:8px;}
   }
 
   body.printing-tourbill *{visibility:hidden !important;}
@@ -11672,6 +11723,20 @@ function sbcClear(){
   SBC.waiting = false;
   sbcUpdateUI();
 }
+function sbcBackspace(){
+  if(SBC.display === 'Error'){ sbcClear(); return; }
+  if(SBC.waiting){
+    // after op/equals, backspace starts fresh edit on current value
+    SBC.waiting = false;
+  }
+  const s = String(SBC.display || '0');
+  if(s.length <= 1 || (s.length === 2 && s.startsWith('-'))){
+    SBC.display = '0';
+  } else {
+    SBC.display = s.slice(0, -1);
+  }
+  sbcUpdateUI();
+}
 function sbcMem(cmd){
   const n = parseFloat(SBC.display);
   if(cmd === 'MC') SBC.memory = 0;
@@ -11687,6 +11752,7 @@ function sbcPress(key){
     else sbcInputDigit(k);
     return;
   }
+  if(k === '⌫' || k === 'BS' || k === 'Backspace'){ sbcBackspace(); return; }
   if(k === 'C/AC'){ sbcClear(); return; }
   if(k === '%'){ sbcPercent(); return; }
   if(k === '√'){ sbcSqrt(); return; }
@@ -11715,8 +11781,8 @@ function mechanicCalcHTML(){
         ${key('MC','mem')}${key('MR','mem')}${key('M-','mem')}${key('M+','mem')}${key('÷','op')}
         ${key('%','op')}${key('7')}${key('8')}${key('9')}${key('×','op')}
         ${key('√','op')}${key('4')}${key('5')}${key('6')}${key('−','op')}
-        ${key('C/AC','ac')}${key('1')}${key('2')}${key('3')}${key('+','op plus')}
-        ${key('0')}${key('00')}${key('.')}${key('=','eq')}
+        ${key('⌫','bs')}${key('1')}${key('2')}${key('3')}${key('+','op')}
+        ${key('C/AC','ac')}${key('0')}${key('00')}${key('.')}${key('=','eq')}
       </div>
     </div>
     <p class="sbc-hint">সাবিহা ক্যালকু · যোগ–বিয়োগ–গুণ–ভাগ · % · √ · মেমোরি (MC/MR/M+/M−)</p>
@@ -11724,6 +11790,11 @@ function mechanicCalcHTML(){
 }
 function bindSabihaCalc(){
   SBC.display = '0'; SBC.expr=''; SBC.lastOp=null; SBC.waiting=false;
+  try{
+    document.querySelectorAll('.mechanic-portal').forEach(function(el){ el.classList.add('sbc-active'); });
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+  }catch(e){}
   sbcUpdateUI();
   const box = document.getElementById('sbcKeys');
   if(!box || box._sbcBound) return;
@@ -11747,12 +11818,7 @@ function bindSabihaCalc(){
       else if(k === '/'){ sbcPress('÷'); ev.preventDefault(); }
       else if(k === 'Enter' || k === '='){ sbcPress('='); ev.preventDefault(); }
       else if(k === 'Escape' || k === 'Delete'){ sbcPress('C/AC'); ev.preventDefault(); }
-      else if(k === 'Backspace'){
-        if(SBC.display === 'Error' || SBC.waiting){ sbcClear(); }
-        else if(SBC.display.length <= 1){ SBC.display = '0'; sbcUpdateUI(); }
-        else { SBC.display = SBC.display.slice(0,-1); sbcUpdateUI(); }
-        ev.preventDefault();
-      }
+      else if(k === 'Backspace'){ sbcBackspace(); ev.preventDefault(); }
       else if(k === '%'){ sbcPress('%'); ev.preventDefault(); }
     });
   }
@@ -11809,6 +11875,11 @@ ROUTES.mechanicDashboard = function(){
   }
   if(mechanicTab === 'calc'){
     try{ bindSabihaCalc(); }catch(e){ console.error(e); }
+  } else {
+    try{
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }catch(e){}
   }
   if(mechanicTab === 'tourbill'){
     bindTourBillEvents();
