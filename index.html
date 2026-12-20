@@ -18593,28 +18593,15 @@ function dealerInfo(id){
 
 function visibleVouchers(){
   const a=actor();
-  if(a && a.role==='partsEngineer'){
-    // ইঞ্জিনিয়ার: শুধু নিজের অধীন পার্টির ভাউচার
+  // ★ ব্যালেন্স সত্যের উৎস = ওই পার্টির সব Voucher (কে তৈরি করেছে তা নয়)।
+  // রোল দিয়ে শুধু কোন পার্টি লিস্টে আসবে (ledgerDealers) — একই পার্টির ব্যালেন্স
+  // Admin ও Engineer-এ আলাদা হওয়া উচিত নয়। আগে admin PE-voucher বাদ দিত বলে
+  // একই কাস্টমারে Admin 98113 / Engineer 77113-এর মতো অমিল হতো।
+  if(a && (a.role==='partsEngineer' || a.role==='admin')){
     const ids=new Set(ledgerDealers().map(u=>String(u.id)));
-    return LG.vouchers.filter(v=>ids.has(String(v.dealerId)));
+    return (LG.vouchers||[]).filter(v=>ids.has(String(v.dealerId)));
   }
-  if(a && a.role==='admin'){
-    const ids=new Set(ledgerDealers().map(u=>String(u.id)));
-    if(LG.ui.peScope){
-      // অ্যাডমিন → PE Due List: শুধু PE হিসাব
-      return LG.vouchers.filter(v=>{
-        const id=String(v.dealerId);
-        if(ids.has(id)) return true;
-        return v.createdByRole==='partsEngineer';
-      });
-    }
-    // অ্যাডমিন ডিলার ডিউ: ইঞ্জিনিয়ার রোলের টাকা/ভাউচার সম্পূর্ণ বাদ
-    return LG.vouchers.filter(v=>{
-      if(v.createdByRole==='partsEngineer') return false;
-      return ids.has(String(v.dealerId));
-    });
-  }
-  return LG.vouchers;
+  return LG.vouchers||[];
 }
 
 /* ------------------------------ data load ------------------------------ */
