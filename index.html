@@ -10628,13 +10628,56 @@ function viewMechanicTourBills(mechanicId){
         <button type="button" class="btn btn-ghost btn-sm" id="tbRangeAll">সব তারিখ</button>
         <span class="hint" id="tbRangeHint">${payload ? (payload.billCount+' টি জমা · '+dayCount+' দিন') : 'কোনো ডেটা নেই'}</span>
       </div>
-      <div id="tbAdminDayBills" style="margin:12px 0"></div>
-      <div id="tbAdminEditHost" style="margin-top:12px"></div>
-      <div id="tbCombinedPreview">${tbCombinedPreviewHTML(payload)}</div>
+      <div class="tb-admin-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0;border-bottom:2px solid var(--line);padding-bottom:0">
+        <button type="button" class="btn btn-ghost btn-sm tb-admin-tab active" id="tbTabViewBtn" data-tab="view" style="border-radius:10px 10px 0 0;border-bottom:none;margin-bottom:-2px;background:var(--card);border:1.5px solid var(--line);border-bottom:2px solid var(--card);font-weight:800">📋 Tour Bill View</button>
+        <button type="button" class="btn btn-ghost btn-sm tb-admin-tab" id="tbTabEditBtn" data-tab="edit" style="border-radius:10px 10px 0 0;border-bottom:none;margin-bottom:-2px;opacity:.85">✏️ Edit Tour Bill</button>
+      </div>
+      <div id="tbAdminTabView" class="tb-admin-tab-panel" style="margin:0;padding-top:12px">
+        <div id="tbCombinedPreview">${tbCombinedPreviewHTML(payload)}</div>
+      </div>
+      <div id="tbAdminTabEdit" class="tb-admin-tab-panel" style="display:none;margin:0;padding-top:12px">
+        <div id="tbAdminDayBills" style="margin:0 0 12px"></div>
+        <div id="tbAdminEditHost" style="margin:0">
+          <div class="empty" style="padding:18px;border:1px dashed var(--line);border-radius:12px">উপরের লিস্ট থেকে <b>Edit Tour Bill</b> চাপলে এখানে এডিট ফর্ম খুলবে।</div>
+        </div>
+      </div>
     </div>`);
     const main=document.querySelector('.admin-home-main');
     if(main){ main.style.maxWidth='100%'; main.style.width='100%'; }
     try{ tbAdminRenderDayBillList(mid); }catch(e){ console.warn(e); }
+    (function wireTbAdminTabs(){
+      function showTab(which){
+        const v=document.getElementById('tbAdminTabView');
+        const e=document.getElementById('tbAdminTabEdit');
+        const bv=document.getElementById('tbTabViewBtn');
+        const be=document.getElementById('tbTabEditBtn');
+        if(!v||!e) return;
+        const isEdit = which==='edit';
+        v.style.display = isEdit ? 'none' : '';
+        e.style.display = isEdit ? '' : 'none';
+        if(bv){
+          bv.classList.toggle('active', !isEdit);
+          bv.style.fontWeight = isEdit ? '600' : '800';
+          bv.style.background = isEdit ? 'transparent' : 'var(--card)';
+          bv.style.border = isEdit ? '1.5px solid transparent' : '1.5px solid var(--line)';
+          bv.style.borderBottom = isEdit ? '2px solid transparent' : '2px solid var(--card)';
+          bv.style.opacity = isEdit ? '.85' : '1';
+        }
+        if(be){
+          be.classList.toggle('active', isEdit);
+          be.style.fontWeight = isEdit ? '800' : '600';
+          be.style.background = isEdit ? 'var(--card)' : 'transparent';
+          be.style.border = isEdit ? '1.5px solid var(--line)' : '1.5px solid transparent';
+          be.style.borderBottom = isEdit ? '2px solid var(--card)' : '2px solid transparent';
+          be.style.opacity = isEdit ? '1' : '.85';
+        }
+      }
+      window._tbAdminShowTab = showTab;
+      const bv=document.getElementById('tbTabViewBtn');
+      const be=document.getElementById('tbTabEditBtn');
+      if(bv) bv.onclick=()=>showTab('view');
+      if(be) be.onclick=()=>showTab('edit');
+    })();
     const back=document.getElementById('tbViewBack');
     if(back) back.onclick=()=>{ tbAdminViewMechanicId=''; adminTab='tourBills'; go('adminDashboard'); };
     const apply=()=>{
@@ -10731,8 +10774,8 @@ function tbAdminRenderDayBillList(mechanicId){
     return;
   }
   box.innerHTML = `<div class="card" style="margin:0;border:1px solid var(--line);padding:12px">
-    <h4 style="margin:0 0 8px">✏️ দিনভিত্তিক বিল · মেকানিক এডিট পেজ</h4>
-    <p class="hint" style="margin:0 0 10px">নিচের <b>এডিট</b> চাপলে মেকানিকের মতোই একই এডিট টেবিল খুলবে — রো এডিট করে সংরক্ষণ করা যাবে।</p>
+    <h4 style="margin:0 0 8px">📅 দিনভিত্তিক বিল লিস্ট</h4>
+    <p class="hint" style="margin:0 0 10px">নিচের <b>Edit Tour Bill</b> চাপলে <b>Edit Tour Bill</b> ট্যাবে মেকানিকের মতো এডিট টেবিল খুলবে — রো এডিট করে সংরক্ষণ করা যাবে।</p>
     <div class="tb-mybills-list">${bills.map(b=>{
       const ymd = (typeof tbBillDateYmd==='function') ? tbBillDateYmd(b) : (b.billDateYmd||'');
       const label = b.billDate || ((typeof tbYmdToLabel==='function') ? tbYmdToLabel(ymd) : ymd) || '—';
@@ -10747,8 +10790,7 @@ function tbAdminRenderDayBillList(mechanicId){
           <div class="hint">জমা: ${escHtml(when)} · ৳${escHtml(total)} · ID: ${escHtml(String(b.id||'').slice(0,12))}</div>
         </div>
         <div class="tb-my-actions">
-          <button type="button" class="btn btn-ghost btn-sm tb-btn-edit-view" data-bid="${escHtml(String(b.id))}" onclick="adminEditTourBill(this.getAttribute('data-bid'))">✏️ এডিট / দেখুন</button>
-          ${locked?'':'<button type="button" class="btn btn-ghost btn-sm" data-bid="'+escHtml(String(b.id))+'" onclick="tbPrintAdminBill(this.getAttribute(\'data-bid\'))">🖨️</button>'}
+          <button type="button" class="btn btn-ghost btn-sm tb-btn-edit-view" data-bid="${escHtml(String(b.id))}" onclick="adminEditTourBill(this.getAttribute('data-bid'))">✏️ Edit Tour Bill</button>
         </div>
       </div>`;
     }).join('')}</div>
@@ -10764,6 +10806,7 @@ function adminEditTourBill(billId){
     alert('Tour Bill পাওয়া যায়নি। Refresh করে আবার চেষ্টা করুন।');
     return;
   }
+  try{ if(typeof window._tbAdminShowTab==='function') window._tbAdminShowTab('edit'); }catch(e){}
   if(!host){
     // full page fallback
     const app=document.getElementById('app');
