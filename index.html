@@ -18891,23 +18891,50 @@ async function writeAudit(action, details, extra){
 }
 
 /* ------------------------------ admin utilities ------------------------------ */
+/** Due List / KPI যে voucher scope দেখায়, mismatch ও recalc-ও একই scope ব্যবহার করবে।
+ *  Admin ডিলার ভিউতে PE-created voucher বাদ; PE / peScope-এ নিজ নিজ scope।
+ *  না হলে UI-তে ৳X দেখায় কিন্তু সংরক্ষিত Y থেকে যায় — Recalculate "সমাধান" করে না। */
+function vouchersForBalanceScope(dealerId){
+  const id=String(dealerId||'');
+  const scoped=(typeof visibleVouchers==='function' ? visibleVouchers() : (LG.vouchers||[]))
+    .filter(v=>String(v.dealerId)===id);
+  if(scoped.length) return scoped;
+  // scope-এ কিছু না থাকলে (edge) — সেই ডিলারের সব voucher
+  return (LG.vouchers||[]).filter(v=>String(v.dealerId)===id);
+}
 function mismatches(){
-  const agg=aggregate(LG.vouchers), out=[];
+  const vs=(typeof visibleVouchers==='function' ? visibleVouchers() : (LG.vouchers||[]));
+  const agg=aggregate(vs), out=[];
+  const scopeIds=new Set((typeof ledgerDealers==='function' ? ledgerDealers() : []).map(u=>String(u.id)));
+  // শুধু বর্তমান Due List scope-এর পার্টি + যেসব summary আছে কিন্তু voucher নেই
   const ids=new Set(Object.keys(agg).concat(Object.keys(LG.summaries||{})));
   ids.forEach(id=>{
-    const calc=(agg[id]&&agg[id].balance)||0, st=LG.summaries[id]; const stored=st?Number(st.balancePaisa)||0:0;
-    if(calc!==stored) out.push({dealerId:id, calc, stored});
+    if(scopeIds.size && !scopeIds.has(String(id))) return;
+    const calc=(agg[id]&&agg[id].balance)||0;
+    const st=LG.summaries[id];
+    const stored=st?Number(st.balancePaisa)||0:0;
+    if(calc!==stored) out.push({dealerId:String(id), calc, stored});
   });
   return out;
 }
 async function recalcDealer(dealerId){
   if(!isAdmin()) throw E('FORBIDDEN','শুধু Admin');
-  const mine=LG.vouchers.filter(v=>String(v.dealerId)===String(dealerId));
-  let s=blankSummary(); mine.slice().sort(cmpVouchers).forEach(v=>{ s=applySummary(s,v,+1); });
+  const id=String(dealerId||'');
+  const mine=vouchersForBalanceScope(id);
+  let s=blankSummary();
+  mine.slice().sort(cmpVouchers).forEach(v=>{ s=applySummary(s,v,+1); });
   s.updatedAt=Date.now();
-  await withTimeout(R('dealers/'+dealerId).set(s));
-  await writeAudit('RECALCULATE','সারাংশ Voucher থেকে পুনর্গণনা — ব্যালেন্স '+num(s.balancePaisa),{dealerId:String(dealerId),balanceAfterPaisa:s.balancePaisa});
-  LG.summaries[dealerId]=s;
+  // পুরনো summary-তে অতিরিক্ত ফিল্ড থাকলে balance/txn ফিল্ডগুলোই ঠিক করি
+  try{
+    const prevSnap=await withTimeout(R('dealers/'+id).once('value'),12000);
+    const prev=(prevSnap&&prevSnap.val&&prevSnap.val())||null;
+    if(prev && typeof prev==='object'){
+      s=Object.assign({}, prev, s);
+    }
+  }catch(e){ /* offline / missing — blank থেকে লিখব */ }
+  await withTimeout(R('dealers/'+id).set(s));
+  await writeAudit('RECALCULATE','সারাংশ Voucher থেকে পুনর্গণনা — ব্যালেন্স '+num(s.balancePaisa),{dealerId:id,balanceAfterPaisa:s.balancePaisa,voucherCount:mine.length});
+  LG.summaries[id]=s;
 }
 async function setPermission(peId, lvl){
   if(!isAdmin()) throw E('FORBIDDEN','শুধু Admin');
@@ -20364,10 +20391,22 @@ function openLedger(id){
   render();
 }
 async function recalcAll(){
-  if(!confirm('সংরক্ষিত ব্যালেন্স Voucher থেকে পুনর্গণনা করে ঠিক করা হবে (Voucher অপরিবর্তিত থাকবে)। চালিয়ে যাবেন?')) return;
+  if(!confirm('সংরক্ষিত ব্যালেন্স Voucher থেকে পুনর্গণনা করে ঠিক করা হবে (Voucher অপরিবর্তিত থাকবে)।\nDue List যে হিসাব দেখায়, সেই একই Voucher দিয়ে মিলানো হবে। চালিয়ে যাবেন?')) return;
   try{
-    for(const m of mismatches()) await recalcDealer(m.dealerId);
-    await loadAll(); render(); toast('✅ ব্যালেন্স মিলিয়ে নেওয়া হয়েছে');
+    const list=mismatches().slice();
+    if(!list.length){ toast('✅ সব ব্যালেন্স ইতিমধ্যে মিলে আছে'); return; }
+    let ok=0, fail=0; const errors=[];
+    for(const m of list){
+      try{ await recalcDealer(m.dealerId); ok++; }
+      catch(err){ fail++; errors.push(String(m.dealerId)+': '+(err&&err.message?err.message:err)); }
+    }
+    try{ await loadAll(); }catch(e){ console.warn('loadAll after recalc', e); }
+    try{ render(); }catch(e){ try{ if(typeof renderDueResults==='function') renderDueResults(); }catch(e2){} }
+    if(fail){
+      alert('✅ '+ok+'টি ঠিক হয়েছে, ❌ '+fail+'টি ব্যর্থ\n'+(errors.slice(0,5).join('\n')));
+    } else {
+      toast('✅ '+ok+'টি ডিলারের ব্যালেন্স মিলিয়ে নেওয়া হয়েছে');
+    }
   }catch(e){ alert('❌ '+friendlyError(e)); }
 }
 async function changePerm(peId, selectEl){
