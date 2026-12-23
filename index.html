@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-20-calc-noscroll-bs.93';
+window.APP_VERSION = '2026-12-23-qs-prev-due-adv.106';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -3080,8 +3080,42 @@ window.APP_VERSION = '2026-12-20-calc-noscroll-bs.93';
     .memo-print-sheet{border:none;max-width:none;padding:0;}
   }
 
-  /* ================= Memo Invoice (Excel-style) — modal preview ================= */
-  .mi-sheet{background:#fff;color:#111;padding:4px 2px 8px}
+  /* ================= Memo Invoice / Sales Memo (design match) — modal preview ================= */
+  .mi-sheet,.sm-sheet{background:#fff;color:#111;padding:0;border:1px solid #dbe3f0;border-radius:12px;overflow:hidden}
+  .sm-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:linear-gradient(90deg,#0b3a8a 0%,#1e5bb8 55%,#3b82f6 100%);color:#fff}
+  .sm-brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .sm-logo{height:40px;width:auto;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
+  .sm-logo-fallback{width:40px;height:40px;border-radius:10px;background:#fff;color:#1e4fb8;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;flex-shrink:0}
+  .sm-company{font-size:18px;font-weight:800;line-height:1.1}
+  .sm-company span{color:#fbbf24}
+  .sm-tag{font-size:9.5px;opacity:.9;margin-top:2px}
+  .sm-title-badge{font-size:16px;font-weight:900;letter-spacing:.6px;background:rgba(255,255,255,.16);padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);white-space:nowrap}
+  .sm-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:10px 12px;border-bottom:1px solid #e5eaf2;position:relative}
+  .sm-meta-grid::before{content:"";position:absolute;left:50%;top:10px;bottom:10px;width:1.5px;background:#c5d0e3;transform:translateX(-50%);border-radius:1px}
+  .sm-meta-left{padding-right:16px}
+  .sm-meta-right{padding-left:16px}
+  .sm-row{display:grid;grid-template-columns:108px 10px 1fr;column-gap:4px;align-items:start;margin:3px 0;font-size:12.5px}
+  .sm-meta-right .sm-row{grid-template-columns:120px 10px 1fr}
+  .sm-lab{color:#1e4fb8;font-weight:700;min-width:0}
+  .sm-colon{color:#1e4fb8;font-weight:700;text-align:left;line-height:inherit}
+  .sm-val{color:#111;word-break:break-word;min-width:0}
+  .sm-pill{display:inline-block;background:#e8f0fe;border:1px solid #c7d7f5;border-radius:8px;padding:2px 8px;font-weight:700}
+  .sm-table th{background:#1e4fb8 !important;color:#fff !important;border-color:#163a8a !important}
+  .sm-table td{border-color:#cfd8e6 !important}
+  .sm-table tfoot td{background:#f8fbff}
+  .sm-table tr.sm-net td{background:#1e4fb8 !important;color:#fff !important}
+  .sm-bottom{display:flex;justify-content:space-between;gap:12px;padding:12px;align-items:flex-start;flex-wrap:wrap}
+  .sm-terms{flex:1;min-width:200px;background:#f0f6ff;border:1px solid #d4e3fb;border-radius:12px;padding:10px 12px}
+  .sm-terms-title{font-weight:800;color:#1e4fb8;margin-bottom:6px;font-size:13px}
+  .sm-terms ul{margin:0;padding-left:0;list-style:none;font-size:12px;line-height:1.5;color:#1f2937}
+  .sm-terms li{position:relative;padding-left:24px;margin:5px 0}
+  .sm-terms li::before{content:"👉";position:absolute;left:0;top:0;font-size:13px;line-height:1.45}
+  .sm-sign{width:170px;text-align:center;padding-top:20px;flex-shrink:0}
+  .sm-sign-line{border-bottom:1.5px solid #334155;height:32px;margin-bottom:6px}
+  .sm-sign-lab{font-size:12px;color:#334155;font-weight:700}
+  .sm-sign-co{font-size:12.5px;font-weight:800;color:#7c3aed;margin-top:2px}
+  .sm-footer{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;align-items:center;padding:9px 10px;background:linear-gradient(90deg,#0b3a8a,#1e5bb8);color:#fff;font-size:11px}
+  .sm-foot-tag{font-weight:700}
   .mi-header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #12233d}
   .mi-logo{max-height:48px;margin-bottom:4px}
   .mi-company{font-weight:800;font-size:18px;color:#12233d}
@@ -3090,6 +3124,13 @@ window.APP_VERSION = '2026-12-20-calc-noscroll-bs.93';
   .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:13px;flex-wrap:wrap}
   .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:3px}
   .mi-meta-right{text-align:right}
+  @media(max-width:560px){
+    .sm-meta-grid{grid-template-columns:1fr}
+    .sm-meta-grid::before{display:none}
+    .sm-meta-left,.sm-meta-right{padding-left:0;padding-right:0}
+    .sm-title-badge{font-size:13px;padding:6px 10px}
+    .sm-company{font-size:15px}
+  }
   /* Memo table — Excel-style grid (screenshot design) */
   .mi-table{width:100%;border-collapse:collapse;border-spacing:0;margin-bottom:10px;font-size:12.5px;min-width:560px;table-layout:fixed}
   .mi-table col.mi-c1{width:6%}.mi-table col.mi-c2{width:18%}.mi-table col.mi-c3{width:32%}
@@ -6772,7 +6813,7 @@ function applyMemoLang(){
 // অন্য কোনো Dealer-এর তথ্য কখনো এখানে আসে না (session-bound)।
 function dealerHeaderInfo(u){
   if(!u) return {name:'-', mobile:'-', address:''};
-  const addr = u.address ? u.address : [u.upazila, u.district].filter(Boolean).join(', ');
+  const addr = u.address || u.shopAddress || u.territory || [u.upazila, u.district].filter(Boolean).join(', ');
   return {name:u.name||'-', mobile:u.phone||'-', address:addr||''};
 }
 // ডিলারের নামের শুরুতে আগে থেকে "M/S" থাকলে দ্বিতীয়বার যোগ করবে না (M/S M/S বাগ ঠিক করার জন্য)
@@ -7036,9 +7077,28 @@ function initAdminSidebarState(){
     document.body.style.minHeight = '100vh';
   }catch(e){}
 }
+function adminQuickSalesOrders(){
+  try{ if(window.DLG && DLG._t && DLG._t.LG) DLG._t.LG.ui.peScope = false; }catch(e){}
+  try{ adminTab = 'dealerLedger'; }catch(e){}
+  try{ go('adminDashboard'); }catch(e){}
+  // DLG.wire() শেষ হওয়ার পর নতুন লেনদেন + পার্টস সেলস মেমো খুলুন
+  setTimeout(function(){
+    try{
+      if(window.DLG && typeof DLG.openEntry === 'function'){
+        DLG.openEntry('', { type:'SALE', openPartsMemo:true });
+      } else {
+        alert('দেনা-পাওনা মডিউল এখনো প্রস্তুত নয় — আবার চেষ্টা করুন');
+      }
+    }catch(err){
+      console.warn('adminQuickSalesOrders', err);
+      alert('নতুন লেনদেন খোলা যায়নি');
+    }
+  }, 400);
+}
 function adminSidebarHTML(activeKey){
   const items = [
     ['home','🏠','হোম', "adminTab=null;go('adminDashboard')"],
+    ['quickSales','⚡','Quick Sales Orders', "adminQuickSalesOrders()"],
     ['tourBills','🧾','Tour Bill Receive Report', "adminTab='tourBills';go('adminDashboard')"],
     ['battery','🔋','Battery Warranty Check', "adminTab='battery';go('adminDashboard')"],
     ['parts','⚙️','পার্টস ম্যানেজমেন্ট', "adminTab='parts';go('adminDashboard')"],
@@ -15282,6 +15342,9 @@ ROUTES.adminDashboard = function(){
             <div class="admin-kpi"><div class="ic" style="background:#f3e8ff;">🧑‍🔧</div><div class="meta"><div class="lbl">Parts Engineer</div><div class="num">${(DB.partsEngineers||[]).length}</div><div class="sub">নিবন্ধিত</div></div></div>
           </div>
           <div class="admin-mod-grid">
+            <div class="admin-mod-card" onclick="adminTab='tourBills';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
+              <div class="ic" style="background:#fff7ed;">🧾</div><div class="body"><div class="ttl">Tour Bill Receive Report</div><div class="desc">মেকানিকদের জমা দেওয়া Tour Bill।</div></div><div class="arrow">›</div>
+            </div>
             <div class="admin-mod-card" onclick="adminTab='dashboard';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
               <div class="ic" style="background:#e0e7ff;">📊</div><div class="body"><div class="ttl">${t('dashboard')}</div><div class="desc">পরিসংখ্যান ও সারাংশ দেখুন।</div></div><div class="arrow">›</div>
             </div>
@@ -15313,9 +15376,6 @@ ROUTES.adminDashboard = function(){
             </div>
             <div class="admin-mod-card" onclick="adminTab='partsEngineers';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
               <div class="ic" style="background:#f3e8ff;">🧑‍🔧</div><div class="body"><div class="ttl">Parts Engineer</div><div class="desc">রিজিয়ন-ভিত্তিক ইঞ্জিনিয়ার ম্যানেজমেন্ট।</div></div><div class="arrow">›</div>
-            </div>
-            <div class="admin-mod-card" onclick="adminTab='tourBills';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
-              <div class="ic" style="background:#fff7ed;">🧾</div><div class="body"><div class="ttl">Tour Bill Receive Report</div><div class="desc">মেকানিকদের জমা দেওয়া Tour Bill।</div></div><div class="arrow">›</div>
             </div>
             <div class="admin-mod-card" onclick="adminTab='battery';go('adminDashboard');" ontouchstart="this.classList.add('touch-glow')" ontouchend="this.classList.remove('touch-glow')" ontouchcancel="this.classList.remove('touch-glow')">
               <div class="ic" style="background:#ecfeff;">🔋</div><div class="body"><div class="ttl">Battery Warranty Check</div><div class="desc">Serial No দিয়ে ওয়ারেন্টি চেক ও শিট আপলোড।</div></div><div class="arrow">›</div>
@@ -16324,8 +16384,13 @@ function openUserModal(user){
   const isEdit = !!user;
   const activesPe = DB.partsEngineers.filter(p=>p.active!==false);
   const defaultRole = isEdit ? (user&&user.role) : (adminUsersView==='mechanic' ? 'mechanic' : 'dealer');
+  const suggestedId = isEdit ? String(user.id) : String(typeof nextUserId!=='undefined'?nextUserId:'');
   openModal(`
     <h3>${isEdit?'ইউজারের তথ্য পরিবর্তন':'নতুন ডিলার/মেকানিক যোগ'}</h3>
+    <div class="field"><label>আইডি ${isEdit?'':' (ঐচ্ছিক — খালি রাখলে অটো)'}</label>
+      <input type="text" id="mUId" value="${escHtml(suggestedId)}" maxlength="40" placeholder="যেমন: 101 / D-12" autocomplete="off">
+      <p class="hint" style="margin:4px 0 0">${isEdit?'প্রয়োজনে আইডি বদলাতে পারেন (অন্য জায়গায় ব্যবহার হলে সাবধান)।':'খালি রাখলে সিস্টেম অটো আইডি দেবে। শুধু অক্ষর/সংখ্যা/_/- '}</p>
+    </div>
     <div class="field"><label>নাম</label><input type="text" id="mUName" value="${user?user.name:''}"></div>
     <div class="field"><label>মোবাইল নম্বর</label><input type="text" id="mUPhone" value="${user?user.phone:''}"></div>
     <div class="field"><label>পাসওয়ার্ড</label><input type="text" id="mUPw" value="${user && !pwIsHashed(user.password) ? user.password : ''}" placeholder="${user && pwIsHashed(user.password) ? 'অপরিবর্তিত রাখতে ফাঁকা রাখুন' : ''}"></div>
@@ -16408,7 +16473,11 @@ function openUserModal(user){
     let phoneClaimed = false;
     if(phoneChanged){
       // Database-level (Firebase) atomic লক — ownerId দিলে একই ইউজার নিজের পুরনো লক পুনরায় নিতে পারে
-      const userOwnerId = isEdit ? user.id : nextUserId;
+      const idPreview = String((document.getElementById('mUId')||{}).value||'').trim();
+      let userOwnerId = isEdit ? user.id : nextUserId;
+      if(!isEdit && idPreview){
+        userOwnerId = /^\d+$/.test(idPreview) ? Number(idPreview) : idPreview;
+      }
       phoneClaimed = await claimPhoneNumber(phone, {role, name, ownerId: userOwnerId});
       if(!phoneClaimed){
         saveBtn.disabled = false;
@@ -16416,17 +16485,54 @@ function openUserModal(user){
         return;
       }
     }
+    // Custom / editable ID
+    const idInputEl = document.getElementById('mUId');
+    let wantId = String(idInputEl && idInputEl.value != null ? idInputEl.value : '').trim();
+    if(wantId && !/^[A-Za-z0-9][A-Za-z0-9_\-]{0,39}$/.test(wantId)){
+      saveBtn.disabled = false;
+      errBox.style.display='block'; errBox.textContent='আইডি ১–৪০ অক্ষর; শুধু অক্ষর/সংখ্যা/_/- ; শুরুতে অক্ষর বা সংখ্যা';
+      return;
+    }
     if(isEdit){
       const prevPhone = user.phone;
       const prevPeName = user.peName || 'Unassigned';
+      const oldId = user.id;
+      if(wantId && String(wantId)!==String(oldId)){
+        const clash = (DB.users||[]).some(u=>u && String(u.id)===String(wantId) && String(u.id)!==String(oldId));
+        if(clash){ saveBtn.disabled=false; errBox.style.display='block'; errBox.textContent='এই আইডি অন্য ইউজারের — অন্যটা দিন'; return; }
+        user.id = /^\d+$/.test(wantId) ? Number(wantId) : wantId;
+        // Ledger vouchers/summaries যেগুলো পুরনো id ব্যবহার করে — best-effort migrate
+        try{
+          if(window.DLG && DLG._t && typeof fbDb!=='undefined'){
+            const ROOT='dealerLedger';
+            // local LG if loaded
+            try{
+              if(typeof LG!=='undefined' && LG.vouchers){
+                (LG.vouchers||[]).forEach(v=>{ if(String(v.dealerId)===String(oldId)) v.dealerId=String(user.id); });
+                if(LG.summaries && LG.summaries[oldId]){ LG.summaries[user.id]=LG.summaries[oldId]; delete LG.summaries[oldId]; }
+              }
+            }catch(e){}
+          }
+        }catch(e){}
+        try{ if(typeof nextUserId!=='undefined' && typeof user.id==='number' && user.id>=nextUserId) nextUserId=user.id+1; }catch(e){}
+      }
       Object.assign(user, {name,phone,password,role,peId,peName,region});
       if(role === 'dealer'){ user.district = district; user.upazila = upazila; user.address = address; delete user.territory; }
       if(role === 'mechanic'){ user.territory = territory; delete user.district; delete user.upazila; delete user.address; }
-      syncPush('editUser', {id:user.id, name,phone,password,role,peId,peName,region,district:user.district,upazila:user.upazila,address:user.address,territory:user.territory});
+      syncPush('editUser', {id:user.id, oldId:oldId, name,phone,password,role,peId,peName,region,district:user.district,upazila:user.upazila,address:user.address,territory:user.territory});
       if(prevPeName !== (peName||'Unassigned')) logHistory(`${name}-কে ${prevPeName} থেকে ${peName||'Unassigned'}-এ ট্রান্সফার করা হয়েছে`);
       if(phoneChanged && prevPhone) releasePhoneNumber(prevPhone);
     } else {
-      const newUser = {id: nextUserId++, name, phone, password, role, active:true, peId, peName, region};
+      let newId;
+      if(wantId){
+        const clash = (DB.users||[]).some(u=>u && String(u.id)===String(wantId));
+        if(clash){ saveBtn.disabled=false; errBox.style.display='block'; errBox.textContent='এই আইডি আগে থেকেই আছে — অন্যটা দিন'; return; }
+        newId = /^\d+$/.test(wantId) ? Number(wantId) : wantId;
+        try{ if(typeof newId==='number' && newId>=nextUserId) nextUserId=newId+1; }catch(e){}
+      } else {
+        newId = nextUserId++;
+      }
+      const newUser = {id: newId, name, phone, password, role, active:true, peId, peName, region};
       if(role === 'dealer'){ newUser.district = district; newUser.upazila = upazila; newUser.address = address; }
       if(role === 'mechanic'){ newUser.territory = territory; }
       DB.users.push(newUser);
@@ -18488,7 +18594,7 @@ function canEnter(type){ return allowedTypes().includes(type); }
 
 function allPartyList(){
   const users=((typeof DB!=='undefined' && DB.users)||[]).filter(u=>u && !u.pending && !isDeletedAccount(u))
-    .map(u=>({id:String(u.id), name:u.name||('Dealer '+u.id), phone:u.phone||'', address:u.address||u.shopAddress||'', kind:u.role==='mechanic'?'mechanic':'dealer', hasLogin:true, peId:u.peId, peName:u.peName||'', region:u.region||''}));
+    .map(u=>({id:String(u.id), name:u.name||('Dealer '+u.id), phone:u.phone||'', address:(u.address||u.shopAddress||u.territory||[u.upazila,u.district].filter(Boolean).join(', ')||''), kind:u.role==='mechanic'?'mechanic':'dealer', hasLogin:true, peId:u.peId, peName:u.peName||'', region:u.region||'', territory:u.territory||''}));
   // ডিলিট/হাইড করা লেজার পার্টি ডিউ লিস্টে আসবে না — ভাউচার/স্টেটমেন্ট ডেটা অপরিবর্তিত থাকে
   const parties=Object.keys(LG.parties||{}).map(k=>LG.parties[k]).filter(p=>p && p.id && !isDeletedAccount(p) && !p.hideFromDue)
     .map(p=>({id:String(p.id), name:p.name, phone:p.phone||'', address:p.address||'', kind:p.kind||'other', hasLogin:false, createdById:p.createdById, createdByRole:p.createdByRole}));
@@ -19783,6 +19889,187 @@ function entryDraftDiscard(){
   try{ showSavedToast('🗑️ Delete successful'); }catch(e){ try{ toast('🗑️ Delete successful'); }catch(e2){} }
 }
 
+
+/* ---------- Quick Sales Orders form helpers ---------- */
+function qsPartiesByKind(kind){
+  const all = (typeof ledgerDealers==='function' ? ledgerDealers() : []);
+  const k = String(kind||'dealer');
+  if(k==='dealer') return all.filter(p=>!p.kind || p.kind==='dealer');
+  if(k==='mechanic') return all.filter(p=>p.kind==='mechanic');
+  if(k==='customer') return all.filter(p=>p.kind==='customer' || p.kind==='other');
+  return all;
+}
+function qsFindPartyById(id){
+  const q=String(id||'').trim();
+  if(!q) return null;
+  const all = (typeof allPartyList==='function' ? allPartyList() : (typeof ledgerDealers==='function'?ledgerDealers():[]));
+  return all.find(p=>String(p.id)===q) || all.find(p=>String(p.id).toLowerCase()===q.toLowerCase()) || null;
+}
+function qsNameLabel(kind){
+  if(kind==='mechanic') return 'MECHANIC NAME';
+  if(kind==='customer') return 'CUSTOMER NAME';
+  return 'DEALER NAME';
+}
+function qsOnSalesTypeChange(){
+  const kind = (($('qsSalesType')||{}).value)||'dealer';
+  const lab = $('qsNameLabel');
+  if(lab) lab.textContent = qsNameLabel(kind);
+  const list = qsPartiesByKind(kind);
+  const sel = $('qsPartySelect');
+  const hid = $('dlgFDealer');
+  const cur = hid ? String(hid.value||'') : '';
+  if(sel){
+    sel.innerHTML = '<option value="">— Select —</option>' + list.map(p=>
+      '<option value="'+esc(String(p.id))+'" '+(String(p.id)===cur?'selected':'')+'>'+esc(p.name||'')+' (ID '+esc(String(p.id))+')</option>'
+    ).join('');
+  }
+  if(cur && !list.some(p=>String(p.id)===cur)){
+    if(hid) hid.value='';
+    qsClearAutofill();
+  } else if(cur){
+    qsFillFromParty(cur);
+  }
+  try{ entryPreview(); }catch(e){}
+}
+function qsClearAutofill(){
+  const set=(id,v)=>{ const el=$(id); if(el) el.value=v||''; };
+  set('qsContact',''); set('qsAddress',''); set('qsCustomerId','');
+}
+function qsFillFromParty(id){
+  const p = qsFindPartyById(id) || (typeof dealerInfo==='function' ? dealerInfo(id) : null);
+  if(!p){ qsClearAutofill(); return; }
+  const set=(id,v)=>{ const el=$(id); if(el) el.value=v||''; };
+  set('qsContact', p.phone||'');
+  const addr = p.address || p.territory || [p.upazila,p.district].filter(Boolean).join(', ') || '';
+  set('qsAddress', addr);
+  set('qsCustomerId', String(p.id||''));
+  const hid=$('dlgFDealer'); if(hid) hid.value=String(p.id);
+  const sel=$('qsPartySelect'); if(sel && String(sel.value)!==String(p.id)) sel.value=String(p.id);
+  const st=$('qsSalesType');
+  if(st && p.kind){
+    if(p.kind==='mechanic') st.value='mechanic';
+    else if(p.kind==='customer'||p.kind==='other') st.value='customer';
+    else st.value='dealer';
+    const lab=$('qsNameLabel'); if(lab) lab.textContent=qsNameLabel(st.value);
+  }
+  try{ entryPreview(); }catch(e){}
+}
+function qsOnPartySelect(){
+  const id = (($('qsPartySelect')||{}).value)||'';
+  const hid=$('dlgFDealer'); if(hid) hid.value=id;
+  if(id) qsFillFromParty(id); else qsClearAutofill();
+}
+function qsOnCustomerIdInput(){
+  const raw = String((($('qsCustomerId')||{}).value)||'').trim();
+  if(!raw){ return; }
+  const p = qsFindPartyById(raw);
+  if(!p){ return; }
+  const st=$('qsSalesType');
+  if(st){
+    if(p.kind==='mechanic') st.value='mechanic';
+    else if(p.kind==='customer'||p.kind==='other') st.value='customer';
+    else st.value='dealer';
+  }
+  qsOnSalesTypeChange();
+  const hid=$('dlgFDealer'); if(hid) hid.value=String(p.id);
+  const sel=$('qsPartySelect'); if(sel) sel.value=String(p.id);
+  qsFillFromParty(p.id);
+}
+async function qsFillAutoNumbers(){
+  // Memo No: DM-YYYYMMDD-### (daily serial) — preview only; counter not consumed until save
+  try{
+    const d = new Date();
+    const ymd = d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    const dateKey = (typeof memoDateKeyFromDate==='function')
+      ? memoDateKeyFromDate(d)
+      : (String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+String(d.getFullYear()).slice(-2));
+    let nextSerial = 1;
+    try{
+      if(typeof fbDb!=='undefined' && fbDb){
+        const snap = await fbDb.ref('memoCounters/'+dateKey).once('value');
+        nextSerial = (Number(snap.val())||0) + 1;
+      } else if(typeof DB!=='undefined' && DB.nextMemoNo){
+        nextSerial = Number(DB.nextMemoNo)||1;
+      }
+    }catch(e){}
+    const memo = 'DM-'+ymd+'-'+String(nextSerial).padStart(3,'0');
+    const elM = $('qsMemoNo'); if(elM) elM.value = memo;
+    const dlgM = $('dlgFMemo'); if(dlgM && !(dlgM.value||'').trim()) dlgM.value = memo;
+  }catch(e){ console.warn('qsFillAutoNumbers memo', e); }
+  // Invoice / Voucher preview: DL-###### (actual allocated on server at save)
+  try{
+    let n = 1;
+    try{
+      if(typeof R==='function'){
+        const snap = await R('counters/voucher').once('value');
+        n = (Number(snap.val())||0) + 1;
+      }
+    }catch(e){}
+    const inv = 'DL-'+String(n).padStart(6,'0');
+    const elI = $('qsInvoiceNo'); if(elI) elI.value = inv;
+    const dlgB = $('dlgFBill'); if(dlgB && !(dlgB.value||'').trim()) dlgB.value = inv;
+  }catch(e){ console.warn('qsFillAutoNumbers invoice', e); }
+}
+function qsBuildHeaderHTML(dealers, sel){
+  const today = (typeof todayISO==='function') ? todayISO() : new Date().toISOString().slice(0,10);
+  let defKind='dealer';
+  if(sel){
+    const p = qsFindPartyById(sel);
+    if(p && p.kind==='mechanic') defKind='mechanic';
+    else if(p && (p.kind==='customer'||p.kind==='other')) defKind='customer';
+  }
+  const list = qsPartiesByKind(defKind);
+  const nameLab = qsNameLabel(defKind);
+  const opts = list.map(p=>`<option value="${esc(String(p.id))}" ${String(p.id)===String(sel)?'selected':''}>${esc(p.name||'')} (ID ${esc(String(p.id))})</option>`).join('');
+  const p0 = sel ? (qsFindPartyById(sel)||{}) : {};
+  return `
+  <div class="qs-sheet" style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 12px;background:var(--card)">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;font-size:13px">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)">SALES TYPE</b>
+        <select id="qsSalesType" onchange="qsOnSalesTypeChange()" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit">
+          <option value="dealer" ${defKind==='dealer'?'selected':''}>Dealer</option>
+          <option value="mechanic" ${defKind==='mechanic'?'selected':''}>Mechanic</option>
+          <option value="customer" ${defKind==='customer'?'selected':''}>Customer</option>
+        </select>
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)">Sales DATE</b>
+        <input type="date" id="qsSalesDate" value="${esc(today)}" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#f8fafc;font-family:inherit" title="Server/local date" onchange="(function(){var d=document.getElementById('dlgFDate');var v=document.getElementById('qsSalesDate');if(d&&v)d.value=v.value;})()">
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)" id="qsNameLabel">${nameLab}</b>
+        <select id="qsPartySelect" onchange="qsOnPartySelect()" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit">
+          <option value="">— Select —</option>${opts}
+        </select>
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)">MEMO NO</b>
+        <input type="text" id="qsMemoNo" value="" placeholder="AUTO FROM SERVER" readonly style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#f8fafc;font-family:inherit">
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)">CONTACT NUMBER</b>
+        <input type="text" id="qsContact" value="${esc(p0.phone||'')}" readonly placeholder="AUTO FILL" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#f8fafc;font-family:inherit">
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)">Invoice Number</b>
+        <input type="text" id="qsInvoiceNo" value="" placeholder="AUTO GENERATE SERVER" readonly style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#f8fafc;font-family:inherit">
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)">ADDRESS</b>
+        <input type="text" id="qsAddress" value="${esc(p0.address||'')}" readonly placeholder="AUTO FILL" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#f8fafc;font-family:inherit">
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center">
+        <b style="color:var(--muted)">Customer ID</b>
+        <input type="text" id="qsCustomerId" value="${esc(sel||'')}" placeholder="ID দিলে অটো পূরণ" oninput="qsOnCustomerIdInput()" style="width:100%;padding:8px 10px;border:1.5px solid #ea580c;border-radius:8px;font-family:inherit;font-weight:700">
+      </div>
+    </div>
+  </div>
+  <select id="dlgFDealer" style="display:none" onchange="DLG.entryPreview()">
+    <option value="">—</option>${(dealers||[]).map(p=>`<option value="${esc(String(p.id))}" ${String(p.id)===String(sel)?'selected':''}>${esc(p.name||'')}</option>`).join('')}
+  </select>`;
+}
+
 function openEntry(dealerId, prefill){
   if(!allowedTypes().length){ alert('এন্ট্রি করার অনুমতি আপনার নেই'); return; }
   prefill=prefill||{};
@@ -19793,21 +20080,24 @@ function openEntry(dealerId, prefill){
   const types=allowedTypes();
   const existingDraft=entryDraftPeek();
   const draftWhen=existingDraft && existingDraft.savedAt ? new Date(existingDraft.savedAt).toLocaleString('bn-BD') : '';
+  const quickSales = !!(prefill && prefill.openPartsMemo);
+  const entryTitle = quickSales ? '⚡ Quick Sales Orders' : '➕ নতুন লেনদেন';
   modal(`
-    <h3 style="margin:0 0 12px">➕ নতুন লেনদেন</h3>
+    <h3 style="margin:0 0 12px">${entryTitle}</h3>
     <div id="dlgEntryDraftHint" class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px dashed var(--line);${existingDraft?'':'display:none'}">${existingDraft?('💾 সেভ করা ড্রাফট আছে'+(draftWhen?(' · '+draftWhen):'')+' — নিচের «ড্রাফট লোড» চাপুন'):''}</div>
-    <div class="field"><label>পার্টি (ডিলার / মেকানিক / কাস্টমার / অন্যান্য)</label><select id="dlgFDealer" onchange="DLG.entryPreview()">
-      <option value="">— নির্বাচন করুন —</option>${partyOptions(dealers,sel)}</select>${canCreateParty()?'<button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="DLG.openParty(\'entry\')">➕ নতুন পার্টি (কাস্টমার/অন্যান্য) যোগ করুন</button>':''}</div>
-    <div class="field">
+    ${quickSales ? qsBuildHeaderHTML(dealers, sel) : `<div class="field"><label>পার্টি (ডিলার / মেকানিক / কাস্টমার / অন্যান্য)</label><select id="dlgFDealer" onchange="DLG.entryPreview()">
+      <option value="">— নির্বাচন করুন —</option>${partyOptions(dealers,sel)}</select>${canCreateParty()?'<button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="DLG.openParty(\'entry\')">➕ নতুন পার্টি (কাস্টমার/অন্যান্য) যোগ করুন</button>':''}</div>`}
+    <div class="field" id="dlgFTypeField" style="${quickSales?'display:none':''}">
       <label>লেনদেনের ধরন</label>
       <div style="display:flex;gap:8px;align-items:center">
         <select id="dlgFType" onchange="DLG.entryTypeChanged()" style="flex:1;min-width:0">
-          ${types.map(k=>`<option value="${k}" ${prefill.type===k?'selected':''}>${esc(TYPES[k].bn)}</option>`).join('')}
+          ${types.map(k=>`<option value="${k}" ${(prefill.type|| (quickSales?'SALE':''))===k?'selected':''}>${esc(TYPES[k].bn)}</option>`).join('')}
         </select>
         <button type="button" id="dlgFPartsMemoBtn" class="btn btn-ghost btn-sm" style="display:none;flex:0 0 auto;min-width:40px;font-weight:900;font-size:18px" title="পার্টস সেলস মেমো" onclick="DLG.togglePartsMemo()">＋</button>
       </div>
       <p class="hint" id="dlgFPartsMemoHint" style="display:none;margin:4px 0 0">＋ চাপলে মেমো ছাড়া পার্টস সেলস লাইন খুলবে</p>
     </div>
+    ${quickSales ? '<input type="hidden" id="dlgFTypeHidden" value="SALE">' : ''}
     <div id="dlgFPartsMemoBox" style="display:none;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:rgba(15,23,42,.02);max-width:100%;overflow:hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
         <b style="font-size:14px">🧾 পার্টস সেলস মেমো</b>
@@ -19843,14 +20133,14 @@ function openEntry(dealerId, prefill){
     </div>
     <div class="field" id="dlgFSideBox" style="display:none"><label>দিক</label><select id="dlgFSide" onchange="DLG.entryPreview()">
       <option value="RECV">ডিলারের কাছে পাওনা (+)</option><option value="PAY">ডিলারকে দেনা/অগ্রিম (−)</option></select></div>
-    <div class="field"><label>তারিখ</label>
+    <div class="field" id="dlgFDateFieldWrap" style="${quickSales?'display:none':''}"><label>তারিখ</label>
       <div class="dlg-date-wrap" style="position:relative">
         <input type="text" id="dlgFDateView" readonly tabindex="-1" value="${esc(formatAppDateOnly(prefill.date||todayISO()))}" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);font:inherit;box-sizing:border-box;cursor:pointer">
         <input type="date" id="dlgFDate" max="${todayISO()}" value="${esc(prefill.date||todayISO())}" onchange="DLG.syncEntryDateView()" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0.02;cursor:pointer;border:0;padding:0;margin:0">
       </div>
       <p class="hint" style="margin:4px 0 0">যেমন: 03 Nov 2026 — ক্যালেন্ডার থেকে বাছুন</p>
     </div>
-    <div class="field"><label>পরিমাণ (৳)</label><input type="text" inputmode="decimal" id="dlgFAmount" placeholder="যেমন 25000.50" value="${esc(prefill.amount||'')}" oninput="DLG.entryPreview()"></div>
+    <div class="field" id="dlgFAmountBox" style="${quickSales?'display:none':''}"><label>পরিমাণ (৳)</label><input type="text" inputmode="decimal" id="dlgFAmount" placeholder="যেমন 25000.50" value="${esc(prefill.amount||'')}" oninput="DLG.entryPreview()"></div>
     <div class="field" id="dlgFMethodBox"><label>Payment Method</label><select id="dlgFMethod" onchange="DLG.entryMethodChanged()">${METHOD_OPTS.map(m=>`<option value="${m.v}" ${(prefill.method===m.v||normalizeMethodCode(prefill.method)===m.v)?'selected':''}>${esc(m.label)}</option>`).join('')}</select></div>
     <div class="field" id="dlgFBankBranchBox" style="display:none"><label>শাখার নাম <span style="color:#c23b3b">*</span></label><input type="text" id="dlgFBankBranch" maxlength="80" placeholder="যেমন: বরিশাল শাখা" value="${esc(prefill.bankBranch||'')}"></div>
     <div class="field" id="dlgFFundKindBox" style="display:none"><label>ধরন <span style="color:#c23b3b">*</span></label><select id="dlgFFundKind">
@@ -19859,7 +20149,7 @@ function openEntry(dealerId, prefill){
     </select>
     <p class="hint" style="margin:4px 0 0">Fund Transfer-এর জন্য: ডিলার / কাস্টমার / মেকানিক / অন্যান্য</p></div>
     <div class="field" id="dlgFTrxBox" style="display:none"><label>ট্রানজেকশন আইডি (TrxID) <span style="color:#64748b;font-weight:500">(ঐচ্ছিক)</span></label><input type="text" id="dlgFTrxId" maxlength="40" placeholder="Fund Transfer / ব্যাংক / MFS TrxID" value="${esc(prefill.trxId||'')}"></div>
-    <div class="field" id="dlgFDescBox"><label for="dlgFDesc" id="dlgFDescLabel">বিবরণ (Description)</label><input type="text" id="dlgFDesc" maxlength="300" placeholder="যেমন: Invoice #123 / নগদ জমা" value="${esc(prefill.description||'')}"></div>
+    <div class="field" id="dlgFDescBox" style="${quickSales?'display:none':''}"><label for="dlgFDesc" id="dlgFDescLabel">বিবরণ (Description)</label><input type="text" id="dlgFDesc" maxlength="300" placeholder="যেমন: Invoice #123 / নগদ জমা" value="${esc(prefill.description||'')}"></div>
     <div class="field" id="dlgFMemoBox" style="display:none"><label id="dlgFMemoLabel">কোম্পানি মেমো নং (Company Memo No.)</label><input type="text" id="dlgFMemo" maxlength="40" placeholder="যেমন: CM-1025 / Memo-001" value="${esc(prefill.memoNo||'')}"></div>
     <div class="field" id="dlgFBillBox" style="display:none"><label id="dlgFBillLabel">বিল নং (ঐচ্ছিক)</label><input type="text" id="dlgFBill" maxlength="40" placeholder="খালি থাকলে Voucher নম্বর ব্যবহার হবে" value="${esc(prefill.billNo||'')}"></div>
     <div id="dlgFMsgBox" style="display:none;border:1px dashed var(--line);border-radius:10px;padding:10px;margin:6px 0">
@@ -19878,15 +20168,76 @@ function openEntry(dealerId, prefill){
       <button type="button" class="btn btn-ghost" style="flex:1 1 90px;${!existingDraft?'display:none;':''}color:#c23b3b" id="dlgEntryDraftDelBtn" onclick="DLG.entryDraftDiscard()">🗑️ ড্রাফট</button>
       <button class="btn btn-primary" style="flex:1 1 120px" id="dlgFSave" onclick="DLG.submitEntry()">💾 সেভ করুন</button>
     </div>
-    <p class="hint" style="margin:8px 0 0">অসম্পূর্ণ সেলস মেমো থাকলে <b>ড্রাফট সেভ</b> চাপুন — পরে নতুন লেনদেন খুলে <b>ড্রাফট লোড</b> দিয়ে চালিয়ে যেতে পারবেন।</p>`);
+    ${quickSales
+      ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn btn-ghost" style="flex:1 1 140px;border-color:#15803d;color:#15803d;font-weight:700" onclick="qsShowPrevAdvance()">পূর্ববর্তী অগ্রিম</button>
+          <button type="button" class="btn btn-ghost" style="flex:1 1 140px;border-color:#c2410c;color:#c2410c;font-weight:700" onclick="qsShowPrevDue()">পূর্ববর্তী পাওনা</button>
+        </div>`
+      : `<p class="hint" style="margin:8px 0 0">অসম্পূর্ণ সেলস মেমো থাকলে <b>ড্রাফট সেভ</b> চাপুন — পরে নতুন লেনদেন খুলে <b>ড্রাফট লোড</b> দিয়ে চালিয়ে যেতে পারবেন।</p>`}`);
   entryTypeChanged();
   if(prefill && prefill.openPartsMemo){
     try{
-      const t=$('dlgFType'); if(t){ t.value='SALE'; entryTypeChanged(); }
+      const t=$('dlgFType'); if(t){ t.value='SALE'; }
+      const tf=$('dlgFTypeField'); if(tf) tf.style.display='none';
+      entryTypeChanged();
+      const btn=$('dlgFPartsMemoBtn'); if(btn) btn.style.display='none';
+      const hint=$('dlgFPartsMemoHint'); if(hint) hint.style.display='none';
+      // Memo-only: hide amount / description / company memo / bill / message / balance preview
+      ['dlgFAmountBox','dlgFDescBox','dlgFMemoBox','dlgFBillBox','dlgFMsgBox','dlgFPreview','dlgFMethodBox'].forEach(function(id){
+        const el=$(id); if(el) el.style.display='none';
+      });
+      try{ qsOnSalesTypeChange(); }catch(e){}
+      if(sel){ try{ qsFillFromParty(sel); }catch(e){} }
+      try{
+        const qsD=$('qsSalesDate'), d=$('dlgFDate');
+        if(qsD && d){ d.value = qsD.value || d.value; }
+      }catch(e){}
+      try{ qsFillAutoNumbers(); }catch(e){}
       setTimeout(function(){ try{ togglePartsMemo(); }catch(e){} }, 30);
     }catch(e){}
   }
 }
+function qsSelectedPartyId(){
+  const hid=$('dlgFDealer');
+  if(hid && String(hid.value||'').trim()) return String(hid.value).trim();
+  const sel=$('qsPartySelect');
+  return sel ? String(sel.value||'').trim() : '';
+}
+function qsShowPrevDue(){
+  const id=qsSelectedPartyId();
+  if(!id){ alert('আগে ডিলার / মেকানিক / কাস্টমার সিলেক্ট করুন'); return; }
+  const info=(typeof dealerInfo==='function'?dealerInfo(id):null)||{};
+  const g=(typeof aggregate==='function' && typeof visibleVouchers==='function')
+    ? (aggregate(visibleVouchers())[id]||{balance:0})
+    : {balance:0};
+  const bal=Number(g.balance)||0;
+  const name=info.name||id;
+  if(bal>0) alert(name+'\nপূর্ববর্তী পাওনা: '+(typeof fmt==='function'?fmt(bal):bal));
+  else if(bal<0) alert(name+'\nপূর্ববর্তী পাওনা নেই\n(অগ্রিম আছে: '+(typeof fmt==='function'?fmt(-bal):-bal)+')');
+  else alert(name+'\nপূর্ববর্তী পাওনা: ০');
+}
+function qsShowPrevAdvance(){
+  const id=qsSelectedPartyId();
+  if(!id){ alert('আগে ডিলার / মেকানিক / কাস্টমার সিলেক্ট করুন'); return; }
+  const info=(typeof dealerInfo==='function'?dealerInfo(id):null)||{};
+  const g=(typeof aggregate==='function' && typeof visibleVouchers==='function')
+    ? (aggregate(visibleVouchers())[id]||{balance:0})
+    : {balance:0};
+  const bal=Number(g.balance)||0;
+  const name=info.name||id;
+  if(bal<0) alert(name+'\nপূর্ববর্তী অগ্রিম: '+(typeof fmt==='function'?fmt(-bal):-bal));
+  else if(bal>0) alert(name+'\nপূর্ববর্তী অগ্রিম নেই\n(পাওনা আছে: '+(typeof fmt==='function'?fmt(bal):bal)+')');
+  else alert(name+'\nপূর্ববর্তী অগ্রিম: ০');
+}
+window.qsOnSalesTypeChange=qsOnSalesTypeChange;
+window.qsOnPartySelect=qsOnPartySelect;
+window.qsOnCustomerIdInput=qsOnCustomerIdInput;
+window.qsFillFromParty=qsFillFromParty;
+window.qsFillAutoNumbers=qsFillAutoNumbers;
+window.qsSelectedPartyId=qsSelectedPartyId;
+window.qsShowPrevDue=qsShowPrevDue;
+window.qsShowPrevAdvance=qsShowPrevAdvance;
+
 function entryTypeChanged(){
   try{ syncEntryDateView(); }catch(e){}
   const t=$('dlgFType'); if(!t) return; const def=TYPES[t.value]||{};
@@ -19905,11 +20256,12 @@ function entryTypeChanged(){
     const descBox=$('dlgFDescBox'); if(descBox) descBox.style.display='';
   }
   const fk=$('dlgFFundKindBox'); if(fk) fk.style.display = 'none'; // Fund Transfer — ধরন অপশন আর লাগে না
-  const bb=$('dlgFBillBox'); if(bb) bb.style.display = ['DEPOSIT','HAND_CASH','SALE'].includes(t.value) ? '' : 'none';
-  const mm=$('dlgFMemoBox'); if(mm) mm.style.display = t.value==='SALE' ? '' : 'none';
+  const qsMemo = !!(document.getElementById('qsSalesType') || document.getElementById('qsPartySelect'));
+  const bb=$('dlgFBillBox'); if(bb) bb.style.display = (!qsMemo && ['DEPOSIT','HAND_CASH','SALE'].includes(t.value)) ? '' : 'none';
+  const mm=$('dlgFMemoBox'); if(mm) mm.style.display = (!qsMemo && t.value==='SALE') ? '' : 'none';
   const pBtn=$('dlgFPartsMemoBtn'); const pHint=$('dlgFPartsMemoHint'); const pBox=$('dlgFPartsMemoBox');
-  if(pBtn) pBtn.style.display = t.value==='SALE' ? '' : 'none';
-  if(pHint) pHint.style.display = t.value==='SALE' ? '' : 'none';
+  if(pBtn) pBtn.style.display = (!qsMemo && t.value==='SALE') ? '' : 'none';
+  if(pHint) pHint.style.display = (!qsMemo && t.value==='SALE') ? '' : 'none';
   if(pBox && t.value!=='SALE'){ pBox.style.display='none'; if(pBtn) pBtn.textContent='＋'; }
 
   const billLab=$('dlgFBillLabel');
@@ -19928,10 +20280,19 @@ function entryTypeChanged(){
   }
   const memoLab=$('dlgFMemoLabel');
   if(memoLab) memoLab.textContent='কোম্পানি মেমো নং (Company Memo No.)';
-  const mb=$('dlgFMsgBox'); if(mb) mb.style.display = (isMessageableType(t.value) && canMessage()) ? '' : 'none';
+  const mb=$('dlgFMsgBox'); if(mb) mb.style.display = (!qsMemo && isMessageableType(t.value) && canMessage()) ? '' : 'none';
+  if(qsMemo){
+    const ab=$('dlgFAmountBox'); if(ab) ab.style.display='none';
+    const db=$('dlgFDescBox'); if(db) db.style.display='none';
+    const pv=$('dlgFPreview'); if(pv) pv.style.display='none';
+    const meth=$('dlgFMethodBox'); if(meth) meth.style.display='none';
+  }
   setDescFieldByType(t.value);
   entryMethodChanged();
   entryPreview();
+  if(qsMemo){
+    const pv=$('dlgFPreview'); if(pv){ pv.style.display='none'; pv.innerHTML=''; }
+  }
 }
 function setDescFieldByType(type){
   const t=type||(($('dlgFType')&&$('dlgFType').value)||'');
@@ -20104,6 +20465,92 @@ function openPartsMemoPick(el, list, query){
       applyPartsMemoPick(idx);
     });
   }
+  // PC keyboard: ↑↓ navigate, Enter select, Esc close
+  function pmHighlight(i){
+    const btns=ov.querySelectorAll('.pm-pick-row');
+    if(!btns.length) return;
+    const n=btns.length;
+    let idx=Math.max(0, Math.min(n-1, i|0));
+    window._pmPickCtx.activeIdx=idx;
+    btns.forEach((b,j)=>{
+      if(j===idx){
+        b.style.background='#ecfdf5';
+        b.style.outline='2px solid #16a34a';
+        try{ b.scrollIntoView({block:'nearest'}); }catch(e){}
+      } else {
+        b.style.background='#fff';
+        b.style.outline='none';
+      }
+    });
+  }
+  window._pmPickCtx.activeIdx=0;
+  pmHighlight(0);
+  ov.tabIndex=-1;
+  ov.addEventListener('keydown', function(ev){
+    const btns=ov.querySelectorAll('.pm-pick-row');
+    if(!btns.length){ if(ev.key==='Escape'){ closePartsMemoPick(); } return; }
+    let i=window._pmPickCtx && window._pmPickCtx.activeIdx!=null ? window._pmPickCtx.activeIdx : 0;
+    if(ev.key==='ArrowDown'){ ev.preventDefault(); pmHighlight(i+1); }
+    else if(ev.key==='ArrowUp'){ ev.preventDefault(); pmHighlight(i-1); }
+    else if(ev.key==='Enter'){ ev.preventDefault(); applyPartsMemoPick(String(i)); }
+    else if(ev.key==='Escape'){ ev.preventDefault(); closePartsMemoPick(); try{ if(window._pmPickCtx&&window._pmPickCtx.el) window._pmPickCtx.el.focus(); }catch(e){} }
+  });
+  try{ ov.focus(); }catch(e){}
+}
+function onPartsMemoPartKeydown(el, ev){
+  if(!el || !ev) return;
+  const key=ev.key;
+  if(key!=='ArrowDown' && key!=='Enter') return;
+  const raw=String(el.value||'').trim();
+  if(!raw) return;
+  const qd=(typeof digitsOnly==='function'?digitsOnly(raw):raw.replace(/\D/g,''));
+  if((qd && qd.length<1) && raw.length<1) return;
+  // Down / Enter → open part pick list (PC)
+  if(key==='ArrowDown' || key==='Enter'){
+    ev.preventDefault();
+    clearTimeout(window._pmPartT);
+    try{
+      const list=findPartsByQuery(raw);
+      if(!list.length){
+        try{ if(typeof toast==='function') toast('কোনো পার্ট মিলেনি: '+raw, true); }catch(e){}
+        return;
+      }
+      // unique exact full partNo → apply & open next line
+      const exactFull=list.filter(p=>String(p.partNo||'').toLowerCase()===raw.toLowerCase());
+      if(exactFull.length===1 && list.length===1){
+        const part=exactFull[0];
+        const tr=el.closest('tr');
+        const fullNo=String(part.partNo||'').trim();
+        if(fullNo) el.value=fullNo;
+        if(tr){
+          const name=tr.querySelector('.pm-name');
+          const price=tr.querySelector('.pm-price');
+          const nm=part.name||part.partName||part.partsName||'';
+          if(name && nm) name.value=nm;
+          if(price){
+            const p=extractPartUnitPrice(part);
+            if(p!=null) price.value=String(p);
+          }
+        }
+        try{ recalcPartsMemo(); }catch(e){}
+        // next line open + focus part no
+        if(key==='ArrowDown'){
+          const body=$('dlgFPartsMemoBody');
+          if(body){
+            const rows=[].slice.call(body.querySelectorAll('tr'));
+            const idx=rows.indexOf(tr);
+            let next=rows[idx+1];
+            if(!next){ addPartsMemoRow(); next=body.querySelector('tr:last-child'); }
+            try{ const inp=next && next.querySelector('.pm-part'); if(inp) inp.focus(); }catch(e){}
+          }
+        }
+        return;
+      }
+      openPartsMemoPick(el, list, raw);
+    }catch(err){
+      console.error('onPartsMemoPartKeydown', err);
+    }
+  }
 }
 function onPartsMemoPartNo(el){
   const tr=el && el.closest('tr'); if(!tr) return;
@@ -20173,7 +20620,7 @@ function addPartsMemoRow(){
   const body=$('dlgFPartsMemoBody'); if(!body) return;
   const tr=document.createElement('tr');
   tr.innerHTML=`
-    <td><input type="text" class="pm-part" placeholder="Part No" style="width:100%;min-width:0;padding:5px 4px;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;text-align:center" onchange="DLG.onPartsMemoPartNo(this)" oninput="DLG.onPartsMemoPartNo(this)"></td>
+    <td><input type="text" class="pm-part" placeholder="Part No" style="width:100%;min-width:0;padding:5px 4px;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;text-align:center" onchange="DLG.onPartsMemoPartNo(this)" oninput="DLG.onPartsMemoPartNo(this)" onkeydown="DLG.onPartsMemoPartKeydown(this,event)"></td>
     <td><input type="text" class="pm-name" placeholder="Item name" style="width:100%;min-width:0;padding:5px 4px;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;text-align:center" oninput="DLG.recalcPartsMemo()"></td>
     <td><input type="text" inputmode="decimal" class="pm-qty" value="1" style="width:100%;min-width:0;padding:5px 3px;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;text-align:center" oninput="DLG.recalcPartsMemo()"></td>
     <td><input type="text" inputmode="decimal" class="pm-price" placeholder="0" style="width:100%;min-width:0;padding:5px 3px;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;text-align:center" oninput="DLG.recalcPartsMemo()"></td>
@@ -21296,6 +21743,148 @@ function extOpen(url){
   try{ const a=document.createElement('a'); a.href=url; if(/^https?:/.test(url)){ a.target='_blank'; a.rel='noopener'; } document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
 }
 
+
+/** Quick Sales / Memo Invoice — professional SALES MEMO sheet (matches design) */
+function qsSalesTypeLabel(info, v){
+  const k = String((info&&info.kind)||(v&&v.partyKind)||'').toLowerCase();
+  if(k==='mechanic') return 'Mechanic';
+  if(k==='customer'||k==='other') return 'Customer';
+  return 'Dealer';
+}
+function qsFmtDateDMY(d){
+  d=String(d||'').trim();
+  var m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return m[3]+'-'+m[2]+'-'+m[1];
+  if(/^\d{2}-\d{2}-\d{4}$/.test(d)) return d;
+  try{
+    var dt=new Date(d);
+    if(!isNaN(dt.getTime())){
+      var dd=String(dt.getDate()).padStart(2,'0'), mm=String(dt.getMonth()+1).padStart(2,'0');
+      return dd+'-'+mm+'-'+dt.getFullYear();
+    }
+  }catch(e){}
+  return d||'—';
+}
+function qsDispPartNo(pn){
+  pn=String(pn||'');
+  if(!pn) return '';
+  var parts=pn.split('.');
+  return parts.length>=2 ? parts[parts.length-1] : pn;
+}
+function buildSalesMemoSheetHtml(v, opts){
+  opts = opts||{};
+  const lines=Array.isArray(v.partsLines)?v.partsLines:[];
+  const info=(typeof dealerInfo==='function'?dealerInfo(v.dealerId):null)||{name:v.dealerName||'', phone:'', address:'', id:v.dealerId||''};
+  const company=(typeof companyName==='function'?companyName():'')||((DB.settings&&DB.settings.companyName)||'SaBiHa Soft');
+  const logo=(DB.settings&&DB.settings.logo)||'';
+  const companyPhone=(DB.settings&&(DB.settings.companyPhone||DB.settings.phone))||'01712-863183';
+  const companyAddr=(DB.settings&&(DB.settings.companyAddress||DB.settings.address))||'Rupatoli, Barishal';
+  const companyWeb=(DB.settings&&(DB.settings.website||DB.settings.companyWeb))||'www.sabihasoft.pages.dev';
+  let sumT=0, sumC=0, sumP=0;
+  const rowHtml=lines.length?lines.map((L,i)=>{
+    sumT+=Number(L.total||0); sumC+=Number(L.commission||0); sumP+=Number(L.payable!=null?L.payable:(Number(L.total||0)-Number(L.commission||0)));
+    return `<tr>
+      <td class="mi-c">${i+1}</td>
+      <td class="mi-c mono">${esc(qsDispPartNo(L.partNo))}</td>
+      <td class="mi-l">${esc(L.name||'')}</td>
+      <td class="mi-c">${esc(String(L.qty??''))}</td>
+      <td class="mi-r">${Number(L.price||0).toFixed(2)}</td>
+      <td class="mi-r"><b>${Number(L.total||0).toFixed(2)}</b></td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="6" class="mi-empty">লাইন আইটেম নেই — ${esc(v.description||'—')}</td></tr>`;
+  if(!lines.length){ sumP=(Number(v.amountPaisa||0)/100); sumT=sumP; }
+  const discount = Math.abs(sumC)||0;
+  const netAmt = sumP;
+  const salesType = qsSalesTypeLabel(info, v);
+  const partyLabel = salesType==='Mechanic' ? 'Mechanic Name' : (salesType==='Customer' ? 'Customer Name' : 'Dealer Name');
+  const codeLabel = salesType==='Mechanic' ? 'Mechanic Code' : (salesType==='Customer' ? 'Customer Code' : 'Dealer Code');
+  const memoNo = String(v.memoNo||'').trim() || String(v.billNo||'').trim() || String(v.voucherNo||'—');
+  const dateStr = qsFmtDateDMY(v.date);
+  const phone = info.phone || '—';
+  const address = info.address || info.note || '—';
+  const partyName = info.name || v.dealerName || '—';
+  const partyCode = String(info.id || v.dealerId || '—');
+  const logoHtml = logo ? `<img src="${logo}" alt="" class="sm-logo">` : `<div class="sm-logo-fallback">S</div>`;
+
+  return `<div class="xd-memo-inv mi-sheet sm-sheet" id="xdMemoInvPrint">
+    <div class="sm-top">
+      <div class="sm-brand">
+        ${logoHtml}
+        <div class="sm-brand-text">
+          <div class="sm-company">SaBiHa <span>Soft</span></div>
+          <div class="sm-tag">Smart Engineering Support Platform</div>
+        </div>
+      </div>
+      <div class="sm-title-badge">SALES MEMO</div>
+    </div>
+    <div class="sm-meta-grid">
+      <div class="sm-meta-left">
+        <div class="sm-row"><span class="sm-lab">Memo No</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(memoNo)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Sales Type</span><span class="sm-colon">:</span><span class="sm-val">${esc(salesType)}</span></div>
+        <div class="sm-row"><span class="sm-lab">${partyLabel}</span><span class="sm-colon">:</span><span class="sm-val"><b>${esc(partyName)}</b></span></div>
+        <div class="sm-row"><span class="sm-lab">${codeLabel}</span><span class="sm-colon">:</span><span class="sm-val mono">${esc(partyCode)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Address</span><span class="sm-colon">:</span><span class="sm-val">${esc(address)}</span></div>
+      </div>
+      <div class="sm-meta-right">
+        <div class="sm-row"><span class="sm-lab">Contact Number</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(phone)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Date</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(dateStr)}</span></div>
+      </div>
+    </div>
+    <table class="mi-table sm-table">
+      <colgroup>
+        <col class="mi-c1"><col class="mi-c2"><col class="mi-c3"><col class="mi-c4">
+        <col class="mi-c5"><col class="mi-c6">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>SL</th>
+          <th>Part No</th>
+          <th>Part Name</th>
+          <th>Qty</th>
+          <th>Unit Price (৳)</th>
+          <th>Amount (৳)</th>
+        </tr>
+      </thead>
+      <tbody>${rowHtml}</tbody>
+      <tfoot>
+        <tr class="mi-total-row">
+          <td colspan="5" class="mi-sum-label"><b>Total Amount</b></td>
+          <td class="mi-sum-val"><b>৳ ${sumT.toFixed(2)}</b></td>
+        </tr>
+        <tr>
+          <td colspan="5" class="mi-sum-label">Discount</td>
+          <td class="mi-sum-val">৳ ${discount.toFixed(2)}</td>
+        </tr>
+        <tr class="mi-net-row sm-net">
+          <td colspan="5" class="mi-sum-label"><b>Net Receivable Amount</b></td>
+          <td class="mi-sum-val"><b>৳ ${netAmt.toFixed(2)}</b></td>
+        </tr>
+      </tfoot>
+    </table>
+    <div class="sm-bottom">
+      <div class="sm-terms">
+        <div class="sm-terms-title">Terms &amp; Conditions :</div>
+        <ul>
+          <li>কম্পানীর নির্দেশনা অনুযায়ী এই মেমোর টাকা আগামী <span style="font-size:1.4em;font-weight:900">৩</span> দিনের মধ্যে পরিশোধ করার জন্য অনুরোধ করা হলো।</li>
+          <li>পণ্য গ্রহণের সময় চেক করুন এবং কোনো ত্রুটি থাকলে সাথে সাথে জানান।</li>
+          <li>বিক্রিত পণ্য ফেরতযোগ্য নয় (শুধুমাত্র ত্রুটিপূর্ণ পণ্য ফেরত প্রযোজ্য)।</li>
+        </ul>
+      </div>
+      <div class="sm-sign">
+        <div class="sm-sign-line"></div>
+        <div class="sm-sign-lab">Authorized Signature</div>
+        <div class="sm-sign-co">SaBiHa Soft</div>
+      </div>
+    </div>
+    <div class="sm-footer">
+      <span>📍 ${esc(companyAddr)}</span>
+      <span>📞 ${esc(companyPhone)}</span>
+      <span>🌐 ${esc(companyWeb)}</span>
+      <span class="sm-foot-tag">Together for a Better Service</span>
+    </div>
+  </div>`;
+}
+
 function openMemoInvoice(voucherNo){
   try{
     const ctx=LG.msgCtx||{};
@@ -21303,115 +21892,12 @@ function openMemoInvoice(voucherNo){
     if(!vn){ toast('Voucher পাওয়া যায়নি', true); return; }
     let v=(LG.vouchers||[]).find(x=>x.voucherNo===vn);
     if(!v){ toast('লেনদেন লোড হয়নি — Refresh করে আবার খুলুন', true); return; }
-    const lines=Array.isArray(v.partsLines)?v.partsLines:[];
-    const info=dealerInfo(v.dealerId)||{name:v.dealerName||'', phone:''};
-    const company=(typeof companyName==='function'?companyName():'')||((DB.settings&&DB.settings.companyName)||'SaBiHa Soft');
-    const logo=(DB.settings&&DB.settings.logo)||'';
-    let sumT=0,sumC=0,sumP=0,sumQ=0;
-    const rowHtml=lines.length?lines.map((L,i)=>{
-      sumT+=Number(L.total||0); sumC+=Number(L.commission||0); sumP+=Number(L.payable||0); sumQ+=Number(L.qty||0);
-      const pct = (L.commissionPct!=null && L.commissionPct!=='') ? Number(L.commissionPct) : (Number(L.total)? (Number(L.commission||0)/Number(L.total)*100) : 0);
-      const rawPn = String(L.partNo||'');
-      // ক্যাটাগরি প্রিফিক্স (SPAR.ENGN.IMPT. / LUBE.ENGN.IMPT. ইত্যাদি) সরিয়ে শুধু আসল পার্ট কোড দেখানো
-      const dispPn = (function(pn){
-        if(!pn) return '';
-        const parts = pn.split('.');
-        if(parts.length >= 2){
-          // শেষ সেগমেন্টই আসল কোড (যেমন 97200720(5 L) বা 1868533M02)
-          return parts[parts.length-1];
-        }
-        return pn;
-      })(rawPn);
-      return `<tr>
-        <td class="mi-c">${i+1}</td>
-        <td class="mi-c mono">${esc(dispPn)}</td>
-        <td class="mi-l">${esc(L.name||'')}</td>
-        <td class="mi-c">${esc(String(L.qty??''))}</td>
-        <td class="mi-c">${Number(L.price||0).toFixed(2)}</td>
-        <td class="mi-c"><b>${Number(L.total||0).toFixed(2)}</b></td>
-      </tr>`;
-    }).join(''):`<tr><td colspan="8" class="mi-empty">লাইন আইটেম নেই — ${esc(v.description||'—')}</td></tr>`;
-    if(!lines.length){ sumP=(Number(v.amountPaisa||0)/100); sumT=sumP; }
-    const netAmt = sumP;
-    const commSigned = -Math.abs(sumC); // Commission Add/Less shown as deduction (negative)
-    const words = (typeof numberToWordsEN==='function') ? numberToWordsEN(Math.round(netAmt)) : String(Math.round(netAmt));
-    const printedAt = (typeof formatAppDateTime==='function') ? formatAppDateTime(new Date()) : new Date().toLocaleString();
-    const printedBy = (DB.session&&DB.session.user&&(DB.session.user.name||DB.session.user.username)) || 'Admin';
-    const html=`
-      <div class="xd-memo-inv mi-sheet" id="xdMemoInvPrint">
-        <div class="mi-header">
-          ${logo?`<img src="${logo}" alt="" class="mi-logo">`:''}
-          <div class="mi-company">${esc(company)}</div>
-          <div class="mi-title">MEMO</div>
-          <div class="mi-sub">Invoice / Sales Memo</div>
-        </div>
-        <div class="mi-meta">
-          <div class="mi-meta-left">
-            <div><b>Customer:</b> ${esc(info.name||v.dealerName||'')}</div>
-            <div><b>Phone:</b> ${esc(info.phone||'—')}</div>
-            <div><b>ID:</b> ${esc(v.dealerId||'')}</div>
-          </div>
-          <div class="mi-meta-right">
-            <div><b>Voucher:</b> ${esc(v.voucherNo)}</div>
-            <div><b>Date:</b> ${esc((function(d){d=String(d||'').trim();var m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'-'+m[2]+'-'+m[1];if(/^\d{2}-\d{2}-\d{4}$/.test(d))return d;try{var dt=new Date(d);if(!isNaN(dt.getTime())){var dd=String(dt.getDate()).padStart(2,'0'),mm=String(dt.getMonth()+1).padStart(2,'0');return dd+'-'+mm+'-'+dt.getFullYear();}}catch(e){}return d;})(v.date))}</div>
-            <div><b>Bill:</b> ${esc((function(v){var b=String(v.billNo||'').trim(),vn=String(v.voucherNo||'');if(b&&b!==vn)return b;var dig=vn.replace(/\D/g,'');return dig?('BL-'+dig.padStart(6,'0')):(b||vn||'—');})(v))}</div>
-          </div>
-        </div>
-        <table class="mi-table">
-          <colgroup>
-            <col class="mi-c1"><col class="mi-c2"><col class="mi-c3"><col class="mi-c4">
-            <col class="mi-c5"><col class="mi-c6">
-          </colgroup>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Part number</th>
-              <th>Item name</th>
-              <th>Qty</th>
-              <th>Rate</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>${rowHtml}</tbody>
-          <tfoot>
-            <tr class="mi-total-row">
-              <td colspan="5" class="mi-sum-label"><b>Total</b></td>
-              <td class="mi-sum-val"><b>${sumT.toFixed(2)}</b></td>
-            </tr>
-            <tr>
-              <td colspan="5" class="mi-sum-label">Commission Add/Less</td>
-              <td class="mi-sum-val">${commSigned.toFixed(2)}</td>
-            </tr>
-            <tr class="mi-net-row">
-              <td colspan="5" class="mi-sum-label"><b>Net Receivable Amount</b></td>
-              <td class="mi-sum-val"><b>${netAmt.toFixed(2)}</b></td>
-            </tr>
-          </tfoot>
-        </table>
-        <div class="mi-words">
-          <b>Amount in words</b> &nbsp; ${esc(words)}
-        </div>
-        <div class="mi-signrow">
-          <div class="mi-sign">
-            <div class="mi-sign-line"></div>
-            <div>Customer Signature</div>
-          </div>
-          <div class="mi-sign">
-            <div class="mi-sign-line"></div>
-            <div>Authorized Signature</div>
-          </div>
-        </div>
-        <div class="mi-printfoot">
-          <span>Printed By: ${esc(printedBy)}</span>
-          <span>Page 1 of 1</span>
-          <span>Printed on: ${esc(printedAt)}</span>
-        </div>
-      </div>
+    const html = buildSalesMemoSheetHtml(v);
+    modal(`<h3 style="margin:0 0 10px">🧾 Sales Memo</h3>`+html+`
       <div class="modal-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn btn-primary" style="flex:1" onclick="DLG.printMemoInvoice()">🖨️ Print Memo</button>
         <button class="btn btn-ghost" style="flex:1" onclick="DLG.closeModal()">বন্ধ</button>
-      </div>`;
-    modal(`<h3 style="margin:0 0 10px">🧾 Memo Invoice</h3>`+html);
+      </div>`);
   }catch(e){
     console.error(e);
     toast('Memo খোলা যায়নি', true);
@@ -21495,185 +21981,80 @@ function numberToWordsEN(n){
   return chunk(m)+' Million'+(rem?' '+numberToWordsEN(rem):'');
 }
 function printMemoInvoice(){
-  const el=document.getElementById('xdMemoInvPrint');
-  if(!el){ toast('প্রিন্ট এরিয়া নেই', true); return; }
-  const w=window.open('', '_blank');
-  if(!w){ toast('পপআপ ব্লক হয়েছে', true); return; }
-  const css = `
-    *{box-sizing:border-box}
-    body{margin:0;padding:12mm;font-family:Arial,"Noto Sans Bengali","Hind Siliguri",sans-serif;color:#111;background:#fff;font-size:12px}
-    .mi-sheet{max-width:210mm;margin:0 auto}
-    .mi-header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #111}
-    .mi-logo{max-height:48px;margin-bottom:4px}
-    .mi-company{font-weight:800;font-size:18px;letter-spacing:.3px}
-    .mi-title{font-size:16px;font-weight:800;margin-top:2px}
-    .mi-sub{font-size:12px;color:#333;margin-top:1px}
-    .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:12.5px}
-    .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:2px}
-    .mi-meta-right{text-align:right}
-    .mi-table{width:100%;border-collapse:collapse;border-spacing:0;margin-bottom:10px;table-layout:fixed;font-size:12.5px}
-    .mi-table col.mi-c1{width:6%}.mi-table col.mi-c2{width:18%}.mi-table col.mi-c3{width:32%}
-    .mi-table col.mi-c4{width:10%}.mi-table col.mi-c5{width:16%}.mi-table col.mi-c6{width:18%}
-    .mi-table th,.mi-table td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;line-height:1.25;font-size:12.5px}
-    .mi-table th{background:#fff;font-weight:700;text-align:center;font-size:12px;line-height:1.25}
-    .mi-table tfoot td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;background:#fff;font-size:12.5px;line-height:1.25}
-    .mi-table tfoot tr.mi-total-row td{border-bottom:2.5px solid #1f8a4c;font-weight:700}
-    .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px;line-height:1.25}.mi-l{text-align:left;overflow-wrap:anywhere;word-break:break-word}
-    .mi-empty{text-align:center;color:#666;padding:12px}
-    .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px}
-    .mi-sum-label{font-weight:700;text-align:center !important;vertical-align:middle !important;font-size:12.5px;line-height:1.25}
-    .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center !important;font-weight:700;white-space:nowrap;vertical-align:middle !important;font-size:12.5px !important;line-height:1.25}
-    .mi-table tfoot td{text-align:center;vertical-align:middle}
-    .mi-table td:last-child,.mi-table th:last-child{text-align:center !important}
-    .mi-net-row td{background:#fff;font-size:12.5px;font-weight:700;line-height:1.25}
-    .mi-words{margin:12px 0 18px;font-size:13px;padding:6px 0;border-top:1px dashed #999;border-bottom:1px dashed #999}
-    .mi-signrow{display:flex;justify-content:space-between;gap:40px;margin-top:36px;margin-bottom:20px}
-    .mi-sign{text-align:center;width:42%;font-size:12px;color:#333}
-    .mi-sign-line{border-bottom:1.4px solid #333;height:36px;margin-bottom:6px}
-    .mi-printfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:8px;border-top:1px solid #bbb;font-size:10.5px;color:#444;flex-wrap:wrap}
-    @media print{body{padding:8mm}@page{margin:10mm}}
-  `;
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Memo Invoice</title><style>'+css+'</style></head><body>'+el.innerHTML+'</body></html>');
-  w.document.close();
-  try{ w.focus(); setTimeout(function(){ try{ w.print(); }catch(e){} }, 280); }catch(e){}
+  try{
+    const ctx=LG.msgCtx||{};
+    const vn=ctx.voucherNo;
+    let v=(LG.vouchers||[]).find(x=>x.voucherNo===vn);
+    if(!v){
+      // fallback: print visible sheet
+      const src=document.getElementById('xdMemoInvPrint');
+      if(!src){ toast('Print করার মতো মেমো নেই', true); return; }
+      v=null;
+    }
+    const html = v ? buildSalesMemoSheetHtml(v) : (document.getElementById('xdMemoInvPrint')||{}).outerHTML;
+    if(!html){ toast('Print করার মতো মেমো নেই', true); return; }
+    const w=window.open('','_blank');
+    if(!w){ toast('Popup blocked — allow popups for print', true); return; }
+    w.document.open();
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sales Memo</title><style>'+buildMemoInvoicePrintCss()+'</style></head><body>'+html+'</body></html>');
+    w.document.close();
+    setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} }, 280);
+  }catch(e){
+    console.error(e);
+    toast('Print ব্যর্থ', true);
+  }
 }
 
 function buildMemoInvoiceSheetHtml(v){
-  // + বাটনের Memo Invoice-এর সাথে একই HTML শীট (id=xdMemoInvPrint অংশ)
-  const lines=Array.isArray(v.partsLines)?v.partsLines:[];
-  const info=(typeof dealerInfo==='function'?dealerInfo(v.dealerId):null)||{name:v.dealerName||'', phone:''};
-  const company=(typeof companyName==='function'?companyName():'')||((DB.settings&&DB.settings.companyName)||'SaBiHa Soft');
-  const logo=(DB.settings&&DB.settings.logo)||'';
-  let sumT=0,sumC=0,sumP=0,sumQ=0;
-  const rowHtml=lines.length?lines.map((L,i)=>{
-    sumT+=Number(L.total||0); sumC+=Number(L.commission||0); sumP+=Number(L.payable||0); sumQ+=Number(L.qty||0);
-    const rawPn = String(L.partNo||'');
-    const dispPn = (function(pn){
-      if(!pn) return '';
-      const parts = pn.split('.');
-      if(parts.length >= 2) return parts[parts.length-1];
-      return pn;
-    })(rawPn);
-    return `<tr>
-        <td class="mi-c">${i+1}</td>
-        <td class="mi-c mono">${esc(dispPn)}</td>
-        <td class="mi-l">${esc(L.name||'')}</td>
-        <td class="mi-c">${esc(String(L.qty??''))}</td>
-        <td class="mi-c">${Number(L.price||0).toFixed(2)}</td>
-        <td class="mi-c"><b>${Number(L.total||0).toFixed(2)}</b></td>
-      </tr>`;
-  }).join(''):`<tr><td colspan="6" class="mi-empty">লাইন আইটেম নেই — ${esc(v.description||'—')}</td></tr>`;
-  if(!lines.length){ sumP=(Number(v.amountPaisa||0)/100); sumT=sumP; }
-  const netAmt = sumP;
-  const commSigned = -Math.abs(sumC);
-  const words = (typeof numberToWordsEN==='function') ? numberToWordsEN(Math.round(netAmt)) : String(Math.round(netAmt));
-  const printedAt = (typeof formatAppDateTime==='function') ? formatAppDateTime(new Date()) : new Date().toLocaleString();
-  const printedBy = (DB.session&&DB.session.user&&(DB.session.user.name||DB.session.user.username)) || 'Admin';
-  const dateStr = (function(d){d=String(d||'').trim();var m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'-'+m[2]+'-'+m[1];if(/^\d{2}-\d{2}-\d{4}$/.test(d))return d;try{var dt=new Date(d);if(!isNaN(dt.getTime())){var dd=String(dt.getDate()).padStart(2,'0'),mm=String(dt.getMonth()+1).padStart(2,'0');return dd+'-'+mm+'-'+dt.getFullYear();}}catch(e){}return d;})(v.date);
-  const billStr = (function(v){var b=String(v.billNo||'').trim(),vn=String(v.voucherNo||'');if(b&&b!==vn)return b;var dig=vn.replace(/\D/g,'');return dig?('BL-'+dig.padStart(6,'0')):(b||vn||'—');})(v);
-  return `<div class="xd-memo-inv mi-sheet" id="xdMemoInvPrint">
-        <div class="mi-header">
-          ${logo?`<img src="${logo}" alt="" class="mi-logo">`:''}
-          <div class="mi-company">${esc(company)}</div>
-          <div class="mi-title">MEMO</div>
-          <div class="mi-sub">Invoice / Sales Memo</div>
-        </div>
-        <div class="mi-meta">
-          <div class="mi-meta-left">
-            <div><b>Customer:</b> ${esc(info.name||v.dealerName||'')}</div>
-            <div><b>Phone:</b> ${esc(info.phone||'—')}</div>
-            <div><b>ID:</b> ${esc(v.dealerId||'')}</div>
-          </div>
-          <div class="mi-meta-right">
-            <div><b>Voucher:</b> ${esc(v.voucherNo)}</div>
-            <div><b>Date:</b> ${esc(dateStr)}</div>
-            <div><b>Bill:</b> ${esc(billStr)}</div>
-          </div>
-        </div>
-        <table class="mi-table">
-          <colgroup>
-            <col class="mi-c1"><col class="mi-c2"><col class="mi-c3"><col class="mi-c4">
-            <col class="mi-c5"><col class="mi-c6">
-          </colgroup>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Part number</th>
-              <th>Item name</th>
-              <th>Qty</th>
-              <th>Rate</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>${rowHtml}</tbody>
-          <tfoot>
-            <tr class="mi-total-row">
-              <td colspan="5" class="mi-sum-label"><b>Total</b></td>
-              <td class="mi-sum-val"><b>${sumT.toFixed(2)}</b></td>
-            </tr>
-            <tr>
-              <td colspan="5" class="mi-sum-label">Commission Add/Less</td>
-              <td class="mi-sum-val">${commSigned.toFixed(2)}</td>
-            </tr>
-            <tr class="mi-net-row">
-              <td colspan="5" class="mi-sum-label"><b>Net Receivable Amount</b></td>
-              <td class="mi-sum-val"><b>${netAmt.toFixed(2)}</b></td>
-            </tr>
-          </tfoot>
-        </table>
-        <div class="mi-words">
-          <b>Amount in words</b> &nbsp; ${esc(words)}
-        </div>
-        <div class="mi-signrow">
-          <div class="mi-sign">
-            <div class="mi-sign-line"></div>
-            <div>Customer Signature</div>
-          </div>
-          <div class="mi-sign">
-            <div class="mi-sign-line"></div>
-            <div>Authorized Signature</div>
-          </div>
-        </div>
-        <div class="mi-printfoot">
-          <span>Printed By: ${esc(printedBy)}</span>
-          <span>Page 1 of 1</span>
-          <span>Printed on: ${esc(printedAt)}</span>
-        </div>
-      </div>`;
+  return buildSalesMemoSheetHtml(v);
 }
-function memoInvoicePrintCss(){
-  // printMemoInvoice()-এর একই CSS — যাতে + ইনভয়েজ ও ইমেজ একই ফরম্যাট হয়
-  return `*{box-sizing:border-box}
-    body,div,table,tr,td,th,span,b,img{font-family:Arial,"Noto Sans Bengali","Hind Siliguri",sans-serif;color:#111}
-    .mi-sheet{background:#fff;color:#111;padding:12px 10px 16px;width:800px;max-width:800px}
-    .mi-header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #111}
-    .mi-logo{max-height:48px;margin-bottom:4px}
-    .mi-company{font-weight:800;font-size:18px;letter-spacing:.3px}
-    .mi-title{font-size:16px;font-weight:800;margin-top:2px}
-    .mi-sub{font-size:12px;color:#333;margin-top:1px}
-    .mi-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:12.5px}
-    .mi-meta-left,.mi-meta-right{display:flex;flex-direction:column;gap:2px}
-    .mi-meta-right{text-align:right}
-    .mi-table{width:100%;border-collapse:collapse;border-spacing:0;margin-bottom:10px;table-layout:fixed;font-size:12.5px}
-    .mi-table col.mi-c1{width:6%}.mi-table col.mi-c2{width:18%}.mi-table col.mi-c3{width:32%}
-    .mi-table col.mi-c4{width:10%}.mi-table col.mi-c5{width:16%}.mi-table col.mi-c6{width:18%}
-    .mi-table th,.mi-table td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;line-height:1.25;font-size:12.5px}
-    .mi-table th{background:#fff;font-weight:700;text-align:center;font-size:12px;line-height:1.25}
-    .mi-table tfoot td{border:1px solid #000;padding:4px 5px;vertical-align:middle;box-sizing:border-box;background:#fff;font-size:12.5px;line-height:1.25}
-    .mi-table tfoot tr.mi-total-row td{border-bottom:2.5px solid #1f8a4c;font-weight:700}
-    .mi-c{text-align:center}.mi-r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px;line-height:1.25}.mi-l{text-align:left;overflow-wrap:anywhere;word-break:break-word}
+function buildMemoInvoicePrintCss(){
+  return `
+    body{font-family:"Hind Siliguri",Arial,sans-serif;color:#111;margin:0;padding:12px;background:#fff}
+    .sm-sheet{max-width:210mm;margin:0 auto;background:#fff;border:1px solid #dbe3f0;border-radius:10px;overflow:hidden}
+    .sm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:linear-gradient(90deg,#0b3a8a 0%,#1e5bb8 55%,#3b82f6 100%);color:#fff}
+    .sm-brand{display:flex;align-items:center;gap:10px}
+    .sm-logo{height:42px;width:auto;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
+    .sm-logo-fallback{width:42px;height:42px;border-radius:10px;background:#fff;color:#1e4fb8;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px}
+    .sm-company{font-size:22px;font-weight:800;letter-spacing:.3px;line-height:1.1}
+    .sm-company span{color:#fbbf24}
+    .sm-tag{font-size:10px;opacity:.9;margin-top:2px}
+    .sm-title-badge{font-size:22px;font-weight:900;letter-spacing:1px;background:rgba(255,255,255,.15);padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35)}
+    .sm-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:12px 14px;border-bottom:1px solid #e5eaf2;position:relative}
+    .sm-meta-grid::before{content:"";position:absolute;left:50%;top:12px;bottom:12px;width:1.5px;background:#c5d0e3;transform:translateX(-50%);border-radius:1px}
+    .sm-meta-left{padding-right:16px}
+    .sm-meta-right{padding-left:16px}
+    .sm-row{display:grid;grid-template-columns:112px 10px 1fr;column-gap:4px;align-items:start;margin:4px 0;font-size:13px}
+    .sm-meta-right .sm-row{grid-template-columns:124px 10px 1fr}
+    .sm-lab{color:#1e4fb8;font-weight:700;min-width:0}
+    .sm-colon{color:#1e4fb8;font-weight:700;text-align:left}
+    .sm-val{color:#111;min-width:0}
+    .sm-pill{display:inline-block;background:#e8f0fe;border:1px solid #c7d7f5;border-radius:8px;padding:2px 10px;font-weight:700}
+    .sm-table{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
+    .sm-table th{background:#1e4fb8;color:#fff;border:1px solid #163a8a;padding:8px 6px;text-align:center}
+    .sm-table td{border:1px solid #cfd8e6;padding:7px 6px}
+    .sm-table tfoot td{border:1px solid #cfd8e6;padding:7px 6px;background:#f8fbff}
+    .sm-table tr.sm-net td{background:#1e4fb8;color:#fff;font-weight:800}
+    .sm-table tr.sm-net .mi-sum-val{color:#fff}
+    .mi-c{text-align:center}.mi-r{text-align:right;font-variant-numeric:tabular-nums}.mi-l{text-align:left}
     .mi-empty{text-align:center;color:#666;padding:12px}
     .mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px}
-    .mi-sum-label{font-weight:700;text-align:center !important;vertical-align:middle !important;font-size:12.5px;line-height:1.25}
-    .mi-sum-val{font-variant-numeric:tabular-nums;text-align:center !important;font-weight:700;white-space:nowrap;vertical-align:middle !important;font-size:12.5px !important;line-height:1.25}
-    .mi-table tfoot td{text-align:center;vertical-align:middle}
-    .mi-table td:last-child,.mi-table th:last-child{text-align:center !important}
-    .mi-net-row td{background:#fff;font-size:12.5px;font-weight:700;line-height:1.25}
-    .mi-words{margin:12px 0 18px;font-size:13px;padding:6px 0;border-top:1px dashed #999;border-bottom:1px dashed #999}
-    .mi-signrow{display:flex;justify-content:space-between;gap:40px;margin-top:36px;margin-bottom:20px}
-    .mi-sign{text-align:center;width:42%;font-size:12px;color:#333}
-    .mi-sign-line{border-bottom:1.4px solid #333;height:36px;margin-bottom:6px}
-    .mi-printfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:8px;border-top:1px solid #bbb;font-size:10.5px;color:#444;flex-wrap:wrap}`;
+    .mi-sum-label{text-align:right !important;padding-right:12px !important;font-weight:700}
+    .mi-sum-val{text-align:right !important;font-weight:800;white-space:nowrap}
+    .sm-bottom{display:flex;justify-content:space-between;gap:16px;padding:14px;align-items:flex-start}
+    .sm-terms{flex:1;background:#f0f6ff;border:1px solid #d4e3fb;border-radius:12px;padding:10px 12px}
+    .sm-terms-title{font-weight:800;color:#1e4fb8;margin-bottom:6px}
+    .sm-terms ul{margin:0;padding-left:0;list-style:none;font-size:12px;line-height:1.55;color:#1f2937}
+    .sm-terms li{position:relative;padding-left:24px;margin:5px 0}
+    .sm-terms li::before{content:"👉";position:absolute;left:0;top:0;font-size:13px;line-height:1.5}
+    .sm-sign{width:200px;text-align:center;padding-top:28px}
+    .sm-sign-line{border-bottom:1.5px solid #334155;height:36px;margin-bottom:6px}
+    .sm-sign-lab{font-size:12px;color:#334155;font-weight:700}
+    .sm-sign-co{font-size:13px;font-weight:800;color:#7c3aed;margin-top:2px}
+    .sm-footer{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;align-items:center;padding:10px 12px;background:linear-gradient(90deg,#0b3a8a,#1e5bb8);color:#fff;font-size:11.5px}
+    .sm-foot-tag{font-weight:700;opacity:.95}
+    @page{size:A4;margin:8mm}
+  `;
 }
 async function memoInvoiceImageDataUrl(v){
   // + বাটনের Memo Invoice-এর একই লেআউট — Canvas (সব ডিভাইসে কাজ করে)
@@ -22320,9 +22701,20 @@ async function createParty(inp){
            || ((DB.users||[]).find(u=>u && !isDeletedAccount(u) && normalizePhone(u.phone)===phone));
     if(dup) throw E('DUP_PARTY','এই মোবাইল নম্বরে ('+(dup.name||'')+') আগে থেকেই একজন আছেন — তাকেই তালিকা থেকে বেছে নিন');
   }
-  const cr=await withTimeout(R('counters/party').transaction(x=>(Number(x)||0)+1));
-  if(!cr.committed) throw E('COUNTER','আইডি তৈরি করা যায়নি');
-  const id='P'+cr.snapshot.val(), nowIso=new Date().toISOString();
+  let id='';
+  const customRaw=String(inp.customId||inp.id||'').trim();
+  if(customRaw){
+    // Firebase key-safe: no . # $ [ ] /
+    if(!/^[A-Za-z0-9][A-Za-z0-9_\-]{0,39}$/.test(customRaw)) throw E('VALIDATION','আইডি ১–৪০ অক্ষর; শুধু অক্ষর/সংখ্যা/_/- ; শুরুতে অক্ষর বা সংখ্যা');
+    if(ps[customRaw]) throw E('DUP_ID','এই আইডি ('+customRaw+') আগে থেকেই পার্টি হিসেবে আছে');
+    if((DB.users||[]).some(u=>u && !isDeletedAccount(u) && String(u.id)===customRaw)) throw E('DUP_ID','এই আইডি ('+customRaw+') ইউজার হিসেবে আগে থেকেই আছে');
+    id=customRaw;
+  } else {
+    const cr=await withTimeout(R('counters/party').transaction(x=>(Number(x)||0)+1));
+    if(!cr.committed) throw E('COUNTER','আইডি তৈরি করা যায়নি');
+    id='P'+cr.snapshot.val();
+  }
+  const nowIso=new Date().toISOString();
   const rec={id:id,name:name,phone:rawPhone?phone:'',kind:inp.kind,address:address,createdBy:a.name,createdById:a.id,createdByRole:a.role,createdAt:nowIso};
   const key=R('audit').push().key, upd={};
   upd['parties/'+id]=rec;
@@ -22335,6 +22727,10 @@ function openParty(from){
   LG.partyFrom = from==='entry' ? {type:($('dlgFType')||{}).value||''} : null; LG.saving=false;
   modal(`<h3 style="margin:0 0 6px">👤 নতুন পার্টি যোগ</h3>
     <p class="hint" style="margin:0 0 10px">যার সফটওয়্যারে অ্যাকাউন্ট নেই (কাস্টমার, বাইরের মেকানিক, অন্যান্য) তাকে এখানে যোগ করুন। ডিলার/মেকানিকের অ্যাকাউন্ট থাকলে তিনি তালিকায় আগে থেকেই আছেন।</p>
+    <div class="field"><label>আইডি (ঐচ্ছিক — খালি রাখলে অটো)</label>
+      <input type="text" id="dlgPId" maxlength="40" placeholder="যেমন: C101 / M-05 — খালি = অটো P1, P2..." autocomplete="off">
+      <p class="hint" style="margin:4px 0 0">প্রয়োজনে নিজে আইডি সেট করুন। শুধু অক্ষর, সংখ্যা, _ ও - ব্যবহার করুন।</p>
+    </div>
     <div class="field"><label>নাম *</label><input type="text" id="dlgPName" maxlength="80"></div>
     <div class="field"><label>মোবাইল নম্বর (WhatsApp/SMS-এর জন্য)</label><input type="text" id="dlgPPhone" inputmode="tel" placeholder="01XXXXXXXXX"></div>
     <div class="field"><label>ধরন</label><select id="dlgPKind">${Object.keys(PARTY_KINDS).map(k=>`<option value="${k}">${PARTY_KINDS[k]}</option>`).join('')}</select></div>
@@ -22347,7 +22743,7 @@ function openParty(from){
 async function submitParty(){
   if(LG.saving) return; const btn=$('dlgFSave'), err=$('dlgFErr'); err.style.display='none'; LG.saving=true; btn.disabled=true; btn.textContent='⏳ সেভ হচ্ছে...';
   try{
-    const rec=await createParty({name:$('dlgPName').value,phone:$('dlgPPhone').value,kind:$('dlgPKind').value,address:$('dlgPAddr').value});
+    const rec=await createParty({name:$('dlgPName').value,phone:$('dlgPPhone').value,kind:$('dlgPKind').value,address:$('dlgPAddr').value,customId:($('dlgPId')&&$('dlgPId').value)||''});
     const from=LG.partyFrom; LG.saving=false; closeModal(); await loadAll().catch(()=>{}); render();
     toast('✅ পার্টি যোগ হয়েছে — ID '+rec.id);
     if(from) openEntry(rec.id,{type:from.type||undefined});
@@ -23299,6 +23695,7 @@ function xdSubmitEntry(){
 }
 function xdOpenParty(){
   openModal(`<h3 style="margin:0 0 10px">➕ New Party</h3>
+    <div class="field"><label>ID (optional)</label><input id="xdPId" maxlength="40" placeholder="খালি = অটো" autocomplete="off"></div>
     <div class="field"><label>Name *</label><input id="xdPName" placeholder="Customer / Supplier name"></div>
     <div class="field"><label>Type *</label><select id="xdPKind"><option value="customer">Customer (ক্রেতা)</option><option value="supplier">Supplier (সরবরাহকারী)</option></select></div>
     <div class="field"><label>Mobile</label><input id="xdPPhone" placeholder="01XXXXXXXXX"></div>
@@ -23311,7 +23708,11 @@ function xdSaveParty(){
   if(name.length<2){ alert('নাম লিখুন'); return; }
   const data=xdLoad();
   data.parties=data.parties||[];
-  const id='XP'+Date.now();
+  let id=String((document.getElementById('xdPId')||{}).value||'').trim();
+  if(id){
+    if(!/^[A-Za-z0-9][A-Za-z0-9_\-]{0,39}$/.test(id)){ alert('আইডি শুধু অক্ষর/সংখ্যা/_/-'); return; }
+    if((data.parties||[]).some(p=>String(p.id)===id)){ alert('এই আইডি আগে থেকেই আছে'); return; }
+  } else id='XP'+Date.now();
   data.parties.push({id,name,kind:document.getElementById('xdPKind').value,phone:(document.getElementById('xdPPhone').value||'').trim(),note:(document.getElementById('xdPNote').value||'').trim()});
   xdAudit(data,'PARTY_CREATE', name);
   xdSave(data);
@@ -23390,6 +23791,9 @@ function xdOpenCustomerForm(id){
   const isEdit = !!c;
   const kind = (c && c.kind) ? c.kind : 'customer';
   openModal(`<h3 style="margin:0 0 12px">${isEdit?'✏️ এডিট':'➕ নতুন অ্যাড'}</h3>
+    <div class="field"><label>আইডি ${isEdit?'':' (ঐচ্ছিক)'}</label>
+      <input id="xdCId" value="${escHtml(c?c.id:'')}" maxlength="40" placeholder="খালি = অটো" ${isEdit?'':'autocomplete="off"'}>
+    </div>
     <div class="field"><label>ধরন *</label>
       <select id="xdCKind">
         <option value="customer" ${kind==='customer'?'selected':''}>Customer (কাস্টমার)</option>
@@ -23415,13 +23819,25 @@ function xdSaveCustomerForm(id){
   if(name.length<2){ if(err){err.style.display='block';err.textContent='নাম অন্তত ২ অক্ষর লিখুন';} else alert('নাম লিখুন'); return; }
   const data=xdLoad();
   data.parties=data.parties||[];
+  const wantId=String((document.getElementById('xdCId')||{}).value||'').trim();
+  if(wantId && !/^[A-Za-z0-9][A-Za-z0-9_\-]{0,39}$/.test(wantId)){
+    if(err){err.style.display='block';err.textContent='আইডি শুধু অক্ষর/সংখ্যা/_/-';} else alert('আইডি সঠিক নয়'); return;
+  }
   if(id){
     const p=data.parties.find(x=>String(x.id)===String(id));
     if(!p){ alert('রেকর্ড পাওয়া যায়নি'); return; }
+    if(wantId && String(wantId)!==String(p.id)){
+      if((data.parties||[]).some(x=>String(x.id)===wantId)){ if(err){err.style.display='block';err.textContent='এই আইডি আগে থেকেই আছে';} return; }
+      p.id=wantId;
+    }
     p.name=name; p.phone=phone; p.note=note; p.kind=kind;
     xdAudit(data,'PARTY_EDIT', kind+': '+name);
   } else {
-    data.parties.push({id:'XP'+Date.now(), name, phone, note, kind});
+    let nid=wantId;
+    if(nid){
+      if((data.parties||[]).some(x=>String(x.id)===nid)){ if(err){err.style.display='block';err.textContent='এই আইডি আগে থেকেই আছে';} return; }
+    } else nid='XP'+Date.now();
+    data.parties.push({id:nid, name, phone, note, kind});
     xdAudit(data,'PARTY_CREATE', kind+': '+name);
   }
   xdSave(data);
@@ -23901,10 +24317,10 @@ window.xdPaint=xdPaint;
 
 
 
-window.findPartsByQuery=findPartsByQuery;window.openPartsMemoPick=openPartsMemoPick;window.applyPartsMemoPick=applyPartsMemoPick;window.closePartsMemoPick=closePartsMemoPick;
+window.findPartsByQuery=findPartsByQuery;window.onPartsMemoPartKeydown=onPartsMemoPartKeydown;window.openPartsMemoPick=openPartsMemoPick;window.applyPartsMemoPick=applyPartsMemoPick;window.closePartsMemoPick=closePartsMemoPick;
 window.DLG={
   tabHTML, wire, reload, setView, setDueQ, setDueOnly, setF, setQ, setAuditQ, clearFilters, openLedger, openDueDetail, deleteDueAccount,
-  openEntry, entryTypeChanged, entryMethodChanged, syncEntryDateView, entryPreview, submitEntry, togglePartsMemo, addPartsMemoRow, onPartsMemoPartNo, recalcPartsMemo, openPartsMemoPick, applyPartsMemoPick, closePartsMemoPick, findPartsByQuery, openReverse, submitReverse, closeModal,
+  openEntry, entryTypeChanged, entryMethodChanged, syncEntryDateView, entryPreview, submitEntry, togglePartsMemo, addPartsMemoRow, onPartsMemoPartNo, recalcPartsMemo, openPartsMemoPick, applyPartsMemoPick, closePartsMemoPick, findPartsByQuery, onPartsMemoPartKeydown, openReverse, submitReverse, closeModal,
   printStatement, printDue, exportLedger, exportDue, pdfDue, openAging, exportAging, pdfAging, recalcAll, changePerm, peHook,
   openParty, submitParty, myReload, myFilter, openMessage, msgSetLang, msgSend, msgResolve, forceMsgSent, openMemoInvoice, printMemoInvoice, shareMemoInvoiceImage, toggleSmsPanel, downloadReceiptImage, entryMsgPreview, setMsgF, setMsgQ, openAdvanceDetails,
   openDueContact, dueContactRefreshHist,
