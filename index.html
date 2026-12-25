@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-25-xd-cash-purchase-net-fix.130';
+window.APP_VERSION = '2026-12-25-mobile-memo-total-clip-fix.131';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -3831,6 +3831,16 @@ window.APP_VERSION = '2026-12-25-xd-cash-purchase-net-fix.130';
     padding:5px 3px !important;font-size:11px !important;overflow:hidden;
     text-align:center !important;vertical-align:middle !important;
   }
+  /* Money totals must never clip digits (esp. mobile) */
+  #dlgFPartsMemoTable td.pm-total,
+  #dlgFPartsMemoTable td.pm-pay,
+  #dlgFPartsMemoTable td.n,
+  #dlgFPartsMemoTable tfoot td{
+    overflow:visible !important;
+    text-overflow:clip !important;
+    white-space:nowrap !important;
+    font-variant-numeric:tabular-nums;
+  }
   #dlgFPartsMemoTable thead th{
     background:#16a34a !important;color:#ffffff !important;font-weight:700 !important;
     text-align:center !important;border-bottom:2px solid #15803d !important;white-space:nowrap !important;
@@ -3889,6 +3899,12 @@ window.APP_VERSION = '2026-12-25-xd-cash-purchase-net-fix.130';
     border-top:2.5px solid #2563eb !important;
     color:#1e3a8a !important;
     padding:9px 3px !important;
+    overflow:visible !important;
+    white-space:nowrap !important;
+    position:sticky;
+    bottom:0;
+    z-index:24;
+    box-shadow:0 -2px 6px rgba(37,99,235,.12);
   }
   #dlgFPartsMemoTable tfoot td b,
   #dlgFPartsMemoTable tfoot #dlgFPartsSumTotal,
@@ -3897,6 +3913,12 @@ window.APP_VERSION = '2026-12-25-xd-cash-purchase-net-fix.130';
     font-weight:900 !important;
     font-size:13px !important;
     color:#1e3a8a !important;
+    display:inline-block;
+    max-width:none !important;
+    overflow:visible !important;
+    white-space:nowrap !important;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-0.01em;
   }
   #dlgFPartsMemoTable input{
     min-width:0 !important;width:100% !important;max-width:100% !important;
@@ -4310,6 +4332,42 @@ window.APP_VERSION = '2026-12-25-xd-cash-purchase-net-fix.130';
     .dlg-modal{max-width:100% !important;padding:14px 12px !important;}
     #dlgFPartsMemoTable th,#dlgFPartsMemoTable td{padding:3px 2px !important;font-size:10px !important;}
     #dlgFPartsMemoTable input{font-size:11px !important;padding:4px 2px !important;}
+    /* Give মোট টাকা / পেয়াবল / যোগফল more room so digits are not cut */
+    #dlgFPartsMemoTable col:nth-child(1){width:12% !important;}
+    #dlgFPartsMemoTable col:nth-child(2){width:14% !important;}
+    #dlgFPartsMemoTable col:nth-child(3){width:9% !important;}
+    #dlgFPartsMemoTable col:nth-child(4){width:11% !important;}
+    #dlgFPartsMemoTable col:nth-child(5){width:17% !important;} /* মোট টাকা */
+    #dlgFPartsMemoTable col:nth-child(6){width:10% !important;}
+    #dlgFPartsMemoTable col:nth-child(7){width:17% !important;} /* পেয়াবল */
+    #dlgFPartsMemoTable col:nth-child(8){width:10% !important;}
+    #dlgFPartsMemoTable td.pm-total,
+    #dlgFPartsMemoTable td.pm-pay,
+    #dlgFPartsMemoTable tfoot td,
+    #dlgFPartsMemoTable tfoot td b,
+    #dlgFPartsMemoTable tfoot #dlgFPartsSumTotal,
+    #dlgFPartsMemoTable tfoot #dlgFPartsSumComm,
+    #dlgFPartsMemoTable tfoot #dlgFPartsSumPay{
+      font-size:11px !important;
+      overflow:visible !important;
+      white-space:nowrap !important;
+      text-overflow:clip !important;
+      padding-left:1px !important;
+      padding-right:1px !important;
+      max-width:none !important;
+    }
+    #dlgFPartsMemoTable tfoot td{
+      font-size:11px !important;
+      padding-top:8px !important;
+      padding-bottom:8px !important;
+    }
+    /* Ensure scroll area does not clip sticky footer horizontally */
+    #dlgFPartsMemoBox .pm-scroll,
+    #dlgFPartsMemoScroll,
+    .qs-modal #dlgFPartsMemoScroll{
+      overflow-x:auto !important;
+      overflow-y:auto !important;
+    }
   }
 
   .dlg-table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px;color:var(--text);}
