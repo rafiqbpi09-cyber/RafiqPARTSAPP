@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-23-qs-prev-due-adv.106';
+window.APP_VERSION = '2026-12-25-xd-cash-purchase-net-fix.130';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -3100,10 +3100,11 @@ window.APP_VERSION = '2026-12-23-qs-prev-due-adv.106';
   .sm-colon{color:#1e4fb8;font-weight:700;text-align:left;line-height:inherit}
   .sm-val{color:#111;word-break:break-word;min-width:0}
   .sm-pill{display:inline-block;background:#e8f0fe;border:1px solid #c7d7f5;border-radius:8px;padding:2px 8px;font-weight:700}
-  .sm-table th{background:#1e4fb8 !important;color:#fff !important;border-color:#163a8a !important}
-  .sm-table td{border-color:#cfd8e6 !important}
-  .sm-table tfoot td{background:#f8fbff}
-  .sm-table tr.sm-net td{background:#1e4fb8 !important;color:#fff !important}
+  .sm-table{border-collapse:collapse;border-spacing:0}
+  .sm-table th{background:#1e4fb8 !important;color:#fff !important;border:1.5px solid #111 !important}
+  .sm-table td{border:1.5px solid #111 !important;background:#fff}
+  .sm-table tfoot td{background:#f8fbff;border:1.5px solid #111 !important}
+  .sm-table tr.sm-net td{background:#1e4fb8 !important;color:#fff !important;border:1.5px solid #111 !important}
   .sm-bottom{display:flex;justify-content:space-between;gap:12px;padding:12px;align-items:flex-start;flex-wrap:wrap}
   .sm-terms{flex:1;min-width:200px;background:#f0f6ff;border:1px solid #d4e3fb;border-radius:12px;padding:10px 12px}
   .sm-terms-title{font-weight:800;color:#1e4fb8;margin-bottom:6px;font-size:13px}
@@ -3825,7 +3826,7 @@ window.APP_VERSION = '2026-12-23-qs-prev-due-adv.106';
   .dlg-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px;}
 
   /* === Parts Sales Memo: full-page fit + green header + center === */
-  #dlgFPartsMemoTable{min-width:0 !important;width:100% !important;table-layout:fixed !important;}
+  #dlgFPartsMemoTable{min-width:0 !important;width:100% !important;table-layout:fixed !important;border-collapse:separate !important;border-spacing:0 !important;}
   #dlgFPartsMemoTable th,#dlgFPartsMemoTable td{
     padding:5px 3px !important;font-size:11px !important;overflow:hidden;
     text-align:center !important;vertical-align:middle !important;
@@ -3833,6 +3834,52 @@ window.APP_VERSION = '2026-12-23-qs-prev-due-adv.106';
   #dlgFPartsMemoTable thead th{
     background:#16a34a !important;color:#ffffff !important;font-weight:700 !important;
     text-align:center !important;border-bottom:2px solid #15803d !important;white-space:nowrap !important;
+    position:sticky !important;top:0 !important;z-index:25 !important;
+    box-shadow:0 2px 4px rgba(0,0,0,.12);
+  }
+  /* Line 1 freeze: Parts Sales Memo title + Add Line button */
+  #dlgFPartsMemoBox .pm-toolbar{
+    position:sticky;
+    top:0;
+    z-index:36;
+    display:flex;
+    justify-content:flex-start;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin:0 0 6px;
+    padding:4px 8px;
+    min-height:0;
+    background:var(--card,#fff);
+    border:1px solid var(--line,#dbe3ee);
+    border-radius:8px;
+    box-shadow:0 1px 4px rgba(15,23,42,.06);
+  }
+  [data-theme="dark"] #dlgFPartsMemoBox .pm-toolbar{background:var(--card,#182430);}
+  /* Scroll area for rows only — header stays above */
+  #dlgFPartsMemoBox .pm-scroll{
+    max-height:min(52vh, 520px);
+    overflow:auto !important;
+    -webkit-overflow-scrolling:touch;
+    border:1px solid var(--line,#dbe3ee);
+    border-radius:10px;
+    background:#fff;
+  }
+  [data-theme="dark"] #dlgFPartsMemoBox .pm-scroll{background:var(--card);}
+  .qs-modal #dlgFPartsMemoBox .pm-toolbar{
+    top:0;
+    z-index:40;
+  }
+  .qs-modal #dlgFPartsMemoBox .pm-scroll{
+    min-height:0;
+    max-height:none;
+  }
+  .qs-modal #dlgFPartsMemoTable thead th{
+    position:sticky !important;
+    top:0 !important;
+    z-index:30 !important;
+    background:#16a34a !important;
+    color:#fff !important;
   }
   #dlgFPartsMemoTable tfoot td{
     text-align:center !important;
@@ -3856,8 +3903,409 @@ window.APP_VERSION = '2026-12-23-qs-prev-due-adv.106';
     font-size:12px !important;padding:5px 3px !important;text-align:center !important;box-sizing:border-box !important;
   }
   #dlgFPartsMemoTable .pm-total,#dlgFPartsMemoTable .pm-pay,#dlgFPartsMemoTable td.n{text-align:center !important;}
-  #dlgFPartsMemoBox,#dlgFPartsMemoBox .dlg-scroll{max-width:100% !important;overflow-x:hidden !important;}
+  #dlgFPartsMemoBox{max-width:100% !important;overflow:visible !important;}
+  #dlgFPartsMemoBox .dlg-scroll.pm-scroll{max-width:100% !important;overflow:auto !important;}
   .dlg-modal{max-width:min(720px,96vw) !important;overflow-x:hidden !important;box-sizing:border-box !important;}
+  /* Quick Sales — full page window, flush to monitor top, freely movable */
+  .dlg-modal-bg.qs-fullscreen{
+    padding:0 !important;
+    align-items:flex-start !important;
+    justify-content:flex-start !important;
+    background:rgba(15,23,42,.28) !important;
+    /* allow seeing app/PC UI around when window is moved */
+    overflow:hidden !important;
+  }
+  .dlg-modal.qs-modal,
+  .dlg-modal-bg.qs-fullscreen .dlg-modal.qs-modal{
+    width:100vw !important;
+    max-width:100vw !important;
+    min-width:min(100vw, 320px) !important;
+    height:100vh !important;
+    height:100dvh !important;
+    max-height:100vh !important;
+    max-height:100dvh !important;
+    min-height:40vh !important;
+    margin:0 !important;
+    padding:0 !important;
+    border-radius:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    overflow:hidden !important;
+    box-shadow:0 8px 32px rgba(0,0,0,.35) !important;
+    position:fixed !important;
+    top:0 !important;
+    left:0 !important;
+    right:auto !important;
+    bottom:auto !important;
+    z-index:100001 !important;
+  }
+  .dlg-modal.qs-modal.qs-win-moved{
+    border-radius:10px !important;
+    box-shadow:0 16px 40px rgba(0,0,0,.4) !important;
+    border:1px solid rgba(255,255,255,.12);
+  }
+  @media(max-width:600px){
+    .dlg-modal.qs-modal,
+    .dlg-modal-bg.qs-fullscreen .dlg-modal.qs-modal{
+      padding:0 !important;
+      max-width:100vw !important;
+      border-radius:0 !important;
+    }
+  }
+  .qs-shell{
+    display:flex;flex-direction:column;
+    min-height:0;flex:1;
+    overflow:hidden;
+    position:relative;
+    width:100%;height:100%;
+    background:var(--card,#fff);
+  }
+  .qs-body{
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    overflow:auto !important;
+    -webkit-overflow-scrolling:touch !important;
+    overscroll-behavior:contain;
+    padding:10px 12px 20px !important;
+    position:relative;
+    width:100%;
+    box-sizing:border-box;
+  }
+  /* Quick Sales memo: full remaining page (match top bar width/height) + frozen thead */
+  .qs-modal .qs-body{
+    display:flex !important;
+    flex-direction:column !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important; /* allow access if top form is tall */
+    padding:8px 10px 10px !important;
+  }
+  .qs-modal .qs-panel.is-on{
+    display:flex !important;
+    flex-direction:column !important;
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    height:100% !important;
+    overflow:visible !important;
+  }
+  .qs-modal #dlgFPartsMemoBox{
+    max-width:none !important;
+    width:100% !important;
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    overflow:visible !important; /* never clip toolbar / add-line button */
+    margin:6px 0 0 !important;
+    padding:8px !important;
+    box-sizing:border-box !important;
+  }
+  /* ＋ লাইন যোগ toolbar — always fully visible, never half-cut */
+  .qs-modal #dlgFPartsMemoBox .pm-toolbar,
+  .qs-modal #dlgFPartsMemoToolbar{
+    position:relative !important;
+    top:auto !important;
+    flex:0 0 auto !important;
+    flex-shrink:0 !important;
+    min-height:30px !important;
+    height:auto !important;
+    max-height:none !important;
+    overflow:visible !important;
+    z-index:50 !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    flex-wrap:nowrap !important;
+    gap:6px !important;
+    padding:3px 8px !important;
+    margin:0 0 6px !important;
+    background:var(--card,#fff) !important;
+    border:1px solid var(--line,#dbe3ee) !important;
+    border-radius:8px !important;
+    box-shadow:0 1px 4px rgba(15,23,42,.06) !important;
+  }
+  [data-theme="dark"] .qs-modal #dlgFPartsMemoBox .pm-toolbar,
+  [data-theme="dark"] .qs-modal #dlgFPartsMemoToolbar{
+    background:var(--card,#182430) !important;
+  }
+  /* Title acts as ＋ লাইন যোগ — + badge on top of memo icon */
+  .pm-title-add{
+    appearance:none;border:0;background:transparent;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:1px 2px;margin:0;font-family:inherit;color:var(--text);
+    border-radius:6px;line-height:1.15;
+  }
+  .pm-title-add:hover{background:rgba(22,163,74,.08);}
+  .pm-title-add:active{background:rgba(22,163,74,.14);}
+  .pm-ic-wrap{
+    position:relative;display:inline-flex;align-items:center;justify-content:center;
+    width:22px;height:22px;flex-shrink:0;
+  }
+  .pm-ic{font-size:16px;line-height:1;display:block;}
+  .pm-add-badge{
+    position:absolute;top:-5px;right:-6px;z-index:2;
+    width:14px;height:14px;border-radius:50%;
+    background:#16a34a;color:#fff;
+    font-size:11px;font-weight:900;line-height:14px;text-align:center;
+    box-shadow:0 1px 3px rgba(22,163,74,.4);
+    pointer-events:none;
+  }
+  .pm-title-text{font-size:13px;font-weight:800;}
+  .qs-modal .pm-title-add{padding:1px 2px;}
+  .qs-modal .pm-ic-wrap{width:22px;height:22px;}
+  .qs-modal .pm-ic{font-size:16px;}
+  .qs-modal .pm-add-badge{top:-5px;right:-6px;width:14px;height:14px;line-height:14px;font-size:11px;}
+  /* Compact bottom action buttons (বাতিল / ড্রাফট / সেভ / অগ্রিম / পাওনা) */
+  .qs-modal .qs-bottom-actions,
+  .qs-modal .qs-bottom-extra,
+  .qs-modal .modal-actions.qs-bottom-actions{
+    margin-top:6px !important;
+    gap:6px !important;
+  }
+  .qs-modal .qs-act-btn,
+  .qs-modal .modal-actions .btn,
+  .qs-modal .qs-bottom-extra .btn{
+    min-height:30px !important;
+    height:auto !important;
+    padding:5px 10px !important;
+    font-size:12.5px !important;
+    line-height:1.2 !important;
+    border-radius:8px !important;
+  }
+
+  /* Table area fills leftover height; only rows scroll — toolbar stays above */
+  .qs-modal #dlgFPartsMemoBox .dlg-scroll,
+  .qs-modal #dlgFPartsMemoBox .pm-scroll,
+  .qs-modal #dlgFPartsMemoScroll{
+    max-width:none !important;
+    width:100% !important;
+    flex:1 1 auto !important;
+    min-height:160px !important;
+    max-height:none !important;
+    height:auto !important;
+    overflow:auto !important;
+    -webkit-overflow-scrolling:touch !important;
+    overscroll-behavior:contain;
+    position:relative !important;
+    z-index:1 !important; /* below toolbar so header never covers ＋ লাইন যোগ */
+  }
+  .qs-modal #dlgFPartsMemoTable{
+    min-width:100% !important;
+    width:100% !important;
+    max-width:none !important;
+    border-collapse:separate !important;
+    border-spacing:0 !important;
+  }
+  /* When many columns need room, allow horizontal grow + scroll */
+  @media (min-width: 1100px){
+    .qs-modal #dlgFPartsMemoTable{
+      min-width:100% !important;
+      width:100% !important;
+    }
+  }
+  /* Column header stays frozen while item rows scroll inside full-page box */
+  .qs-modal #dlgFPartsMemoTable thead th{
+    position:sticky !important;
+    top:0 !important;
+    z-index:30 !important;
+    background:#16a34a !important;
+    color:#fff !important;
+    box-shadow:0 2px 6px rgba(0,0,0,.18) !important;
+  }
+  .qs-modal .qs-sheet{
+    max-width:none !important;
+    width:100%;
+    flex:0 0 auto !important;
+    max-height:min(32vh, 220px);
+    overflow:auto !important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    margin:0 0 6px !important;
+    border-radius:10px !important;
+  }
+  .qs-modal .qs-sheet > div[style*="grid-template-columns"]{
+    min-width:640px;
+  }
+  /* Compact customer-detail cells so all boxes fit / scroll inside sheet */
+  .qs-modal .qs-sheet > div > div{
+    padding:4px 8px !important;
+    gap:4px !important;
+    min-height:0 !important;
+  }
+  .qs-modal .qs-sheet b{
+    font-size:11px !important;
+    line-height:1.2 !important;
+    font-weight:700 !important;
+  }
+  .qs-modal .qs-sheet input,
+  .qs-modal .qs-sheet select{
+    padding:4px 8px !important;
+    min-height:28px !important;
+    height:28px !important;
+    font-size:12.5px !important;
+    border-radius:6px !important;
+    box-sizing:border-box !important;
+  }
+  @media (max-width:700px){
+    .qs-modal .qs-sheet{
+      max-height:min(34vh, 220px);
+    }
+    .qs-modal .qs-sheet > div[style*="grid-template-columns"]{
+      min-width:0 !important;
+      grid-template-columns:1fr !important;
+    }
+    .qs-modal .qs-sheet > div > div{
+      border-right:none !important;
+      grid-template-columns:100px 1fr !important;
+    }
+  }
+  html.qs-page-open, body.qs-page-open{
+    overflow:hidden !important;
+    height:100% !important;
+    overscroll-behavior:none;
+  }
+
+  .qs-top-menu{
+    position:sticky;top:0;z-index:40;
+    display:flex;align-items:stretch;gap:0;
+    width:100%;max-width:100%;margin:0;padding:0;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;
+    border-bottom:1.5px solid var(--line,#dbe3ee);
+    background:linear-gradient(180deg,#f8fafc,#eef2f7);
+    flex-shrink:0;
+    scrollbar-width:thin;
+    touch-action:none;
+    box-shadow:0 2px 10px rgba(15,23,42,.08);
+    box-sizing:border-box;
+  }
+  .qs-top-menu.qs-dragging{
+    z-index:70 !important;
+    cursor:grabbing !important;
+    box-shadow:0 12px 28px rgba(15,23,42,.28);
+    opacity:.97;
+    user-select:none;-webkit-user-select:none;
+  }
+  .qs-top-menu.qs-dock-float{
+    position:absolute;z-index:55;
+    width:auto;min-width:min(100%,320px);max-width:100%;
+    border-radius:12px;
+    border:1.5px solid var(--line,#c5d0e3);
+    box-shadow:0 10px 28px rgba(15,23,42,.18);
+    overflow-x:auto;
+  }
+  .qs-top-menu.qs-dock-bottom{
+    position:absolute;left:0;right:0;bottom:0;top:auto !important;
+    width:100%;max-width:100%;
+    border-radius:12px 12px 0 0;
+    border-bottom:0;
+    z-index:55;
+  }
+  .qs-top-menu.qs-minimized{
+    width:auto !important;min-width:0;max-width:none;
+    overflow:hidden;
+    border-radius:12px;
+  }
+  .qs-top-menu.qs-minimized .qs-menu-item,
+  .qs-top-menu.qs-minimized .qs-menu-scroll{
+    display:none !important;
+  }
+  .qs-top-menu.qs-minimized .qs-menu-grip,
+  .qs-top-menu.qs-minimized .qs-win-controls{display:flex !important}
+  .qs-menu-grip{display:none !important;}
+  .qs-home-btn{
+    appearance:none;border:0;cursor:pointer;font-family:inherit;
+    flex:0 0 auto;min-width:56px;height:100%;min-height:40px;
+    display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    padding:4px 10px;
+    border-right:1px solid var(--line,#dbe3ee);
+    background:linear-gradient(180deg,#e8eef7,#dbe4f0);
+    color:#1e4fb8;font-size:10px;font-weight:800;line-height:1.1;
+    user-select:none;-webkit-user-select:none;
+  }
+  .qs-home-btn:hover{background:rgba(30,79,184,.12);color:#1d4ed8;}
+  .qs-home-btn:active{background:rgba(30,79,184,.18);}
+  .qs-home-ic{font-size:16px;line-height:1;}
+  .qs-home-lbl{font-size:10px;letter-spacing:.2px;}
+  [data-theme="dark"] .qs-home-btn{
+    background:linear-gradient(180deg,#243044,#1a2634);color:#93c5fd;border-right-color:var(--line);
+  }
+  [data-theme="dark"] .qs-home-btn:hover{background:rgba(147,197,253,.12);color:#bfdbfe;}
+  .qs-win-controls{
+    display:flex;align-items:stretch;flex:0 0 auto;margin-left:auto;
+    border-left:1px solid var(--line,#dbe3ee);
+    background:linear-gradient(180deg,#eef2f7,#e2e8f0);
+  }
+  .qs-win-btn{
+    appearance:none;border:0;background:transparent;cursor:pointer;
+    width:36px;min-width:36px;padding:0;font-size:13px;font-weight:800;
+    color:#334155;display:flex;align-items:center;justify-content:center;
+    border-right:1px solid var(--line,#dbe3ee);
+    font-family:inherit;line-height:1;
+  }
+  .qs-win-btn:last-child{border-right:0}
+  .qs-win-btn:hover{background:rgba(30,79,184,.12);color:#1e4fb8}
+  .qs-win-btn.qs-win-down:hover{background:rgba(14,116,144,.12);color:#0e7490}
+  .qs-win-btn.qs-win-top:hover{background:rgba(37,99,235,.14);color:#1d4ed8}
+  .qs-win-btn.qs-win-min:hover{background:rgba(202,138,4,.14);color:#a16207}
+  .qs-win-btn.qs-win-rest:hover{background:rgba(22,163,74,.12);color:#15803d}
+  .qs-menu-scroll{display:flex;align-items:stretch;flex:1 1 auto;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  [data-theme="dark"] .qs-top-menu{background:linear-gradient(180deg,#1a2634,#15202b);border-bottom-color:var(--line);}
+  [data-theme="dark"] .qs-menu-grip{background:linear-gradient(180deg,#243044,#1a2634);border-right-color:var(--line)}
+  [data-theme="dark"] .qs-menu-grip span{background:#93a2b8}
+  [data-theme="dark"] .qs-win-controls{background:linear-gradient(180deg,#1a2634,#15202b);border-left-color:var(--line)}
+  [data-theme="dark"] .qs-win-btn{color:#e8edf4;border-right-color:var(--line)}
+  .qs-top-menu::-webkit-scrollbar,.qs-menu-scroll::-webkit-scrollbar{height:4px}
+  .qs-top-menu::-webkit-scrollbar-thumb,.qs-menu-scroll::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:4px}
+  .qs-menu-item{
+    appearance:none;border:0;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:12px;font-weight:700;color:var(--text,#152238);
+    padding:10px 12px;white-space:nowrap;flex:0 0 auto;
+    display:inline-flex;align-items:center;gap:5px;
+    border-right:1px solid var(--line,#dbe3ee);
+    transition:background .12s,color .12s;
+    min-height:44px;line-height:1.2;
+  }
+  .qs-menu-item:last-child{border-right:0}
+  .qs-menu-item:hover,.qs-menu-item:focus{background:rgba(30,79,184,.08);color:#1e4fb8;outline:0}
+  .qs-menu-item:active{background:rgba(30,79,184,.14)}
+  .qs-menu-item.is-active{background:#1e4fb8;color:#fff;box-shadow:inset 0 -3px 0 #fbbf24}
+  .qs-menu-item.is-primary{background:#1e4fb8;color:#fff}
+  .qs-menu-item.is-primary:hover{background:#1d4ed8;color:#fff}
+  .qs-menu-item.is-danger{color:#b91c1c}
+  .qs-menu-item.is-ok{color:#15803d}
+  .qs-menu-item.is-warn{color:#c2410c}
+  .qs-menu-item.is-active.is-ok,
+  .qs-menu-item.is-active.is-warn,
+  .qs-menu-item.is-active.is-danger{color:#fff}
+  .qs-menu-item:disabled{opacity:.4;cursor:not-allowed}
+  .qs-menu-item .qs-mi{font-size:14px;line-height:1}
+  /* .qs-body base overridden by .qs-modal .qs-body fullscreen */
+  .qs-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 16px;position:relative}
+  .qs-panel{display:none}
+  .qs-panel.is-on{display:block}
+  .qs-subpanel{
+    border:1.5px solid var(--line,#dbe3ee);border-radius:12px;padding:12px 14px;
+    background:var(--card,#fff);margin-bottom:10px;
+  }
+  .qs-subpanel h4{margin:0 0 10px;font-size:15px}
+  .qs-more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+  .qs-more-btn{
+    appearance:none;border:1.5px solid var(--line);border-radius:10px;background:var(--paper,#f8fafc);
+    padding:12px 10px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--text);
+    cursor:pointer;text-align:center;line-height:1.3;
+  }
+  .qs-more-btn:hover{border-color:#1e4fb8;color:#1e4fb8;background:#eef4ff}
+  [data-theme="dark"] .qs-more-btn{background:#0f1720}
+  .qs-bal-card{padding:14px;border-radius:12px;border:1.5px solid var(--line);background:linear-gradient(180deg,#f8fafc,#eef2f7)}
+  [data-theme="dark"] .qs-bal-card{background:linear-gradient(180deg,#1a2634,#15202b)}
+  .qs-bal-amt{font-size:22px;font-weight:900;margin-top:6px}
+  .qs-bal-amt.due{color:#c2410c}
+  .qs-bal-amt.adv{color:#15803d}
+  .qs-bal-amt.zero{color:#64748b}
+  @media(max-width:600px){
+    .qs-menu-item{padding:9px 10px;font-size:11.5px;min-height:42px}
+    .qs-body{padding:10px 10px 14px}
+  }
+
   @media(max-width:600px){
     .dlg-modal{max-width:100% !important;padding:14px 12px !important;}
     #dlgFPartsMemoTable th,#dlgFPartsMemoTable td{padding:3px 2px !important;font-size:10px !important;}
@@ -19728,7 +20176,7 @@ function modal(html){
   if(!bg){ bg=document.createElement('div'); bg.id='dlgModalBg'; bg.className='dlg-modal-bg'; bg.innerHTML='<div class="dlg-modal" id="dlgModalBody"></div>'; document.body.appendChild(bg); }
   $('dlgModalBody').innerHTML=html; bg.classList.add('show');
 }
-function closeModal(){ const bg=$('dlgModalBg'); if(bg){ bg.classList.remove('show'); const b=$('dlgModalBody'); if(b) b.innerHTML=''; } LG.saving=false; }
+function closeModal(){ const bg=$('dlgModalBg'); if(bg){ bg.classList.remove('show'); bg.classList.remove('qs-fullscreen'); const b=$('dlgModalBody'); if(b){ b.innerHTML=''; b.classList.remove('qs-modal'); } } try{ document.documentElement.classList.remove('qs-page-open'); document.body.classList.remove('qs-page-open'); }catch(e){} LG.saving=false; }
 
 /* ---------- Entry Draft (Sales Memo / নতুন লেনদেন) — localStorage ---------- */
 function entryDraftStorageKey(){
@@ -19809,6 +20257,12 @@ function entryDraftSave(){
       hint.style.display='block';
       hint.textContent='ড্রাফট সেভ আছে'+(when?(' · '+when):'')+' — চাইলে আবার সেভ করতে পারেন';
     }
+    const showDraftBtns=function(){
+      ['dlgEntryDraftLoadBtn','dlgEntryDraftDelBtn','qsMenuDraftLoad','qsMenuDraftDel'].forEach(function(id){
+        const el=$(id); if(el) el.style.display='';
+      });
+    };
+    try{ showDraftBtns(); }catch(e){}
   }catch(e){
     console.error('entryDraftSave', e);
     alert('ড্রাফট সেভ হয়নি: '+(e&&e.message?e.message:e));
@@ -19886,6 +20340,9 @@ function entryDraftDiscard(){
   entryDraftClear();
   const hint=$('dlgEntryDraftHint');
   if(hint){ hint.style.display='none'; hint.textContent=''; }
+  ['dlgEntryDraftLoadBtn','dlgEntryDraftDelBtn','qsMenuDraftLoad','qsMenuDraftDel'].forEach(function(id){
+    const el=$(id); if(el) el.style.display='none';
+  });
   try{ showSavedToast('🗑️ Delete successful'); }catch(e){ try{ toast('🗑️ Delete successful'); }catch(e2){} }
 }
 
@@ -19975,40 +20432,682 @@ function qsOnCustomerIdInput(){
   const sel=$('qsPartySelect'); if(sel) sel.value=String(p.id);
   qsFillFromParty(p.id);
 }
-async function qsFillAutoNumbers(){
-  // Memo No: DM-YYYYMMDD-### (daily serial) — preview only; counter not consumed until save
+function qsMemoYmd(d){
+  d = d || new Date();
+  if(typeof d==='string' && /^\d{4}-\d{2}-\d{2}/.test(d)){
+    const p=d.slice(0,10).split('-');
+    return p[0]+p[1]+p[2];
+  }
+  const dt = (d instanceof Date) ? d : new Date(d);
+  if(isNaN(dt.getTime())) {
+    const n=new Date();
+    return n.getFullYear()+String(n.getMonth()+1).padStart(2,'0')+String(n.getDate()).padStart(2,'0');
+  }
+  return dt.getFullYear()+String(dt.getMonth()+1).padStart(2,'0')+String(dt.getDate()).padStart(2,'0');
+}
+function qsMemoDateKey(d){
+  if(typeof memoDateKeyFromDate==='function'){
+    try{
+      if(typeof d==='string' && /^\d{4}-\d{2}-\d{2}/.test(d)){
+        const p=d.slice(0,10).split('-');
+        return memoDateKeyFromDate(new Date(Number(p[0]), Number(p[1])-1, Number(p[2])));
+      }
+      return memoDateKeyFromDate(d instanceof Date ? d : new Date(d));
+    }catch(e){}
+  }
+  const ymd=qsMemoYmd(d);
+  return ymd.slice(6,8)+ymd.slice(4,6)+ymd.slice(2,4); // DDMMYY
+}
+/** Local floor: max serial already used today in vouchers (DM-YYYYMMDD-###) */
+function qsLocalMaxMemoSerial(ymd){
+  let max=0;
   try{
-    const d = new Date();
-    const ymd = d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-    const dateKey = (typeof memoDateKeyFromDate==='function')
-      ? memoDateKeyFromDate(d)
-      : (String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+String(d.getFullYear()).slice(-2));
-    let nextSerial = 1;
+    const list=(typeof LG!=='undefined' && Array.isArray(LG.vouchers)) ? LG.vouchers : [];
+    const re=new RegExp('^DM-'+ymd+'-(\\d+)$');
+    list.forEach(function(v){
+      const m=String(v&&v.memoNo||'').trim().match(re);
+      if(m) max=Math.max(max, Number(m[1])||0);
+    });
+  }catch(e){}
+  return max;
+}
+/** Allocate unique DM-YYYYMMDD-### via Firebase transaction (same memoCounters path as dealer memos) */
+async function allocateQsMemoNumber(dateSrc){
+  const ymd=qsMemoYmd(dateSrc||new Date());
+  const dateKey=qsMemoDateKey(dateSrc||new Date());
+  const localFloor=qsLocalMaxMemoSerial(ymd);
+  let serial=1;
+  if(typeof fbDb!=='undefined' && fbDb){
+    const ref=fbDb.ref('memoCounters/'+dateKey);
+    const result=await ref.transaction(function(cur){
+      const n=(Number(cur)||0)+1;
+      return Math.max(n, localFloor+1);
+    });
+    if(!result.committed) throw new Error('Memo number allocate করা যায়নি — আবার চেষ্টা করুন।');
+    serial=Number(result.snapshot.val())||Math.max(1, localFloor+1);
+  } else {
+    serial=Math.max(localFloor+1, Number((typeof DB!=='undefined'&&DB.nextMemoNo)||1)||1);
+    try{ if(typeof DB!=='undefined') DB.nextMemoNo=serial+1; }catch(e){}
+  }
+  return 'DM-'+ymd+'-'+String(serial).padStart(3,'0');
+}
+async function qsFillAutoNumbers(){
+  // Memo No: DM-YYYYMMDD-### (daily serial) — preview only; real allocate on save
+  try{
+    const dateEl=$('qsSalesDate')||$('dlgFDate');
+    const dateSrc=(dateEl&&dateEl.value)?dateEl.value:new Date();
+    const ymd=qsMemoYmd(dateSrc);
+    const dateKey=qsMemoDateKey(dateSrc);
+    let nextSerial=1;
     try{
       if(typeof fbDb!=='undefined' && fbDb){
-        const snap = await fbDb.ref('memoCounters/'+dateKey).once('value');
-        nextSerial = (Number(snap.val())||0) + 1;
+        const snap=await fbDb.ref('memoCounters/'+dateKey).once('value');
+        nextSerial=(Number(snap.val())||0)+1;
       } else if(typeof DB!=='undefined' && DB.nextMemoNo){
-        nextSerial = Number(DB.nextMemoNo)||1;
+        nextSerial=Number(DB.nextMemoNo)||1;
       }
     }catch(e){}
-    const memo = 'DM-'+ymd+'-'+String(nextSerial).padStart(3,'0');
-    const elM = $('qsMemoNo'); if(elM) elM.value = memo;
-    const dlgM = $('dlgFMemo'); if(dlgM && !(dlgM.value||'').trim()) dlgM.value = memo;
+    nextSerial=Math.max(nextSerial, qsLocalMaxMemoSerial(ymd)+1);
+    const memo='DM-'+ymd+'-'+String(nextSerial).padStart(3,'0');
+    const elM=$('qsMemoNo'); if(elM) elM.value=memo;
+    const dlgM=$('dlgFMemo'); if(dlgM) dlgM.value=memo;
   }catch(e){ console.warn('qsFillAutoNumbers memo', e); }
   // Invoice / Voucher preview: DL-###### (actual allocated on server at save)
   try{
-    let n = 1;
+    let n=1;
     try{
       if(typeof R==='function'){
-        const snap = await R('counters/voucher').once('value');
-        n = (Number(snap.val())||0) + 1;
+        const snap=await R('counters/voucher').once('value');
+        n=(Number(snap.val())||0)+1;
       }
     }catch(e){}
-    const inv = 'DL-'+String(n).padStart(6,'0');
-    const elI = $('qsInvoiceNo'); if(elI) elI.value = inv;
-    const dlgB = $('dlgFBill'); if(dlgB && !(dlgB.value||'').trim()) dlgB.value = inv;
+    const inv='DL-'+String(n).padStart(6,'0');
+    const elI=$('qsInvoiceNo'); if(elI) elI.value=inv;
+    const dlgB=$('dlgFBill'); if(dlgB && !(dlgB.value||'').trim()) dlgB.value=inv;
   }catch(e){ console.warn('qsFillAutoNumbers invoice', e); }
+}
+function qsTopMenuHTML(existingDraft){
+  const hasDraft = !!existingDraft;
+  return `<div class="qs-top-menu" id="qsTopMenu" role="toolbar" aria-label="Quick Sales menu">
+    <button type="button" class="qs-home-btn" id="qsHomeBtn" title="হোম / অ্যাডমিন ড্যাশবোর্ড" onclick="qsGoHome()" aria-label="হোম">
+      <span class="qs-home-ic">🏠</span><span class="qs-home-lbl">Home</span>
+    </button>
+    <div class="qs-menu-scroll">
+      <button type="button" class="qs-menu-item is-active" data-qs="order" onclick="qsMenuGo('order')" title="অর্ডার ফর্ম">
+        <span class="qs-mi">⚡</span> অর্ডার
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="party" onclick="qsMenuGo('party')" title="নতুন পার্টি">
+        <span class="qs-mi">➕</span> নতুন পার্টি
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="line" onclick="qsMenuGo('line')" title="মেমো লাইন যোগ">
+        <span class="qs-mi">＋</span> লাইন যোগ
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="draft" onclick="qsMenuGo('draft')" title="ড্রাফট টুলস">
+        <span class="qs-mi">📝</span> ড্রাফট
+      </button>
+      <button type="button" class="qs-menu-item is-ok" data-qs="advance" onclick="qsMenuGo('advance')" title="পূর্ববর্তী অগ্রিম">
+        <span class="qs-mi">💰</span> অগ্রিম
+      </button>
+      <button type="button" class="qs-menu-item is-warn" data-qs="due" onclick="qsMenuGo('due')" title="পূর্ববর্তী পাওনা">
+        <span class="qs-mi">📋</span> পাওনা
+      </button>
+      <button type="button" class="qs-menu-item is-primary" data-qs="save" onclick="qsMenuGo('save')" title="সেভ করুন">
+        <span class="qs-mi">💾</span> সেভ
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="close" onclick="qsMenuGo('close')" title="বন্ধ">
+        <span class="qs-mi">✕</span> বন্ধ
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="refresh" onclick="qsMenuGo('refresh')" title="মেমো/ইনভয়েস নম্বর রিফ্রেশ">
+        <span class="qs-mi">🔄</span> নম্বর
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="clearLines" onclick="qsMenuGo('clearLines')" title="সব মেমো লাইন মুছুন">
+        <span class="qs-mi">🧹</span> ক্লিয়ার
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="contact" onclick="qsMenuGo('contact')" title="সিলেক্টেড পার্টির যোগাযোগ">
+        <span class="qs-mi">📞</span> কন্টাক্ট
+      </button>
+      <button type="button" class="qs-menu-item" data-qs="more" onclick="qsMenuGo('more')" title="আরও অপশন">
+        <span class="qs-mi">☰</span> আরও
+      </button>
+    </div>
+    <div class="qs-win-controls" title="উইন্ডো নিয়ন্ত্রণ">
+      <button type="button" class="qs-win-btn qs-win-min" id="qsWinMin" title="মিনিমাইজ" onclick="qsMenuWin('min')">─</button>
+      <button type="button" class="qs-win-btn qs-win-rest" id="qsWinRest" title="রিস্টোর / ফুল" onclick="qsMenuWin('restore')">□</button>
+    </div>
+  </div>`;
+}
+function qsMenuSavePos(bar){
+  try{
+    const st={
+      mode: bar.classList.contains('qs-minimized') ? 'min'
+        : (bar.classList.contains('qs-dock-bottom') ? 'bottom'
+        : (bar.classList.contains('qs-dock-float') ? 'float' : 'top')),
+      top: parseInt(bar.style.top||'0',10)||0,
+      left: parseInt(bar.style.left||'0',10)||0
+    };
+    localStorage.setItem('qsMenuPos', JSON.stringify(st));
+  }catch(e){}
+}
+function qsGoHome(){
+  try{
+    if(typeof closeModal==='function') closeModal();
+    else if(typeof DLG!=='undefined' && DLG.closeModal) DLG.closeModal();
+  }catch(e){}
+  try{
+    if(typeof adminTab!=='undefined') adminTab=null;
+  }catch(e){}
+  try{
+    if(typeof go==='function') go('adminDashboard');
+  }catch(e){
+    try{ location.hash='#adminDashboard'; }catch(e2){}
+  }
+}
+function qsMenuWin(action){
+  const bar=document.getElementById('qsTopMenu');
+  const shell=bar && bar.closest('.qs-shell');
+  if(!bar || !shell) return;
+  bar.classList.remove('qs-dragging');
+  if(action==='min'){
+    bar.classList.add('qs-dock-float','qs-minimized');
+    bar.classList.remove('qs-dock-bottom');
+    bar.style.position='absolute';
+    bar.style.right='8px';
+    bar.style.left='auto';
+    bar.style.top='8px';
+    bar.style.bottom='auto';
+    bar.style.width='auto';
+    qsMenuSavePos(bar);
+    return;
+  }
+  if(action==='down'){
+    bar.classList.remove('qs-minimized','qs-dock-float');
+    bar.classList.add('qs-dock-bottom');
+    bar.style.position='absolute';
+    bar.style.left='0';
+    bar.style.right='0';
+    bar.style.top='auto';
+    bar.style.bottom='0';
+    bar.style.width='100%';
+    qsMenuSavePos(bar);
+    return;
+  }
+  // restore → top dock
+  bar.classList.remove('qs-minimized','qs-dock-float','qs-dock-bottom','qs-dragging');
+  bar.style.position='';
+  bar.style.top='';
+  bar.style.left='';
+  bar.style.right='';
+  bar.style.bottom='';
+  bar.style.width='';
+  try{ localStorage.setItem('qsMenuPos', JSON.stringify({mode:'top',top:0,left:0})); }catch(e){}
+}
+function qsInitMenuDrag(){
+  const bar=document.getElementById('qsTopMenu');
+  const grip=document.getElementById('qsMenuGrip');
+  const shell=bar && bar.closest('.qs-shell');
+  if(!bar || !grip || !shell || bar._qsDragBound) return;
+  bar._qsDragBound=true;
+  let startX=0, startY=0, startLeft=0, startTop=0, dragging=false;
+
+  function shellRect(){ return shell.getBoundingClientRect(); }
+  function barW(){ return bar.offsetWidth || 280; }
+  function barH(){ return bar.offsetHeight || 48; }
+  function clamp(l, t){
+    const sw=shell.clientWidth||0, sh=shell.clientHeight||0;
+    const maxL=Math.max(0, sw-Math.min(barW(), sw));
+    const maxT=Math.max(0, sh-Math.min(barH(), sh));
+    return {
+      left: Math.max(0, Math.min(maxL, l)),
+      top: Math.max(0, Math.min(maxT, t))
+    };
+  }
+  function toFloat(){
+    bar.classList.add('qs-dock-float');
+    bar.classList.remove('qs-dock-bottom','qs-minimized');
+    bar.style.position='absolute';
+    bar.style.bottom='auto';
+    bar.style.right='auto';
+    bar.style.width='auto';
+    bar.style.maxWidth='100%';
+  }
+  function applyPos(l, t){
+    const p=clamp(l, t);
+    toFloat();
+    bar.style.left=p.left+'px';
+    bar.style.top=p.top+'px';
+    qsMenuSavePos(bar);
+  }
+  // restore saved
+  try{
+    const raw=localStorage.getItem('qsMenuPos');
+    if(raw){
+      const st=JSON.parse(raw);
+      if(st.mode==='min') qsMenuWin('min');
+      else if(st.mode==='bottom') qsMenuWin('down');
+      else if(st.mode==='float') applyPos(Number(st.left)||0, Number(st.top)||0);
+    }
+  }catch(e){}
+
+  function onDown(ev){
+    // only primary button / touch
+    if(ev.type==='mousedown' && ev.button!==0) return;
+    const e=ev.touches?ev.touches[0]:ev;
+    dragging=true;
+    startX=e.clientX; startY=e.clientY;
+    const sr=shellRect();
+    const br=bar.getBoundingClientRect();
+    // if currently sticky top, start from 0,0
+    if(!bar.classList.contains('qs-dock-float') && !bar.classList.contains('qs-dock-bottom') && !bar.classList.contains('qs-minimized')){
+      startLeft=0; startTop=0;
+      toFloat();
+      bar.style.left='0px'; bar.style.top='0px';
+    } else if(bar.classList.contains('qs-dock-bottom')){
+      startLeft=0;
+      startTop=Math.max(0, shell.clientHeight-barH());
+      toFloat();
+      bar.style.left='0px'; bar.style.top=startTop+'px';
+    } else {
+      startLeft=br.left-sr.left;
+      startTop=br.top-sr.top;
+    }
+    bar.classList.add('qs-dragging');
+    bar.classList.remove('qs-minimized'); // expand while dragging
+    ev.preventDefault();
+  }
+  function onMove(ev){
+    if(!dragging) return;
+    const e=ev.touches?ev.touches[0]:ev;
+    const dx=e.clientX-startX;
+    const dy=e.clientY-startY;
+    applyPos(startLeft+dx, startTop+dy);
+    if(ev.cancelable) ev.preventDefault();
+  }
+  function onUp(){
+    if(!dragging) return;
+    dragging=false;
+    bar.classList.remove('qs-dragging');
+    // snap to edges if close
+    const l=parseInt(bar.style.left||'0',10)||0;
+    const t=parseInt(bar.style.top||'0',10)||0;
+    const sh=shell.clientHeight||0, sw=shell.clientWidth||0;
+    if(t<=6 && l<=6){
+      qsMenuWin('restore');
+    } else if(t >= sh-barH()-10){
+      qsMenuWin('down');
+    } else {
+      applyPos(l, t);
+    }
+  }
+  grip.addEventListener('mousedown', onDown);
+  grip.addEventListener('touchstart', onDown, {passive:false});
+  // also allow drag from empty bar area (not buttons)
+  bar.addEventListener('mousedown', function(ev){
+    if(ev.target.closest('.qs-menu-item, .qs-win-btn, a, input, select, textarea')) return;
+    onDown(ev);
+  });
+  window.addEventListener('mousemove', onMove, {passive:false});
+  window.addEventListener('touchmove', onMove, {passive:false});
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
+}
+function qsPageWin(action){
+  const win=$('dlgModalBody');
+  if(!win || !win.classList.contains('qs-modal')) return;
+  win.classList.remove('qs-win-dragging');
+  if(action==='top'){
+    win.style.position='fixed';
+    win.style.top='0px';
+    win.style.left='0px';
+    win.style.width='100vw';
+    win.style.height='100vh';
+    win.style.height='100dvh';
+    win.style.maxWidth='100vw';
+    win.style.maxHeight='100dvh';
+    win.style.borderRadius='0';
+    win.classList.remove('qs-win-moved');
+    try{ localStorage.setItem('qsPagePos', JSON.stringify({top:0,left:0,full:true})); }catch(e){}
+    return;
+  }
+  if(action==='down'){
+    // slide down a bit so OS/browser top area is reachable
+    const drop = Math.min(72, Math.floor(window.innerHeight*0.08));
+    win.style.position='fixed';
+    win.style.top=drop+'px';
+    win.style.left='0px';
+    win.style.width='100vw';
+    win.style.height=(window.innerHeight-drop)+'px';
+    win.style.maxHeight=(window.innerHeight-drop)+'px';
+    win.classList.add('qs-win-moved');
+    try{ localStorage.setItem('qsPagePos', JSON.stringify({top:drop,left:0,full:false})); }catch(e){}
+    return;
+  }
+}
+function qsInitPageDrag(){
+  const win=$('dlgModalBody');
+  const grip=$('qsMenuGrip');
+  if(!win || !grip || !win.classList.contains('qs-modal') || win._qsPageDragBound) return;
+  win._qsPageDragBound=true;
+  let dragging=false, startX=0, startY=0, origL=0, origT=0;
+
+  function apply(l, t){
+    const maxL = Math.max(0, window.innerWidth - 120);
+    const maxT = Math.max(0, window.innerHeight - 48);
+    l = Math.max(-20, Math.min(maxL, l));
+    // allow top:0 exactly (monitor top of viewport)
+    t = Math.max(0, Math.min(maxT, t));
+    win.style.position='fixed';
+    win.style.left=l+'px';
+    win.style.top=t+'px';
+    // when not full-bleed at 0,0 keep readable height
+    if(l!==0 || t!==0){
+      win.classList.add('qs-win-moved');
+      const h = Math.max(200, window.innerHeight - t);
+      win.style.height=h+'px';
+      win.style.maxHeight=h+'px';
+      win.style.width = Math.min(window.innerWidth - Math.max(0,l), window.innerWidth)+'px';
+    } else {
+      win.classList.remove('qs-win-moved');
+      win.style.width='100vw';
+      win.style.height='100vh';
+      win.style.height='100dvh';
+      win.style.maxHeight='100dvh';
+    }
+    try{ localStorage.setItem('qsPagePos', JSON.stringify({top:t,left:l,full:(t===0&&l===0)})); }catch(e){}
+  }
+
+  function onDown(ev){
+    if(ev.type==='mousedown' && ev.button!==0) return;
+    // Double-duty: Alt+drag or grip drag moves WHOLE page window
+    const e=ev.touches?ev.touches[0]:ev;
+    dragging=true;
+    startX=e.clientX; startY=e.clientY;
+    const r=win.getBoundingClientRect();
+    origL=r.left; origT=r.top;
+    win.classList.add('qs-win-dragging');
+    // Shift+drag or always move page when grip used with button 0
+    win._qsMovePage = true;
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  function onMove(ev){
+    if(!dragging || !win._qsMovePage) return;
+    const e=ev.touches?ev.touches[0]:ev;
+    apply(origL + (e.clientX-startX), origT + (e.clientY-startY));
+    if(ev.cancelable) ev.preventDefault();
+  }
+  function onUp(){
+    if(!dragging) return;
+    dragging=false;
+    win._qsMovePage=false;
+    win.classList.remove('qs-win-dragging');
+  }
+
+  // Grip moves the whole page window (priority)
+  grip.addEventListener('mousedown', onDown, true);
+  grip.addEventListener('touchstart', onDown, {passive:false, capture:true});
+  window.addEventListener('mousemove', onMove, {passive:false});
+  window.addEventListener('touchmove', onMove, {passive:false});
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
+
+  // restore last page position
+  try{
+    const st=JSON.parse(localStorage.getItem('qsPagePos')||'null');
+    if(st && typeof st.top==='number'){
+      if(st.full || (st.top===0 && st.left===0)) qsPageWin('top');
+      else apply(Number(st.left)||0, Number(st.top)||0);
+    } else {
+      qsPageWin('top');
+    }
+  }catch(e){ qsPageWin('top'); }
+}
+function qsClearMemoLines(){
+  const body=$('dlgFPartsMemoBody');
+  if(!body){ try{ toast('মেমো টেবিল নেই'); }catch(e){} return; }
+  if(!confirm('সব মেমো লাইন মুছে ফেলবেন?')) return;
+  body.innerHTML='';
+  try{ if(typeof addPartsMemoRow==='function') addPartsMemoRow(); }catch(e){}
+  try{ if(typeof recalcPartsMemo==='function') recalcPartsMemo(); }catch(e){}
+  try{ toast('🧹 লাইন ক্লিয়ার হয়েছে'); }catch(e){}
+  qsMenuGo('order');
+}
+function qsRenderContactPanel(){
+  const extra=document.getElementById('qsPanelExtra');
+  if(!extra) return;
+  const id=qsSelectedPartyId();
+  if(!id){
+    extra.innerHTML=`<div class="qs-subpanel"><h4>📞 কন্টাক্ট</h4><p class="hint" style="margin:0">আগে পার্টি সিলেক্ট করুন।</p>
+      <div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button></div></div>`;
+    return;
+  }
+  const info=(typeof dealerInfo==='function'?dealerInfo(id):null)||{};
+  const name=info.name||id;
+  const phone=(info.phone||info.mobile||($('qsContact')||{}).value||'').trim();
+  const addr=(info.address||info.note||($('qsAddress')||{}).value||'').trim();
+  const tel=phone.replace(/[^0-9+]/g,'');
+  const wa=tel.replace(/^\+?88/,'').replace(/^0/,'');
+  extra.innerHTML=`<div class="qs-subpanel">
+    <h4>📞 কন্টাক্ট</h4>
+    <div class="qs-bal-card">
+      <div style="font-weight:800;font-size:16px">${esc(name)}</div>
+      <div class="hint" style="margin:4px 0">ID: ${esc(String(id))}</div>
+      <div style="margin-top:8px"><b>মোবাইল:</b> ${esc(phone||'—')}</div>
+      <div style="margin-top:4px"><b>ঠিকানা:</b> ${esc(addr||'—')}</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+      ${tel?`<a class="btn btn-ghost btn-sm" href="tel:${esc(tel)}" style="text-decoration:none">📞 কল</a>`:''}
+      ${wa?`<a class="btn btn-ghost btn-sm" href="https://wa.me/88${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none;border-color:#25D366;color:#15803d">💬 WhatsApp</a>`:''}
+      <button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button>
+    </div>
+  </div>`;
+}
+function qsSetActiveMenu(key){
+  const bar=document.getElementById('qsTopMenu');
+  if(!bar) return;
+  bar.querySelectorAll('.qs-menu-item[data-qs]').forEach(btn=>{
+    const k=btn.getAttribute('data-qs');
+    if(k==='save'||k==='close'||k==='line') return;
+    btn.classList.toggle('is-active', k===key);
+  });
+}
+function qsShowPanel(name){
+  const order=document.getElementById('qsPanelOrder');
+  const extra=document.getElementById('qsPanelExtra');
+  if(name==='order'){
+    if(order) order.classList.add('is-on');
+    if(extra){ extra.classList.remove('is-on'); extra.innerHTML=''; }
+    qsSetActiveMenu('order');
+    return;
+  }
+  if(order) order.classList.remove('is-on');
+  if(extra) extra.classList.add('is-on');
+  qsSetActiveMenu(name);
+}
+function qsPartyBalance(id){
+  const info=(typeof dealerInfo==='function'?dealerInfo(id):null)||{};
+  const g=(typeof aggregate==='function' && typeof visibleVouchers==='function')
+    ? (aggregate(visibleVouchers())[id]||{balance:0})
+    : {balance:0};
+  return {info, bal:Number(g.balance)||0, name:info.name||id};
+}
+function qsRenderDuePanel(){
+  const id=qsSelectedPartyId();
+  const extra=document.getElementById('qsPanelExtra');
+  if(!extra) return;
+  if(!id){
+    extra.innerHTML=`<div class="qs-subpanel"><h4>📋 পূর্ববর্তী পাওনা</h4><p class="hint" style="margin:0">আগে ডিলার / মেকানিক / কাস্টমার সিলেক্ট করুন, তারপর আবার «পাওনা» চাপুন।</p>
+      <div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button></div></div>`;
+    return;
+  }
+  const {bal,name}=qsPartyBalance(id);
+  let cls='zero', label='পাওনা নেই (০)', amt=(typeof fmt==='function'?fmt(0):'0');
+  if(bal>0){ cls='due'; label='পূর্ববর্তী পাওনা'; amt=(typeof fmt==='function'?fmt(bal):String(bal)); }
+  else if(bal<0){ cls='adv'; label='পাওনা নেই — অগ্রিম আছে'; amt=(typeof fmt==='function'?fmt(-bal):String(-bal)); }
+  extra.innerHTML=`<div class="qs-subpanel">
+    <h4>📋 পূর্ববর্তী পাওনা</h4>
+    <div class="qs-bal-card">
+      <div style="font-weight:700">${esc(name)}</div>
+      <div class="hint" style="margin:4px 0 0">ID: ${esc(String(id))}</div>
+      <div class="qs-bal-amt ${cls}">${esc(label)}: ${esc(String(amt))}</div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('advance')">💰 অগ্রিম দেখুন</button>
+    </div>
+  </div>`;
+}
+function qsRenderAdvancePanel(){
+  const id=qsSelectedPartyId();
+  const extra=document.getElementById('qsPanelExtra');
+  if(!extra) return;
+  if(!id){
+    extra.innerHTML=`<div class="qs-subpanel"><h4>💰 পূর্ববর্তী অগ্রিম</h4><p class="hint" style="margin:0">আগে ডিলার / মেকানিক / কাস্টমার সিলেক্ট করুন, তারপর আবার «অগ্রিম» চাপুন।</p>
+      <div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button></div></div>`;
+    return;
+  }
+  const {bal,name}=qsPartyBalance(id);
+  let cls='zero', label='অগ্রিম নেই (০)', amt=(typeof fmt==='function'?fmt(0):'0');
+  if(bal<0){ cls='adv'; label='পূর্ববর্তী অগ্রিম'; amt=(typeof fmt==='function'?fmt(-bal):String(-bal)); }
+  else if(bal>0){ cls='due'; label='অগ্রিম নেই — পাওনা আছে'; amt=(typeof fmt==='function'?fmt(bal):String(bal)); }
+  extra.innerHTML=`<div class="qs-subpanel">
+    <h4>💰 পূর্ববর্তী অগ্রিম</h4>
+    <div class="qs-bal-card">
+      <div style="font-weight:700">${esc(name)}</div>
+      <div class="hint" style="margin:4px 0 0">ID: ${esc(String(id))}</div>
+      <div class="qs-bal-amt ${cls}">${esc(label)}: ${esc(String(amt))}</div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('due')">📋 পাওনা দেখুন</button>
+    </div>
+  </div>`;
+}
+function qsRenderDraftPanel(){
+  const draft=(typeof entryDraftPeek==='function')?entryDraftPeek():null;
+  const when=draft && draft.savedAt ? new Date(draft.savedAt).toLocaleString('bn-BD') : '';
+  const extra=document.getElementById('qsPanelExtra');
+  if(!extra) return;
+  extra.innerHTML=`<div class="qs-subpanel">
+    <h4>📝 ড্রাফট টুলস</h4>
+    <p class="hint" style="margin:0 0 10px">${draft?('💾 সেভ করা ড্রাফট আছে'+(when?(' · '+when):'')):'এখনো কোনো ড্রাফট সেভ নেই। অর্ডার ফর্মে তথ্য লিখে সেভ করুন।'}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button type="button" class="btn btn-ghost" style="border-color:#1e4fb8;color:#1e4fb8;font-weight:700" onclick="DLG.entryDraftSave();qsRenderDraftPanel()">💾 ড্রাফট সেভ</button>
+      <button type="button" class="btn btn-ghost" ${draft?'':'disabled'} onclick="DLG.entryDraftLoadIntoForm();qsMenuGo('order')">📥 ড্রাফট লোড</button>
+      <button type="button" class="btn btn-ghost" style="color:#b91c1c" ${draft?'':'disabled'} onclick="DLG.entryDraftDiscard();qsRenderDraftPanel()">🗑️ ড্রাফট মুছুন</button>
+      <button type="button" class="btn btn-ghost" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button>
+    </div>
+  </div>`;
+}
+function qsRenderPartyPanel(){
+  const extra=document.getElementById('qsPanelExtra');
+  if(!extra) return;
+  if(typeof canCreateParty==='function' && !canCreateParty()){
+    extra.innerHTML=`<div class="qs-subpanel"><h4>➕ নতুন পার্টি</h4><p class="hint">নতুন পার্টি যোগ করার অনুমতি নেই।</p>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button></div>`;
+    return;
+  }
+  const kinds = (typeof PARTY_KINDS!=='undefined' && PARTY_KINDS) ? PARTY_KINDS : {customer:'Customer',mechanic:'Mechanic',other:'Other'};
+  const kindOpts = Object.keys(kinds).map(k=>`<option value="${k}">${kinds[k]}</option>`).join('');
+  extra.innerHTML=`<div class="qs-subpanel">
+    <h4>➕ নতুন পার্টি যোগ</h4>
+    <p class="hint" style="margin:0 0 10px">মেনুবার স্থির থাকবে — পার্টি সেভের পর অর্ডারে ফিরে আসবেন।</p>
+    <div class="field"><label>আইডি (ঐচ্ছিক)</label>
+      <input type="text" id="qsPId" maxlength="40" placeholder="খালি = অটো" autocomplete="off">
+    </div>
+    <div class="field"><label>নাম *</label><input type="text" id="qsPName" maxlength="80"></div>
+    <div class="field"><label>মোবাইল</label><input type="text" id="qsPPhone" inputmode="tel" placeholder="01XXXXXXXXX"></div>
+    <div class="field"><label>ধরন</label><select id="qsPKind">${kindOpts}</select></div>
+    <div class="field"><label>ঠিকানা</label><input type="text" id="qsPAddr" maxlength="200"></div>
+    <div id="qsPErr" class="dlg-alert" style="display:none"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button type="button" class="btn btn-ghost" onclick="qsMenuGo('order')">⬅️ ফিরে</button>
+      <button type="button" class="btn btn-primary" id="qsPSaveBtn" onclick="qsSubmitPartyInPlace()">💾 পার্টি সেভ</button>
+    </div>
+  </div>`;
+}
+async function qsSubmitPartyInPlace(){
+  const err=$('qsPErr'), btn=$('qsPSaveBtn');
+  if(err) err.style.display='none';
+  try{
+    if(btn){ btn.disabled=true; btn.textContent='⏳ সেভ...'; }
+    const rec=await createParty({
+      name:($('qsPName')||{}).value||'',
+      phone:($('qsPPhone')||{}).value||'',
+      kind:($('qsPKind')||{}).value||'customer',
+      address:($('qsPAddr')||{}).value||'',
+      customId:($('qsPId')||{}).value||''
+    });
+    try{ await loadAll(); }catch(e){}
+    try{ toast('✅ পার্টি যোগ হয়েছে — ID '+rec.id); }catch(e){}
+    // reopen QS order with new party selected (menu stays via openEntry)
+    try{ openEntry(rec.id, {type:'SALE', openPartsMemo:true}); }catch(e){ qsMenuGo('order'); }
+  }catch(e){
+    if(err){ err.style.display='block'; err.textContent='❌ '+(typeof friendlyError==='function'?friendlyError(e):(e&&e.message?e.message:e)); }
+    if(btn){ btn.disabled=false; btn.textContent='💾 পার্টি সেভ'; }
+  }
+}
+function qsRenderMorePanel(){
+  const extra=document.getElementById('qsPanelExtra');
+  if(!extra) return;
+  extra.innerHTML=`<div class="qs-subpanel">
+    <h4>☰ আরও অপশন</h4>
+    <p class="hint" style="margin:0 0 10px">মেনুবার থাকবে। নিচের বাটনে ক্লিক করলে সংশ্লিষ্ট মডিউল খুলবে (Quick Sales বন্ধ হয়ে যেতে পারে)।</p>
+    <div class="qs-more-grid">
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('home')">🏠 হোম</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('dealerLedger')">📒 দেনা-পাওনা</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('parts')">⚙️ পার্টস</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('users')">👥 ইউজার</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('tourBills')">🧾 ট্যুর বিল</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('battery')">🔋 ব্যাটারি</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('requisitions')">📝 রিকুইজিশন</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('partsEngineers')">🧑‍🔧 Parts Engineer</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('recentUpdates')">🕒 সাম্প্রতিক আপডেট</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('recycleBin')">🗑️ রিসাইকেল বিন</button>
+      <button type="button" class="qs-more-btn" onclick="qsJumpAdmin('settings')">🔧 সেটিংস</button>
+      <button type="button" class="qs-more-btn" onclick="try{go('partsCatalog')}catch(e){}">📚 Catalogue</button>
+    </div>
+    <div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" onclick="qsMenuGo('order')">⬅️ অর্ডারে ফিরে যান</button></div>
+  </div>`;
+}
+function qsJumpAdmin(tab){
+  try{ DLG.closeModal(); }catch(e){}
+  try{
+    if(tab==='home'){ adminTab=null; }
+    else if(tab==='dealerLedger'){
+      try{ if(window.DLG&&DLG._t&&DLG._t.LG) DLG._t.LG.ui.peScope=false; }catch(e){}
+      adminTab='dealerLedger';
+    } else if(tab==='users'){ adminUsersView=null; adminTab='users'; }
+    else { adminTab=tab; }
+    go('adminDashboard');
+  }catch(e){ console.warn(e); }
+}
+function qsMenuGo(key){
+  // Menu bar always stays — only panel content switches (except save/close/line shortcuts)
+  if(key==='close'){ try{ DLG.closeModal(); }catch(e){} return; }
+  if(key==='save'){ try{ DLG.submitEntry(); }catch(e){} return; }
+  if(key==='refresh'){
+    qsShowPanel('order');
+    try{ qsFillAutoNumbers(); }catch(e){}
+    try{ toast('🔄 নম্বর আপডেট হয়েছে'); }catch(e){}
+    return;
+  }
+  if(key==='clearLines'){ qsClearMemoLines(); return; }
+  if(key==='contact'){ qsShowPanel('contact'); qsRenderContactPanel(); return; }
+  if(key==='line'){
+    qsShowPanel('order');
+    try{ DLG.addPartsMemoRow(); }catch(e){}
+    try{
+      const box=$('dlgFPartsMemoBox');
+      if(box) box.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }catch(e){}
+    return;
+  }
+  if(key==='order'){ qsShowPanel('order'); return; }
+  if(key==='party'){ qsShowPanel('party'); qsRenderPartyPanel(); return; }
+  if(key==='draft'){ qsShowPanel('draft'); qsRenderDraftPanel(); return; }
+  if(key==='due'){ qsShowPanel('due'); qsRenderDuePanel(); return; }
+  if(key==='advance'){ qsShowPanel('advance'); qsRenderAdvancePanel(); return; }
+  if(key==='more'){ qsShowPanel('more'); qsRenderMorePanel(); return; }
 }
 function qsBuildHeaderHTML(dealers, sel){
   const today = (typeof todayISO==='function') ? todayISO() : new Date().toISOString().slice(0,10);
@@ -20083,6 +21182,7 @@ function openEntry(dealerId, prefill){
   const quickSales = !!(prefill && prefill.openPartsMemo);
   const entryTitle = quickSales ? '⚡ Quick Sales Orders' : '➕ নতুন লেনদেন';
   modal(`
+    ${quickSales ? `<div class="qs-shell">${qsTopMenuHTML(existingDraft)}<div class="qs-body"><div class="qs-panel is-on" id="qsPanelOrder">` : ''}
     <h3 style="margin:0 0 12px">${entryTitle}</h3>
     <div id="dlgEntryDraftHint" class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px dashed var(--line);${existingDraft?'':'display:none'}">${existingDraft?('💾 সেভ করা ড্রাফট আছে'+(draftWhen?(' · '+draftWhen):'')+' — নিচের «ড্রাফট লোড» চাপুন'):''}</div>
     ${quickSales ? qsBuildHeaderHTML(dealers, sel) : `<div class="field"><label>পার্টি (ডিলার / মেকানিক / কাস্টমার / অন্যান্য)</label><select id="dlgFDealer" onchange="DLG.entryPreview()">
@@ -20098,12 +21198,17 @@ function openEntry(dealerId, prefill){
       <p class="hint" id="dlgFPartsMemoHint" style="display:none;margin:4px 0 0">＋ চাপলে মেমো ছাড়া পার্টস সেলস লাইন খুলবে</p>
     </div>
     ${quickSales ? '<input type="hidden" id="dlgFTypeHidden" value="SALE">' : ''}
-    <div id="dlgFPartsMemoBox" style="display:none;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:rgba(15,23,42,.02);max-width:100%;overflow:hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-        <b style="font-size:14px">🧾 পার্টস সেলস মেমো</b>
-        <button type="button" class="btn btn-primary btn-sm" onclick="DLG.addPartsMemoRow()">＋ লাইন যোগ</button>
+    <div id="dlgFPartsMemoBox" style="display:none;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:rgba(15,23,42,.02);max-width:100%;overflow:visible">
+      <div class="pm-toolbar" id="dlgFPartsMemoToolbar">
+        <button type="button" class="pm-title-add" onclick="DLG.addPartsMemoRow()" title="লাইন যোগ">
+          <span class="pm-ic-wrap" aria-hidden="true">
+            <span class="pm-add-badge">+</span>
+            <span class="pm-ic">🧾</span>
+          </span>
+          <span class="pm-title-text">পার্টস সেলস মেমো</span>
+        </button>
       </div>
-      <div class="dlg-scroll" style="max-height:42vh;overflow-x:hidden;overflow-y:auto;max-width:100%">
+      <div class="dlg-scroll pm-scroll" id="dlgFPartsMemoScroll">
         <table class="dlg-table" style="width:100%;min-width:0;font-size:12px;table-layout:fixed" id="dlgFPartsMemoTable">
           <colgroup>
             <col style="width:15%"><col style="width:18%"><col style="width:10%"><col style="width:12%">
@@ -20161,22 +21266,31 @@ function openEntry(dealerId, prefill){
     </div>
     <div id="dlgFPreview" class="dlg-preview"></div>
     <div id="dlgFErr" class="dlg-alert" style="display:none"></div>
-    <div class="modal-actions" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-      <button class="btn btn-ghost" style="flex:1 1 100px" onclick="DLG.closeModal()">বাতিল</button>
-      <button type="button" class="btn btn-ghost" style="flex:1 1 120px;border-color:#1e4fb8;color:#1e4fb8" onclick="DLG.entryDraftSave()" title="অসম্পূর্ণ মেমো/ফর্ম সেভ — পরে আবার খুলবেন">💾 ড্রাফট সেভ</button>
-      <button type="button" class="btn btn-ghost" style="flex:1 1 110px;${!existingDraft?'display:none;':''}" id="dlgEntryDraftLoadBtn" onclick="DLG.entryDraftLoadIntoForm()">📥 ড্রাফট লোড</button>
-      <button type="button" class="btn btn-ghost" style="flex:1 1 90px;${!existingDraft?'display:none;':''}color:#c23b3b" id="dlgEntryDraftDelBtn" onclick="DLG.entryDraftDiscard()">🗑️ ড্রাফট</button>
-      <button class="btn btn-primary" style="flex:1 1 120px" id="dlgFSave" onclick="DLG.submitEntry()">💾 সেভ করুন</button>
+    <div class="modal-actions qs-bottom-actions" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost qs-act-btn" style="flex:1 1 80px" onclick="DLG.closeModal()">বাতিল</button>
+      <button type="button" class="btn btn-ghost qs-act-btn" style="flex:1 1 100px;border-color:#1e4fb8;color:#1e4fb8" onclick="DLG.entryDraftSave()" title="অসম্পূর্ণ মেমো/ফর্ম সেভ — পরে আবার খুলবেন">💾 ড্রাফট সেভ</button>
+      <button type="button" class="btn btn-ghost qs-act-btn" style="flex:1 1 90px;${!existingDraft?'display:none;':''}" id="dlgEntryDraftLoadBtn" onclick="DLG.entryDraftLoadIntoForm()">📥 ড্রাফট লোড</button>
+      <button type="button" class="btn btn-ghost qs-act-btn" style="flex:1 1 80px;${!existingDraft?'display:none;':''}color:#c23b3b" id="dlgEntryDraftDelBtn" onclick="DLG.entryDraftDiscard()">🗑️ ড্রাফট</button>
+      <button class="btn btn-primary qs-act-btn" style="flex:1 1 100px" id="dlgFSave" onclick="DLG.submitEntry()">💾 সেভ করুন</button>
     </div>
     ${quickSales
-      ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="btn btn-ghost" style="flex:1 1 140px;border-color:#15803d;color:#15803d;font-weight:700" onclick="qsShowPrevAdvance()">পূর্ববর্তী অগ্রিম</button>
-          <button type="button" class="btn btn-ghost" style="flex:1 1 140px;border-color:#c2410c;color:#c2410c;font-weight:700" onclick="qsShowPrevDue()">পূর্ববর্তী পাওনা</button>
-        </div>`
+      ? `<div class="qs-bottom-extra" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn btn-ghost qs-act-btn" style="flex:1 1 120px;border-color:#15803d;color:#15803d;font-weight:700" onclick="qsMenuGo('advance')">পূর্ববর্তী অগ্রিম</button>
+          <button type="button" class="btn btn-ghost qs-act-btn" style="flex:1 1 120px;border-color:#c2410c;color:#c2410c;font-weight:700" onclick="qsMenuGo('due')">পূর্ববর্তী পাওনা</button>
+        </div>
+        </div><!-- /qsPanelOrder -->
+        <div class="qs-panel" id="qsPanelExtra"></div>
+        </div></div><!-- /qs-body /qs-shell -->`
       : `<p class="hint" style="margin:8px 0 0">অসম্পূর্ণ সেলস মেমো থাকলে <b>ড্রাফট সেভ</b> চাপুন — পরে নতুন লেনদেন খুলে <b>ড্রাফট লোড</b> দিয়ে চালিয়ে যেতে পারবেন।</p>`}`);
   entryTypeChanged();
   if(prefill && prefill.openPartsMemo){
     try{
+      const mb=$('dlgModalBody'); if(mb) mb.classList.add('qs-modal');
+      const bg=$('dlgModalBg'); if(bg) bg.classList.add('qs-fullscreen');
+      try{ document.documentElement.classList.add('qs-page-open'); document.body.classList.add('qs-page-open'); }catch(e){}
+      try{ qsInitMenuDrag(); }catch(e){}
+      try{ qsInitPageDrag(); }catch(e){}
+      try{ qsPageWin('top'); }catch(e){}
       const t=$('dlgFType'); if(t){ t.value='SALE'; }
       const tf=$('dlgFTypeField'); if(tf) tf.style.display='none';
       entryTypeChanged();
@@ -20235,8 +21349,29 @@ window.qsOnCustomerIdInput=qsOnCustomerIdInput;
 window.qsFillFromParty=qsFillFromParty;
 window.qsFillAutoNumbers=qsFillAutoNumbers;
 window.qsSelectedPartyId=qsSelectedPartyId;
+window.qsTopMenuHTML=qsTopMenuHTML;
+window.qsGoHome=qsGoHome;
+window.qsMenuGo=qsMenuGo;
+window.qsMenuWin=qsMenuWin;
+window.qsMenuSavePos=qsMenuSavePos;
+window.qsInitMenuDrag=qsInitMenuDrag;
+window.qsInitPageDrag=qsInitPageDrag;
+window.qsPageWin=qsPageWin;
+window.qsClearMemoLines=qsClearMemoLines;
+window.qsRenderContactPanel=qsRenderContactPanel;
+window.qsShowPanel=qsShowPanel;
+window.qsSetActiveMenu=qsSetActiveMenu;
+window.qsRenderDuePanel=qsRenderDuePanel;
+window.qsRenderAdvancePanel=qsRenderAdvancePanel;
+window.qsRenderDraftPanel=qsRenderDraftPanel;
+window.qsRenderPartyPanel=qsRenderPartyPanel;
+window.qsRenderMorePanel=qsRenderMorePanel;
+window.qsSubmitPartyInPlace=qsSubmitPartyInPlace;
+window.qsJumpAdmin=qsJumpAdmin;
 window.qsShowPrevDue=qsShowPrevDue;
 window.qsShowPrevAdvance=qsShowPrevAdvance;
+window.allocateQsMemoNumber=allocateQsMemoNumber;
+window.qsFillAutoNumbers=qsFillAutoNumbers;
 
 function entryTypeChanged(){
   try{ syncEntryDateView(); }catch(e){}
@@ -20715,10 +21850,18 @@ function collectPartsMemoLines(){
 async function submitEntry(){
   if(LG.saving) return;             // double-click প্রতিরোধ
   const btn=$('dlgFSave'), err=$('dlgFErr');
+  const qsMemoEl=$('qsMemoNo');
+  const dlgMemoEl=$('dlgFMemo');
+  let memoVal='';
+  if($('dlgFType') && $('dlgFType').value==='SALE'){
+    memoVal = (dlgMemoEl && String(dlgMemoEl.value||'').trim())
+      || (qsMemoEl && String(qsMemoEl.value||'').trim())
+      || '';
+  }
   const inp={ opId:LG.opId, dealerId:$('dlgFDealer').value, type:$('dlgFType').value, side:$('dlgFSide').value,
     date:$('dlgFDate').value, amount:$('dlgFAmount').value, method:$('dlgFMethod').value, description:$('dlgFDesc').value,
     billNo: (['DEPOSIT','HAND_CASH','SALE'].includes($('dlgFType').value) && $('dlgFBill')) ? $('dlgFBill').value : '',
-    memoNo: ($('dlgFType') && $('dlgFType').value==='SALE' && $('dlgFMemo')) ? $('dlgFMemo').value : '',
+    memoNo: memoVal,
     bankBranch: $('dlgFBankBranch') ? $('dlgFBankBranch').value : '',
     trxId: $('dlgFTrxId') ? $('dlgFTrxId').value : '',
     fundPartyKind: $('dlgFFundKind') ? $('dlgFFundKind').value : '',
@@ -20727,6 +21870,15 @@ async function submitEntry(){
   err.style.display='none';
   LG.saving=true; btn.disabled=true; btn.textContent='⏳ সেভ হচ্ছে...';
   try{
+    // Quick Sales: always allocate a unique DM-YYYYMMDD-### on save (counter was only preview before)
+    const isQs = !!(document.getElementById('qsSalesType') || document.getElementById('qsPartySelect') || document.getElementById('qsMemoNo'));
+    if(inp.type==='SALE' && isQs && typeof allocateQsMemoNumber==='function'){
+      const dateSrc = (($('qsSalesDate')||{}).value) || (($('dlgFDate')||{}).value) || new Date();
+      const allocated = await allocateQsMemoNumber(dateSrc);
+      inp.memoNo = allocated;
+      if(qsMemoEl) qsMemoEl.value = allocated;
+      if(dlgMemoEl) dlgMemoEl.value = allocated;
+    }
     const res=await saveVoucher(inp);
     LG.saving=false; LG.opId=null;
     try{ entryDraftClear(); }catch(e){}
@@ -21798,7 +22950,12 @@ function buildSalesMemoSheetHtml(v, opts){
   const salesType = qsSalesTypeLabel(info, v);
   const partyLabel = salesType==='Mechanic' ? 'Mechanic Name' : (salesType==='Customer' ? 'Customer Name' : 'Dealer Name');
   const codeLabel = salesType==='Mechanic' ? 'Mechanic Code' : (salesType==='Customer' ? 'Customer Code' : 'Dealer Code');
-  const memoNo = String(v.memoNo||'').trim() || String(v.billNo||'').trim() || String(v.voucherNo||'—');
+  const memoNo = String(v.memoNo||'').trim() || '—';
+  // Invoice No = server voucher (DL-######); billNo only if different & not a memo-style code
+  const voucherNo = String(v.voucherNo||'').trim();
+  const billNo = String(v.billNo||'').trim();
+  let invoiceNo = voucherNo || '—';
+  if(!voucherNo && billNo && !/^DM-/i.test(billNo)) invoiceNo = billNo;
   const dateStr = qsFmtDateDMY(v.date);
   const phone = info.phone || '—';
   const address = info.address || info.note || '—';
@@ -21819,14 +22976,15 @@ function buildSalesMemoSheetHtml(v, opts){
     </div>
     <div class="sm-meta-grid">
       <div class="sm-meta-left">
-        <div class="sm-row"><span class="sm-lab">Memo No</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(memoNo)}</span></div>
-        <div class="sm-row"><span class="sm-lab">Sales Type</span><span class="sm-colon">:</span><span class="sm-val">${esc(salesType)}</span></div>
-        <div class="sm-row"><span class="sm-lab">${partyLabel}</span><span class="sm-colon">:</span><span class="sm-val"><b>${esc(partyName)}</b></span></div>
-        <div class="sm-row"><span class="sm-lab">${codeLabel}</span><span class="sm-colon">:</span><span class="sm-val mono">${esc(partyCode)}</span></div>
-        <div class="sm-row"><span class="sm-lab">Address</span><span class="sm-colon">:</span><span class="sm-val">${esc(address)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Sales Type</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(salesType)}</span></div>
+        <div class="sm-row"><span class="sm-lab">${partyLabel}</span><span class="sm-colon">:</span><span class="sm-val sm-pill"><b>${esc(partyName)}</b></span></div>
+        <div class="sm-row"><span class="sm-lab">${codeLabel}</span><span class="sm-colon">:</span><span class="sm-val sm-pill mono">${esc(partyCode)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Address</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(address)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Contact Number</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(phone)}</span></div>
       </div>
       <div class="sm-meta-right">
-        <div class="sm-row"><span class="sm-lab">Contact Number</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(phone)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Memo No</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(memoNo)}</span></div>
+        <div class="sm-row"><span class="sm-lab">Invoice No</span><span class="sm-colon">:</span><span class="sm-val sm-pill mono">${esc(invoiceNo)}</span></div>
         <div class="sm-row"><span class="sm-lab">Date</span><span class="sm-colon">:</span><span class="sm-val sm-pill">${esc(dateStr)}</span></div>
       </div>
     </div>
@@ -22010,7 +23168,7 @@ function buildMemoInvoiceSheetHtml(v){
 }
 function buildMemoInvoicePrintCss(){
   return `
-    body{font-family:"Hind Siliguri",Arial,sans-serif;color:#111;margin:0;padding:12px;background:#fff}
+    body{font-family:"Hind Siliguri",Arial,sans-serif;color:#111;margin:0;padding:12px;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .sm-sheet{max-width:210mm;margin:0 auto;background:#fff;border:1px solid #dbe3f0;border-radius:10px;overflow:hidden}
     .sm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:linear-gradient(90deg,#0b3a8a 0%,#1e5bb8 55%,#3b82f6 100%);color:#fff}
     .sm-brand{display:flex;align-items:center;gap:10px}
@@ -22030,11 +23188,11 @@ function buildMemoInvoicePrintCss(){
     .sm-colon{color:#1e4fb8;font-weight:700;text-align:left}
     .sm-val{color:#111;min-width:0}
     .sm-pill{display:inline-block;background:#e8f0fe;border:1px solid #c7d7f5;border-radius:8px;padding:2px 10px;font-weight:700}
-    .sm-table{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
-    .sm-table th{background:#1e4fb8;color:#fff;border:1px solid #163a8a;padding:8px 6px;text-align:center}
-    .sm-table td{border:1px solid #cfd8e6;padding:7px 6px}
-    .sm-table tfoot td{border:1px solid #cfd8e6;padding:7px 6px;background:#f8fbff}
-    .sm-table tr.sm-net td{background:#1e4fb8;color:#fff;font-weight:800}
+    .sm-table,.mi-table{width:100%;border-collapse:collapse;border-spacing:0;margin:0;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .sm-table th,.mi-table th{background:#1e4fb8;color:#fff;border:1.5px solid #111;padding:8px 6px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .sm-table td,.mi-table td{border:1.5px solid #111;padding:7px 6px;background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .sm-table tfoot td,.mi-table tfoot td{border:1.5px solid #111;padding:7px 6px;background:#f8fbff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .sm-table tr.sm-net td,.mi-table tr.sm-net td{background:#1e4fb8;color:#fff;font-weight:800;border:1.5px solid #111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .sm-table tr.sm-net .mi-sum-val{color:#fff}
     .mi-c{text-align:center}.mi-r{text-align:right;font-variant-numeric:tabular-nums}.mi-l{text-align:left}
     .mi-empty{text-align:center;color:#666;padding:12px}
@@ -22143,21 +23301,25 @@ async function memoInvoiceImageDataUrl(v){
 
     // Meta
     var leftX=pad, rightX=W-pad;
+    var memoStr=String(v.memoNo||'').trim()||'—';
+    var invStr=String(v.voucherNo||'').trim()||billStr||'—';
     var metaLeft=[
       'Customer: '+(info.name||v.dealerName||''),
       'Phone: '+(info.phone||'—'),
-      'ID: '+(v.dealerId||'')
+      'ID: '+(v.dealerId||''),
+      'Memo: '+memoStr
     ];
     var metaRight=[
-      'Voucher: '+(v.voucherNo||''),
+      'Invoice: '+invStr,
       'Date: '+dateStr,
       'Bill: '+billStr
     ];
-    for(var mi=0;mi<metaLeft.length;mi++){
-      drawText(metaLeft[mi], leftX, y+mi*18, {size:13});
-      drawText(metaRight[mi], rightX, y+mi*18, {size:13, align:'right'});
+    var metaN=Math.max(metaLeft.length, metaRight.length);
+    for(var mi=0;mi<metaN;mi++){
+      if(metaLeft[mi]) drawText(metaLeft[mi], leftX, y+mi*18, {size:13});
+      if(metaRight[mi]) drawText(metaRight[mi], rightX, y+mi*18, {size:13, align:'right'});
     }
-    y+=18*3+14;
+    y+=18*metaN+14;
 
     // Table columns: 6% 18% 32% 10% 16% 18%
     var tableW=W-pad*2;
@@ -23049,7 +24211,7 @@ function xdCalcDelta(type, total, paid, partyKind){
     case 'due_collect': return -pay;
     case 'cust_advance': return -pay;
     case 'sales_return': return -(tot);
-    case 'cash_purchase': return partyKind==='supplier' ? -due : 0; // if unpaid to supplier, payable increases... actually cash purchase paid fully = 0; if partial, +due payable
+    case 'cash_purchase': return partyKind==='supplier' ? due : 0; // partial/unpaid cash purchase → supplier payable increases (+due); fully paid → 0
     case 'credit_purchase': return (tot-pay); // supplier payable increases
     case 'supplier_pay': return -pay;
     case 'purchase_return': return -(tot-pay);
@@ -23095,7 +24257,9 @@ function xdSummary(data, line){
       if(b>0) supPay+=b;
     }
   });
-  const net=sales+collection - purchase - expenses; // simplified business net flow indicator
+  // sales = full sale value; collection = cash-in (incl. paid on sales + due collect) — do NOT add both (double-count).
+  // Net operating indicator: sales − purchase − expenses.
+  const net=sales - purchase - expenses;
   return {sales,cashSales,creditSales,collection,purchase,expenses,custDue,supPay,advance,net};
 }
 function xdAudit(data, action, details){
