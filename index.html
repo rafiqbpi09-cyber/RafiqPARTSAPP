@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-27-due-zoom-mobile-restore.149';
+window.APP_VERSION = '2026-12-27-due-zoom-mobile-bigger.150';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -4709,9 +4709,9 @@ window.APP_VERSION = '2026-12-27-due-zoom-mobile-restore.149';
     max-width:none !important;
   }
   @media (max-width:900px){
-    /* Mobile Due List: allow older full-page zoom fit */
+    /* Mobile Due List: larger base size; side-scroll if needed */
     .dlg-scroll .dlg-table.dlg-due-table{
-      min-width:560px !important;
+      min-width:640px !important;
       width:max-content !important;
       max-width:none !important;
     }
@@ -25886,18 +25886,18 @@ function adminTopSearchFilter(q){
     if(nw <= cw + 1) return;
     var isDue = t.classList && t.classList.contains('dlg-due-table');
     var isMobile = window.innerWidth <= 900;
-    // PC: keep current (mild) zoom floor — unchanged desktop look
-    // Mobile Due List: restore older full-page fit (stronger zoom so table fits width)
+    // PC: keep current mild zoom floor
+    // Mobile Due List: larger readable size (less aggressive shrink)
     var min;
     if(isDue){
-      min = isMobile ? 0.38 : 0.62;
+      min = isMobile ? 0.72 : 0.62;
     } else {
       min = isMobile ? 0.65 : 0.75;
     }
     var z = Math.max(min, cw / nw);
-    // Mobile due: prefer fitting full width when possible
     if(isDue && isMobile){
-      z = Math.max(min, Math.min(1, cw / nw));
+      // don't shrink below 0.72 — horizontal scroll OK if needed
+      z = Math.max(0.72, Math.min(1, cw / nw));
     }
     t.style.zoom = z.toFixed(3);
   }
