@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-27-qs-label-fulltext.148';
+window.APP_VERSION = '2026-12-27-due-zoom-mobile-restore.149';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -4707,6 +4707,14 @@ window.APP_VERSION = '2026-12-27-qs-label-fulltext.148';
     min-width:640px !important;
     width:100% !important;
     max-width:none !important;
+  }
+  @media (max-width:900px){
+    /* Mobile Due List: allow older full-page zoom fit */
+    .dlg-scroll .dlg-table.dlg-due-table{
+      min-width:560px !important;
+      width:max-content !important;
+      max-width:none !important;
+    }
   }
   .admin-home-main:has(.dlg-wrap){max-width:100% !important;overflow-x:hidden;}
   .admin-content:has(.dlg-due-table),
@@ -25872,15 +25880,26 @@ function adminTopSearchFilter(q){
       return;
     }
     t.style.zoom = '';
+    t.style.transform = '';
     var cw = box.clientWidth; if(!cw) return;
     var nw = t.scrollWidth;
     if(nw <= cw + 1) return;
-    // Due List: zoom down so full table (incl. বিস্তারিত) fits page when sidebar open
     var isDue = t.classList && t.classList.contains('dlg-due-table');
-    var min = isDue
-      ? (window.innerWidth <= 900 ? 0.55 : 0.62)
-      : (window.innerWidth <= 900 ? 0.65 : 0.75);
-    t.style.zoom = Math.max(min, cw / nw).toFixed(3);
+    var isMobile = window.innerWidth <= 900;
+    // PC: keep current (mild) zoom floor — unchanged desktop look
+    // Mobile Due List: restore older full-page fit (stronger zoom so table fits width)
+    var min;
+    if(isDue){
+      min = isMobile ? 0.38 : 0.62;
+    } else {
+      min = isMobile ? 0.65 : 0.75;
+    }
+    var z = Math.max(min, cw / nw);
+    // Mobile due: prefer fitting full width when possible
+    if(isDue && isMobile){
+      z = Math.max(min, Math.min(1, cw / nw));
+    }
+    t.style.zoom = z.toFixed(3);
   }
   function fitAll(){
     try{ document.querySelectorAll('.dlg-scroll').forEach(fitOne); }catch(e){}
