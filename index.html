@@ -44,7 +44,7 @@ document.currentScript.parentNode.insertBefore(manifestLink, document.currentScr
 // প্রতিটি নতুন deployment/update দেওয়ার আগে এই APP_VERSION ভ্যালুটা পরিবর্তন করুন
 // (যেকোনো ইউনিক স্ট্রিং — তারিখ/সময় বা running number)। এই ভ্যালুর ভিত্তিতেই
 // সব ডিভাইস স্বয়ংক্রিয়ভাবে নতুন version detect করে reload হবে।
-window.APP_VERSION = '2026-12-27-due-zoom-mobile-090.151';
+window.APP_VERSION = '2027-01-02-admin-enter-login-fix';
 
 (function(){
   // পুরনো/legacy blob-based service worker ও পুরনো Cache Storage সম্পূর্ণ পরিষ্কার করে দেওয়া হয়,
@@ -8212,6 +8212,18 @@ ROUTES.adminLogin = function(){
       e.style.display='block'; e.textContent='পাসওয়ার্ড সঠিক নয়';
     }
   };
+  // PC keyboard: Enter on password field must submit (same as other roles)
+  const adminPw = document.getElementById('pw');
+  if(adminPw){
+    adminPw.addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Enter'){
+        ev.preventDefault();
+        const s = document.getElementById('submit');
+        if(s && !s.disabled) s.click();
+      }
+    });
+    try{ adminPw.focus(); }catch(e){}
+  }
 };
 
 /* ---- Admin Forgot Password ---- */
@@ -8710,6 +8722,17 @@ ROUTES.dealerLogin = function(){
       go('dealerPortal');
     }
   };
+  // PC keyboard: Enter submits login
+  ['phone','pw'].forEach(id=>{
+    const elInp = document.getElementById(id);
+    if(elInp) elInp.addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Enter'){
+        ev.preventDefault();
+        const s = document.getElementById('submit');
+        if(s && !s.disabled) s.click();
+      }
+    });
+  });
 };
 
 /* ============================================================= */
@@ -12717,6 +12740,17 @@ ROUTES.peLogin = function(){
     peTab = 'dealers';
     go('peDashboard');
   };
+  // PC keyboard: Enter submits login
+  ['phone','pw'].forEach(id=>{
+    const elInp = document.getElementById(id);
+    if(elInp) elInp.addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Enter'){
+        ev.preventDefault();
+        const s = document.getElementById('submit');
+        if(s && !s.disabled) s.click();
+      }
+    });
+  });
 };
 
 /* ---- Parts Engineer Self Registration (one-time) ---- */
